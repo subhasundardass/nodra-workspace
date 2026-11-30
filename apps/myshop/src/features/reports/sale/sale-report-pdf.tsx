@@ -294,15 +294,8 @@ function renderSaleReportPdf(
     (row) => row.sale_type?.trim().toLowerCase() === "advance",
   );
 
-  const totalBid = bidRows.reduce(
-    (sum, row) => sum + Number(row.total_kgs || 0) * Number(row.rate || 0),
-    0,
-  );
-
-  const totalAdvance = advanceRows.reduce(
-    (sum, row) => sum + Number(row.total_kgs || 0) * Number(row.rate || 0),
-    0,
-  );
+  const totalBid = bidRows.length;
+  const totalAdvance = advanceRows.length;
 
   const tableFinalY =
     (
@@ -355,20 +348,14 @@ function renderSaleReportPdf(
   pdf.setTextColor(...SUMMARY_TEXT);
 
   pdf.text("Total Bid", panelX + 5, panelY + 18);
-  pdf.text(
-    `${formatAmount(totalBid)} (${bidRows.length})`,
-    panelX + panelWidth - 5,
-    panelY + 18,
-    { align: "right" },
-  );
+  pdf.text(String(bidRows.length), panelX + panelWidth - 5, panelY + 18, {
+    align: "right",
+  });
 
   pdf.text("Total Advance", panelX + 5, panelY + 26);
-  pdf.text(
-    `${formatAmount(totalAdvance)} (${advanceRows.length})`,
-    panelX + panelWidth - 5,
-    panelY + 26,
-    { align: "right" },
-  );
+  pdf.text(String(advanceRows.length), panelX + panelWidth - 5, panelY + 26, {
+    align: "right",
+  });
 
   // --------------------------------------------------
   // Signatures on the right
