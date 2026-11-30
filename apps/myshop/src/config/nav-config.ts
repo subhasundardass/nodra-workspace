@@ -233,7 +233,7 @@ export const navGroups: NavGroup[] = [
           // Stock Reports
           {
             title: "Stock Reports",
-            url: "/dashboard/reports/sale",
+            url: "/dashboard/reports/stock",
             icon: "product",
             isActive: false,
           },
