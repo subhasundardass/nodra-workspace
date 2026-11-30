@@ -1,5 +1,6 @@
 import { getNodra } from "@/server/nodra-app";
 import { Document } from "nodra/core/document/document";
+import { getSession } from "nodra/orm/crud";
 // Import getNodra from your existing app helper.
 
 export class SaleBook extends Document {
@@ -75,5 +76,21 @@ export class SaleBook extends Document {
     if (doc.remarks != null && typeof doc.remarks !== "string") {
       throw new Error("Remarks must be valid text.");
     }
+  }
+
+  async beforeInsert(): Promise<void> {
+    const session = getSession();
+
+    // console.log("[OfferSheet.beforeInsert] Session:", session);
+
+    if (session?.roles?.includes("System Manager")) {
+      this.set("docstatus", 51);
+      this.set("workflow_state", "Confirmed");
+    }
+
+    // console.log("[Lots.beforeInsert] Updated:", {
+    //   docstatus: this.docstatus,
+    //   workflow_state: this.get("workflow_state"),
+    // });
   }
 }

@@ -42,7 +42,7 @@ function RouteComponent() {
 
     try {
       // Connect SalesInvoice create method here.
-      console.log(values);
+      // console.log(values);
     } finally {
       setSaving(false);
     }
