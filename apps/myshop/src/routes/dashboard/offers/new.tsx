@@ -90,6 +90,28 @@ function RouteComponent() {
         ? values.offer_lots
         : [];
 
+      if (offerLots.length === 0) {
+        toast.error("Please add at least one lot.");
+        return;
+      }
+
+      const missingRate = offerLots.findIndex((lot) => {
+        const rate = lot.asking_rate;
+
+        return (
+          rate === undefined ||
+          rate === null ||
+          String(rate).trim() === "" ||
+          !Number.isFinite(Number(rate)) ||
+          Number(rate) <= 0
+        );
+      });
+
+      if (missingRate !== -1) {
+        toast.error(`Please enter a valid rate for lot ${missingRate + 1}.`);
+        return;
+      }
+
       const totalBags = offerLots.reduce(
         (total, lot) => total + Number(lot.bags ?? 0),
         0,

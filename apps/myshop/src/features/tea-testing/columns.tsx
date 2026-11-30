@@ -87,6 +87,7 @@ export function createColumns(
       ),
       cell: ({ getValue }) => displayValue(getValue()),
     },
+
     {
       accessorKey: "arrival_date",
       header: ({ column }) => (

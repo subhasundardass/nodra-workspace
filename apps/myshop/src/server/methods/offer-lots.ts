@@ -359,8 +359,6 @@ export function registerOfferLotsMethods(registry: MethodRegistry): void {
         (lot): lot is NonNullable<typeof lot> => lot !== null,
       );
 
-      console.log(documents);
-
       return {
         documents,
         total_count: documents.length,
