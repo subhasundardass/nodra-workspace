@@ -1,6 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/ui/table/data-table-column-header";
 import { Badge } from "@/components/ui/badge";
+import { formatDate } from "@/lib/format";
 
 export interface TableColumns {
   name: string;
@@ -17,12 +18,28 @@ export interface TableColumns {
   net_kg_per_bag?: number;
   workflow_state?: string;
 
+  // Tea Testing
   test_name?: string;
   sample_date?: string;
+
+  incoming_grade?: string;
+  "incoming_grade.grade_code"?: string;
+
   tested_grade?: string;
   "tested_grade.grade_code"?: string;
+
+  appearance?: string;
+  infusion?: string;
+  liquor?: string;
   taste?: string;
+  defects?: string;
+
+  quality_score?: number;
+  test_remarks?: string;
+  tested_by?: string;
+
   testing_status?: string;
+  testing_docstatus?: number;
 }
 
 const displayValue = (value: unknown) =>
@@ -32,21 +49,21 @@ export function createColumns(
   onOpen: (lot: TableColumns) => void,
 ): ColumnDef<TableColumns>[] {
   return [
-    {
-      accessorKey: "name",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Lot ID#" />
-      ),
-      cell: ({ row }) => (
-        <button
-          type="button"
-          className="font-medium text-primary hover:underline"
-          onClick={() => onOpen(row.original)}
-        >
-          {displayValue(row.original.name)}
-        </button>
-      ),
-    },
+    // {
+    //   accessorKey: "name",
+    //   header: ({ column }) => (
+    //     <DataTableColumnHeader column={column} title="Lot ID#" />
+    //   ),
+    //   cell: ({ row }) => (
+    //     <button
+    //       type="button"
+    //       className="font-medium text-primary hover:underline"
+    //       onClick={() => onOpen(row.original)}
+    //     >
+    //       {displayValue(row.original.name)}
+    //     </button>
+    //   ),
+    // },
     {
       accessorKey: "lot_no",
       header: ({ column }) => (
@@ -75,7 +92,7 @@ export function createColumns(
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Arrival Date" />
       ),
-      cell: ({ getValue }) => displayValue(getValue()),
+      cell: ({ getValue }) => formatDate(getValue<Date | string | null>()),
     },
     {
       id: "grade",
@@ -92,10 +109,27 @@ export function createColumns(
       ),
       cell: ({ getValue }) => displayValue(getValue()),
     },
+    // {
+    //   accessorKey: "sample_date",
+    //   header: ({ column }) => (
+    //     <DataTableColumnHeader column={column} title="Testing Date" />
+    //   ),
+    //   cell: ({ getValue }) => displayValue(getValue()),
+    // },
+    // {
+    //   id: "sample_date",
+    //   accessorKey: "sample_date",
+    //   header: ({ column }) => (
+    //     <DataTableColumnHeader column={column} title="Testing Date" />
+    //   ),
+    //   cell: ({ getValue }) => displayValue(getValue()),
+    // },
     {
-      accessorKey: "sample_date",
+      id: "incoming_grade",
+      accessorFn: (row) =>
+        row["incoming_grade.grade_code"] || row.incoming_grade,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Testing Date" />
+        <DataTableColumnHeader column={column} title="Incoming Grade" />
       ),
       cell: ({ getValue }) => displayValue(getValue()),
     },
@@ -108,40 +142,90 @@ export function createColumns(
       cell: ({ getValue }) => displayValue(getValue()),
     },
     {
+      accessorKey: "appearance",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Appearance" />
+      ),
+      cell: ({ getValue }) => displayValue(getValue()),
+    },
+    {
+      accessorKey: "infusion",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Infusion" />
+      ),
+      cell: ({ getValue }) => displayValue(getValue()),
+    },
+    {
+      accessorKey: "liquor",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Liquor" />
+      ),
+      cell: ({ getValue }) => displayValue(getValue()),
+    },
+    {
       accessorKey: "taste",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Taste" />
       ),
       cell: ({ getValue }) => displayValue(getValue()),
     },
+    {
+      accessorKey: "defects",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Defects" />
+      ),
+      cell: ({ getValue }) => displayValue(getValue()),
+    },
 
     {
-      id: "workflow_state",
-      accessorKey: "workflow_state",
+      accessorKey: "test_remarks",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Status" />
+        <DataTableColumnHeader column={column} title="Testing Remarks" />
       ),
-      cell: ({ getValue }) => {
-        const status = String(getValue() ?? "—");
-
-        const styles =
-          status === "Confirmed"
-            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
-            : status === "Draft"
-              ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400"
-              : "bg-muted text-muted-foreground";
-
-        return (
-          <span
-            className={`rounded-md px-2 py-1 text-xs font-medium ${styles}`}
-          >
-            {status}
-          </span>
-        );
-      },
-      enableSorting: true,
-      size: 110,
-      minSize: 110,
+      cell: ({ getValue }) => displayValue(getValue()),
     },
+    {
+      accessorKey: "tested_by",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Tested By" />
+      ),
+      cell: ({ getValue }) => displayValue(getValue()),
+    },
+    {
+      accessorKey: "testing_status",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Testing Status" />
+      ),
+      cell: ({ getValue }) => displayValue(getValue()),
+    },
+
+    // {
+    //   id: "workflow_state",
+    //   accessorKey: "workflow_state",
+    //   header: ({ column }) => (
+    //     <DataTableColumnHeader column={column} title="Status" />
+    //   ),
+    //   cell: ({ getValue }) => {
+    //     const status = String(getValue() ?? "—");
+
+    //     const styles =
+    //       status === "Confirmed"
+    //         ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
+    //         : status === "Draft"
+    //           ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400"
+    //           : "bg-muted text-muted-foreground";
+
+    //     return (
+    //       <span
+    //         className={`rounded-md px-2 py-1 text-xs font-medium ${styles}`}
+    //       >
+    //         {status}
+    //       </span>
+    //     );
+    //   },
+    //   enableSorting: true,
+    //   size: 110,
+    //   minSize: 110,
+    // },
   ];
 }
