@@ -5,6 +5,7 @@ import {
   type StockMovement,
   type LocationType,
 } from "../services/stock.service";
+import { formatDate } from "@/lib/format";
 
 export function registerStockLedgerMethods(registry: MethodRegistry): void {
   registry.register(
@@ -72,7 +73,7 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
   });
 
   // Stock Report
-  // Stock Report
+
   registry.register(
     "stock.report.index",
     async (ctx) => {
@@ -83,36 +84,66 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         limit?: number;
         offset?: number;
         sort_order?: string;
-        location_type?: LocationType;
-        location?: string;
       };
 
       const limit = Math.min(Math.max(Number(args.limit ?? 1000), 1), 10000);
-
       const offset = Math.max(Number(args.offset ?? 0), 0);
 
       const sortOrder =
-        String(args.sort_order ?? "desc").toLowerCase() === "asc"
-          ? "asc"
-          : "desc";
+        String(args.sort_order ?? "asc").toLowerCase() === "desc"
+          ? "desc"
+          : "asc";
 
       // Fetch confirmed lots.
       const lots = await app.orm.getList("Lots", {
-        filters: {
-          docstatus: 51,
-        },
-        orderBy: `entry_date ${sortOrder}`,
+        filters: { docstatus: 51 },
+        orderBy: `lot_no ${sortOrder}`,
         limit: 10000,
         offset: 0,
       });
 
-      const records = await Promise.all(
-        lots.map(async (lot) => {
-          const lotName = String(lot.get("name") ?? "");
+      // Fetch Tea Testing records.
+      const testingRecords = await app.orm.getList("TeaTesting", {
+        limit: 10000,
+        offset: 0,
+      });
 
-          if (!lotName) {
-            return null;
-          }
+      // Index Tea Testing records by Lot.
+      const testingByLot = new Map<
+        string,
+        {
+          tested_grade: string;
+          appearance: string;
+          infusion: string;
+          liquor: string;
+          taste: string;
+          defects: string;
+          test_remarks: string;
+        }
+      >();
+
+      for (const testing of testingRecords) {
+        const lotName = String(testing.get("lot") ?? "").trim();
+
+        if (!lotName) continue;
+
+        testingByLot.set(lotName, {
+          tested_grade: String(testing.get("tested_grade") ?? "").trim(),
+          appearance: String(testing.get("appearance") ?? "").trim(),
+          infusion: String(testing.get("infusion") ?? "").trim(),
+          liquor: String(testing.get("liquor") ?? "").trim(),
+          taste: String(testing.get("taste") ?? "").trim(),
+          defects: String(testing.get("defects") ?? "").trim(),
+          test_remarks: String(testing.get("test_remarks") ?? "").trim(),
+        });
+      }
+
+      // Build stock report rows.
+      const results = await Promise.all(
+        lots.map(async (lot) => {
+          const lotName = String(lot.get("name") ?? "").trim();
+
+          if (!lotName) return null;
 
           const balance = await stockService.getLotStockBalance(lotName);
 
@@ -130,59 +161,53 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
             return null;
           }
 
-          const factory = String(lot.get("factory") ?? "");
-          const warehouse = String(lot.get("warehouse") ?? "");
+          const testing = testingByLot.get(lotName);
 
-          // Optional location filtering.
-          if (args.location_type === "Factory" && factoryBags <= 0) {
-            return null;
-          }
-
-          if (args.location_type === "Warehouse" && warehouseBags <= 0) {
-            return null;
-          }
-
-          const location = String(args.location ?? "").trim();
-
-          if (location && location !== "All") {
-            if (args.location_type === "Factory" && factory !== location) {
-              return null;
-            }
-
-            if (args.location_type === "Warehouse" && warehouse !== location) {
-              return null;
-            }
-          }
-
-          const bags =
-            args.location_type === "Factory"
-              ? factoryBags
-              : args.location_type === "Warehouse"
-                ? warehouseBags
-                : totalBags;
-
-          const totalKgsForLocation =
-            args.location_type === "Factory"
-              ? factoryKgs
-              : args.location_type === "Warehouse"
-                ? warehouseKgs
-                : totalKgs;
+          const rawArrivalDate = lot.get("arrival_date");
 
           return {
             name: lotName,
             lot_no: String(lot.get("lot_no") ?? lotName),
-            factory,
-            warehouse,
-            brand: String(lot.get("original_brand") ?? ""),
+
+            factory: String(lot.get("factory") ?? "").trim(),
+            warehouse: String(lot.get("warehouse") ?? "").trim(),
+
+            original_brand: String(lot.get("original_brand") ?? ""),
+            final_brand: String(lot.get("final_brand") ?? ""),
             grade: String(lot.get("grade") ?? ""),
-            bags,
+
+            arrival_date: formatDate(
+              rawArrivalDate as string | Date | number | null | undefined,
+            ),
+
+            // APP / INF / LIQ observations.
+            liq_test: [testing?.appearance, testing?.infusion, testing?.liquor]
+              .filter(Boolean)
+              .join(" / "),
+
+            // Taste / Defects / Testing Remarks.
+            tf: [testing?.taste, testing?.defects, testing?.test_remarks]
+              .filter(Boolean)
+              .join(" / "),
+
+            // Remarks from Lot Master.
+            remarks: String(lot.get("remarks") ?? ""),
+
+            // Per-location stock balances.
+            factory_bags: factoryBags,
+            warehouse_bags: warehouseBags,
+            factory_quantity: factoryKgs,
+            warehouse_quantity: warehouseKgs,
+
+            // Combined stock.
+            bags: totalBags,
             net_kg_per_bag: Number(lot.get("net_kg_per_bag") ?? 0),
-            total_kgs: totalKgsForLocation,
+            total_kgs: totalKgs,
           };
         }),
       );
 
-      const documents = records.filter(
+      const documents = results.filter(
         (record): record is NonNullable<typeof record> => record !== null,
       );
 

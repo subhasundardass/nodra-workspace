@@ -2,33 +2,47 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 export type StockReportRecord = {
   name: string;
-  lot_no?: string;
-  factory?: string;
-  warehouse?: string;
-  original_brand?: string;
-  grade?: string;
-  bags?: number;
-  net_kg_per_bag?: number;
-  total_kgs?: number;
+  lot_no: string;
+
+  factory: string;
+  warehouse: string;
+
+  factory_bags: number;
+  warehouse_bags: number;
+  factory_quantity: number;
+  warehouse_quantity: number;
+
+  bags: number;
+  net_kg_per_bag: number;
+  total_kgs: number;
+
+  arrival_date: string;
+  original_brand: string;
+  final_brand: string;
+  grade: string;
+
+  liq_test: string;
+  tf: string;
+  remarks: string;
 };
 
 export function createStockReportColumns(): ColumnDef<StockReportRecord>[] {
   return [
     {
+      accessorKey: "name",
+      header: "Lot ID",
+    },
+    {
       accessorKey: "lot_no",
       header: "Lot No",
     },
     {
-      accessorKey: "factory",
-      header: "Factory",
-    },
-    {
-      accessorKey: "warehouse",
-      header: "Warehouse",
-    },
-    {
       accessorKey: "original_brand",
       header: "Brand",
+    },
+    {
+      accessorKey: "final_brand",
+      header: "Final Brand",
     },
     {
       accessorKey: "grade",
@@ -45,7 +59,7 @@ export function createStockReportColumns(): ColumnDef<StockReportRecord>[] {
     },
     {
       accessorKey: "net_kg_per_bag",
-      header: () => <div className="text-right">Kg/Bag</div>,
+      header: () => <div className="text-right">Kgs</div>,
       cell: ({ row }) => (
         <div className="text-right tabular-nums">
           {Number(row.original.net_kg_per_bag ?? 0).toFixed(2)}
@@ -63,6 +77,27 @@ export function createStockReportColumns(): ColumnDef<StockReportRecord>[] {
           })}
         </div>
       ),
+    },
+    {
+      accessorKey: "arrival_date",
+      header: "Arrival Date",
+    },
+    {
+      accessorKey: "liq_test",
+      header: "APP/LIQ",
+      cell: ({ row }) => (
+        <span className="text-xs">{row.getValue("liq_test")}</span>
+      ),
+    },
+    {
+      accessorKey: "tf",
+      header: "Test",
+      cell: ({ row }) => <span className="text-xs">{row.getValue("tf")}</span>,
+    },
+
+    {
+      accessorKey: "remarks",
+      header: "Remarks",
     },
   ];
 }
