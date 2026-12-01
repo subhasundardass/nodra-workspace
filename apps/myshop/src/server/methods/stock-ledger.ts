@@ -113,6 +113,7 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         string,
         {
           tested_grade: string;
+          tested_brand: string;
           appearance: string;
           infusion: string;
           liquor: string;
@@ -128,6 +129,7 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         if (!lotName) continue;
 
         testingByLot.set(lotName, {
+          tested_brand: String(testing.get("tested_brand") ?? "").trim(),
           tested_grade: String(testing.get("tested_grade") ?? "").trim(),
           appearance: String(testing.get("appearance") ?? "").trim(),
           infusion: String(testing.get("infusion") ?? "").trim(),
@@ -173,7 +175,7 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
             warehouse: String(lot.get("warehouse") ?? "").trim(),
 
             original_brand: String(lot.get("original_brand") ?? ""),
-            final_brand: String(lot.get("final_brand") ?? ""),
+            final_brand: testing?.tested_brand ?? "",
             grade: String(lot.get("grade") ?? ""),
 
             arrival_date: formatDate(
