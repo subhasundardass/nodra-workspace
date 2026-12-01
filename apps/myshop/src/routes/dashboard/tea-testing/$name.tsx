@@ -95,11 +95,19 @@ function TeaTestingRoute() {
     ? {
         ...document,
         tested_grade: document.tested_grade ?? document.incoming_grade ?? "",
+        incoming_grade: document.incoming_grade ?? "",
+        tested_brand: document.tested_brand ?? document.incoming_brand ?? "",
+        incoming_brand: document.incoming_brand ?? lot.original_brand ?? "",
+        sample_date:
+          document.sample_date ?? new Date().toLocaleDateString("en-CA"),
+        quality_score: document.quality_score ?? 0,
       }
     : {
         lot: lot.name,
         incoming_grade: lot.grade ?? "",
         tested_grade: lot.grade ?? "",
+        incoming_brand: lot.original_brand ?? "",
+        tested_brand: lot.original_brand ?? "",
         sample_date: new Date().toLocaleDateString("en-CA"),
         quality_score: 0,
       };
@@ -117,6 +125,7 @@ function TeaTestingRoute() {
       ...values,
       lot: lotName,
       incoming_grade: lot.grade ?? "",
+      incoming_brand: lot.brand ?? "",
     };
 
     // console.log("TeaTesting save payload:", doc);
