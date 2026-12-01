@@ -10,6 +10,9 @@ import {
   createStockReportColumns,
   type StockReportRecord,
 } from "@/features/reports/stock/stock-report-columns";
+import { Printer } from "lucide-react";
+import { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
+import { generateStockReportPdf } from "@/features/reports/stock/stock-report-pdf";
 
 type LocationType = "Factory" | "Warehouse";
 
@@ -208,6 +211,24 @@ function RouteComponent() {
     table.setPageIndex(0);
   };
 
+  const toolbarActions: GlobalToolbarAction[] = [
+    {
+      id: "print",
+      label: "Export PDF",
+      icon: Printer,
+      variant: "outline",
+      onClick: () => {
+        generateStockReportPdf({
+          locationType: appliedFilters.locationType,
+          location: appliedFilters.location,
+          fromDate: appliedFilters.fromDate,
+          toDate: appliedFilters.toDate,
+          rows: filteredRecords,
+        });
+      },
+    },
+  ];
+
   return (
     <DocTypeListTemplate
       title="Stock Report"
@@ -215,6 +236,7 @@ function RouteComponent() {
       records={filteredRecords}
       table={table}
       showCreateButton={false}
+      actions={toolbarActions}
       onRefresh={() => router.invalidate()}
       pageSize={20}
       totals={[
