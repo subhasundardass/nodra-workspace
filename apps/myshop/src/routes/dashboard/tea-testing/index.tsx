@@ -157,9 +157,11 @@ function TeaTestingIndex() {
   const { table } = useDataTable({
     data: lots,
     columns: createColumns(handleOpen),
-    pageCount: 1,
     initialState: {
-      pagination: { pageIndex: 0, pageSize: 20 },
+      pagination: {
+        pageIndex: 0,
+        pageSize: 20,
+      },
     },
   });
 
