@@ -11,6 +11,7 @@
   "is_virtual": false,
   "search_fields": [
     "lot",
+    "tested_brand",
     "tested_grade"
   ],
   "fields": [
@@ -48,6 +49,22 @@
       "description": "Grade identified by the tester after evaluating the tea sample.",
       "in_list_view": true,
       "reqd": true
+    },
+    {
+      "fieldname": "incoming_brand",
+      "label": "Incoming Brand",
+      "fieldtype": "Link",
+      "options": "Brand",
+      "description": "Original brand recorded on the linked Lot, retained for reference.",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "tested_brand",
+      "label": "Tested Brand",
+      "fieldtype": "Link",
+      "options": "Brand",
+      "description": "Final brand identified by the tester after evaluating the tea sample.",
+      "in_list_view": true
     },
     {
       "fieldname": "appearance",

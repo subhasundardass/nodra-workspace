@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { NodraForm } from "@/components/doctype/templates/doctype-form-template";
 import { callMethod } from "@/lib/call-method";
 import { useEffect, useState } from "react";
+import { formatDate } from "@/lib/format";
 
 interface TeaTestingFormProps {
   form: NodraForm;
@@ -98,16 +99,6 @@ export function TeaTestingForm({ form, lot }: TeaTestingFormProps) {
   const readOnly = workflowState === "Completed";
 
   // Set the actual form value, not just the displayed value.
-  // useEffect(() => {
-  //   console.log("Selected Lot:", lotName);
-  //   console.log("Form Lot Value:", form.getFieldValue("lot"));
-
-  //   if (lotName && form.getFieldValue("lot") !== lotName) {
-  //     form.setFieldValue("lot", lotName);
-  //   }
-
-  //   console.log("Assigned Lot:", form.getFieldValue("lot"));
-  // }, [form, lotName]);
 
   useEffect(() => {
     let cancelled = false;
@@ -222,7 +213,7 @@ export function TeaTestingForm({ form, lot }: TeaTestingFormProps) {
   }, [lot.grade]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2">
       {/* Registration information: reference only */}
       <FormSection
         title="Lot Registration Details"
@@ -250,7 +241,12 @@ export function TeaTestingForm({ form, lot }: TeaTestingFormProps) {
         <ReadOnlyField
           id="entry_date"
           label="Registration Date"
-          value={lot.entry_date}
+          value={formatDate(
+            typeof lot.entry_date === "string" ||
+              typeof lot.entry_date === "number"
+              ? lot.entry_date
+              : null,
+          )}
         />
       </FormSection>
 
@@ -259,22 +255,6 @@ export function TeaTestingForm({ form, lot }: TeaTestingFormProps) {
         title="Tea Quality Testing"
         description="Record the sample date, assess the tea, and select the grade identified by testing."
       >
-        <form.Field name="lot">
-          {(field) => (
-            <FieldRow label="Linked Lot" htmlFor={field.name} required>
-              <DataField
-                id={field.name}
-                name={field.name}
-                value={lotName}
-                onChange={() => {}}
-                readOnly
-                className="w-full"
-                inputClassName="bg-muted/50 text-foreground"
-              />
-            </FieldRow>
-          )}
-        </form.Field>
-
         <form.Field name="sample_date">
           {(field) => (
             <FieldRow label="Testing Date" htmlFor={field.name} required>
@@ -284,6 +264,21 @@ export function TeaTestingForm({ form, lot }: TeaTestingFormProps) {
                 value={String(field.state.value ?? "")}
                 onChange={field.handleChange}
                 required
+                className="w-full"
+              />
+            </FieldRow>
+          )}
+        </form.Field>
+
+        <form.Field name="tested_brand">
+          {(field) => (
+            <FieldRow label="Testing Brand" htmlFor={field.name}>
+              <LinkField
+                value={String(field.state.value ?? "")}
+                onChange={field.handleChange}
+                doctype="Brand"
+                titleField="title"
+                pageSize={10}
                 className="w-full"
               />
             </FieldRow>

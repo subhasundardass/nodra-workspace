@@ -55,11 +55,22 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
           "name",
           "lot",
           "sample_date",
+          "incoming_grade",
+          "incoming_grade.grade_code",
           "tested_grade",
           "tested_grade.grade_code",
+          "appearance",
+          "infusion",
+          "liquor",
           "taste",
+          "defects",
+          "quality_score",
+          "test_remarks",
+          "tested_by",
           "workflow_state",
+          "docstatus",
         ],
+        orderBy: "sample_date desc",
         limit: 1000,
         offset: 0,
       }),
@@ -84,14 +95,32 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
 
       return {
         ...lot,
+        name: String(lot.name),
+
         test_name: test?.name as string | undefined,
         sample_date: test?.sample_date as string | undefined,
+
+        incoming_grade: test?.incoming_grade as string | undefined,
+        "incoming_grade.grade_code": test?.["incoming_grade.grade_code"] as
+          string | undefined,
+
         tested_grade: test?.tested_grade as string | undefined,
         "tested_grade.grade_code": test?.["tested_grade.grade_code"] as
           string | undefined,
+
+        appearance: test?.appearance as string | undefined,
+        infusion: test?.infusion as string | undefined,
+        liquor: test?.liquor as string | undefined,
         taste: test?.taste as string | undefined,
+        defects: test?.defects as string | undefined,
+
+        quality_score: test?.quality_score as number | undefined,
+        test_remarks: test?.test_remarks as string | undefined,
+        tested_by: test?.tested_by as string | undefined,
+
         testing_status: test?.workflow_state as string | undefined,
-      } as TableColumns;
+        testing_docstatus: test?.docstatus as number | undefined,
+      };
     });
 
     return {
@@ -139,7 +168,7 @@ function TeaTestingIndex() {
       doctype={doctype}
       records={lots}
       table={table}
-      title="Lots Ready for Testing"
+      title="Tea Testing"
       description={`${lots.length} confirmed lots`}
       onRefresh={() => router.invalidate()}
       pageSize={20}

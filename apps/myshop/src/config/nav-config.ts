@@ -79,8 +79,15 @@ export const navGroups: NavGroup[] = [
             items: [],
           },
           {
-            title: "SaleBook",
+            title: "Sale Book",
             url: "/dashboard/salebook",
+            icon: "product",
+            isActive: false,
+            items: [],
+          },
+          {
+            title: "Sale Entry (Batch)",
+            url: "/dashboard/salebook/batch-sale",
             icon: "product",
             isActive: false,
             items: [],
@@ -122,35 +129,35 @@ export const navGroups: NavGroup[] = [
       // 4.1. Invoice & Billing
       {
         title: "Invoice & Billing",
-        url: "#",
+        url: "/dashboard/billing",
         icon: "kanban",
         isActive: false,
         items: [
           {
             title: "Sales Invoices",
-            url: "/dashboard/offers",
+            url: "/dashboard/billing/sales-invoice",
             icon: "post",
             isActive: false,
             items: [],
           },
           {
             title: "Pending Invoices",
-            url: "/dashboard/offers",
-            icon: "page",
+            url: "/dashboard/billing/pending-invoices",
+            icon: "clock",
             isActive: false,
             items: [],
           },
           {
             title: "Sales Returns",
-            url: "/dashboard/salebook",
+            url: "/dashboard/billing/sales-returns",
             icon: "product",
             isActive: false,
             items: [],
           },
           {
             title: "Payment Receipts",
-            url: "/dashboard/salebook/pending-sale",
-            icon: "clock",
+            url: "/dashboard/billing/payment-receipts",
+            icon: "product",
             isActive: false,
             items: [],
           },
@@ -205,260 +212,30 @@ export const navGroups: NavGroup[] = [
           // Lot Reports
           {
             title: "Lot Reports",
-            url: "#",
+            url: "/dashboard/reports/lot",
             icon: "product",
             isActive: false,
-            items: [
-              {
-                title: "Lot Registration",
-                url: "/dashboard/reports/lots",
-                icon: "page",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Lot Arrival Report",
-                url: "#",
-                icon: "calendar",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Mark / Grade-wise Lots",
-                url: "#",
-                icon: "forms",
-                isActive: false,
-                items: [],
-              },
-            ],
           },
-
-          // Quality & Valuation Reports
-          {
-            title: "Quality & Valuation Reports",
-            url: "#",
-            icon: "flask",
-            isActive: false,
-            items: [
-              {
-                title: "Tea Testing",
-                url: "/dashboard/reports/tea-testing",
-                icon: "flask",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Tea Valuation",
-                url: "/dashboard/reports/tea-valuation",
-                icon: "scale",
-                isActive: false,
-                items: [],
-              },
-            ],
-          },
-
           // Offer Reports
           {
             title: "Offer Reports",
-            url: "#",
-            icon: "post",
-            isActive: false,
-            items: [
-              {
-                title: "Offer Register",
-                url: "#",
-                icon: "page",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Offered Lots",
-                url: "#",
-                icon: "product",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Unoffered Lots",
-                url: "#",
-                icon: "product",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Asking Rate Report",
-                url: "#",
-                icon: "scale",
-                isActive: false,
-                items: [],
-              },
-            ],
-          },
-
-          // Sales Reports
-          {
-            title: "Sales Reports",
-            url: "#",
-            icon: "creditCard",
-            isActive: false,
-            items: [
-              {
-                title: "Daily Sales Register",
-                url: "#",
-                icon: "calendar",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Broker-wise Sales",
-                url: "#",
-                icon: "user",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Buyer-wise Sales",
-                url: "#",
-                icon: "user",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Lot-wise Sales History",
-                url: "#",
-                icon: "product",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Asking Rate vs Sale Rate",
-                url: "#",
-                icon: "trendingUp",
-                isActive: false,
-                items: [],
-              },
-            ],
-          },
-
-          // Dispatch Reports
-          {
-            title: "Dispatch Reports",
-            url: "#",
+            url: "/dashboard/reports/offer",
             icon: "product",
             isActive: false,
-            items: [
-              {
-                title: "Dispatch Register",
-                url: "/dashboard/reports/dispatches",
-                icon: "page",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Pending Dispatch Report",
-                url: "#",
-                icon: "clock",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Buyer-wise Dispatch",
-                url: "#",
-                icon: "user",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Transporter-wise Dispatch",
-                url: "#",
-                icon: "product",
-                isActive: false,
-                items: [],
-              },
-            ],
           },
-
+          // Sales Reports
+          {
+            title: "Sale Reports",
+            url: "/dashboard/reports/sale",
+            icon: "product",
+            isActive: false,
+          },
           // Stock Reports
           {
             title: "Stock Reports",
-            url: "#",
+            url: "/dashboard/reports/stock",
             icon: "product",
             isActive: false,
-            items: [
-              {
-                title: "Current Stock Position",
-                url: "/dashboard/reports/warehouse-stock",
-                icon: "product",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Available Stock",
-                url: "#",
-                icon: "checks",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Lot-wise Stock Ledger",
-                url: "#",
-                icon: "page",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Sold but Not Dispatched",
-                url: "#",
-                icon: "clock",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Dispatched Quantity",
-                url: "#",
-                icon: "trendingUp",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Stock Movements",
-                url: "/dashboard/reports/stock-movements",
-                icon: "adjustments",
-                isActive: false,
-                items: [],
-              },
-            ],
-          },
-
-          // Business Reports
-          {
-            title: "Business Reports",
-            url: "#",
-            icon: "trendingUp",
-            isActive: false,
-            items: [
-              {
-                title: "Monthly Business Summary",
-                url: "#",
-                icon: "calendar",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Broker Performance",
-                url: "#",
-                icon: "user",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Buyer Performance",
-                url: "#",
-                icon: "user",
-                isActive: false,
-                items: [],
-              },
-            ],
           },
         ],
       },

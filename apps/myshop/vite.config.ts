@@ -22,7 +22,12 @@ export default defineConfig({
     nitroV2Plugin({ preset: "node-server", compatibilityDate: "2026-09-20" }),
     viteReact(),
   ],
+  // server: {
+  //   port: Number(process.env.PORT ?? 3000),
+  // },
   server: {
-    port: Number(process.env.PORT ?? 3000),
+    host: "0.0.0.0",
+    port: 3000,
+    allowedHosts: ["dev.mjb.test"],
   },
 });
