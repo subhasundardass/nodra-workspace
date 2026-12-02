@@ -316,4 +316,284 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
     },
     { requireAuth: true },
   );
+
+  /**
+   * Retrieves confirmed Lots that currently have available stock.
+   *
+   * PURPOSE:
+   * Provides a reusable inventory API for retrieving Lots available for
+   * operations such as Batch Sale, Sale Entry, Stock Transfer and Dispatch.
+   *
+   * HOW IT WORKS:
+   * - Fetches confirmed Lots from the Lots DocType (docstatus: 51).
+   * - Applies the requested Lot Master filters.
+   * - Retrieves each Lot's current stock balance using
+   *   StockService.getLotStockBalance().
+   * - Calculates available stock from Factory and Warehouse locations.
+   * - Excludes Lots with zero or negative available stock.
+   * - Applies stock, date and location filters.
+   * - Sorts and paginates the matching results.
+   *
+   * FILTERS:
+   * Lot Master:
+   *   factory, warehouse, brand, grade, lot, lot_no
+   *
+   * Date:
+   *   from_date, to_date, date_field
+   *
+   * Stock Location:
+   *   location_type, stock_factory, stock_warehouse
+   *
+   * Minimum Stock:
+   *   min_bags, min_quantity
+   *
+   * Sorting and Pagination:
+   *   sort_by, sort_order, limit, offset
+   *
+   */
+  registry.register(
+    "stock.get_available_lots",
+    async (ctx) => {
+      const app = await getNodra();
+      const stockService = new StockService(app.orm);
+
+      const args = (ctx.args ?? {}) as {
+        factory?: string;
+        warehouse?: string;
+        brand?: string;
+        grade?: string;
+        lot?: string;
+        lot_no?: string;
+
+        from_date?: string;
+        to_date?: string;
+        date_field?: "arrival_date" | "entry_date";
+
+        location_type?: LocationType;
+        stock_factory?: string;
+        stock_warehouse?: string;
+
+        min_bags?: number;
+        min_quantity?: number;
+
+        sort_by?: string;
+        sort_order?: string;
+
+        limit?: number;
+        offset?: number;
+      };
+
+      const factory = String(args.factory ?? "").trim();
+      const warehouse = String(args.warehouse ?? "").trim();
+      const brand = String(args.brand ?? "")
+        .trim()
+        .toLowerCase();
+      const grade = String(args.grade ?? "")
+        .trim()
+        .toLowerCase();
+      const lotSearch = String(args.lot ?? args.lot_no ?? "")
+        .trim()
+        .toLowerCase();
+
+      const fromDate = String(args.from_date ?? "").trim();
+      const toDate = String(args.to_date ?? "").trim();
+
+      const dateField =
+        args.date_field === "entry_date" ? "entry_date" : "arrival_date";
+
+      const locationType = args.location_type
+        ? (String(args.location_type).trim() as LocationType)
+        : undefined;
+
+      const stockFactory = String(args.stock_factory ?? "").trim();
+      const stockWarehouse = String(args.stock_warehouse ?? "").trim();
+
+      if (
+        locationType &&
+        locationType !== "Factory" &&
+        locationType !== "Warehouse"
+      ) {
+        throw new Error("Invalid location type.");
+      }
+
+      const minBags = Math.max(Number(args.min_bags ?? 0), 0);
+      const minQuantity = Math.max(Number(args.min_quantity ?? 0), 0);
+
+      const limit = Math.min(Math.max(Number(args.limit ?? 1000), 1), 10000);
+      const offset = Math.max(Number(args.offset ?? 0), 0);
+
+      const sortBy = String(args.sort_by ?? "lot_no").trim();
+      const sortOrder =
+        String(args.sort_order ?? "asc").toLowerCase() === "desc" ? -1 : 1;
+
+      const getString = (value: unknown) => String(value ?? "").trim();
+
+      const getDate = (value: unknown) => {
+        if (!value) return "";
+
+        if (value instanceof Date) {
+          return value.toISOString().slice(0, 10);
+        }
+
+        return String(value).slice(0, 10);
+      };
+
+      // Fetch confirmed Lots.
+      const lots = await app.orm.getList("Lots", {
+        filters: { docstatus: 51 },
+        limit: 10000,
+        offset: 0,
+      });
+
+      const availableLots = [];
+
+      for (const lotDoc of lots) {
+        const lotName = getString(lotDoc.get("name") ?? lotDoc.name);
+
+        if (!lotName) continue;
+
+        const lotNo = getString(lotDoc.get("lot_no") ?? lotName);
+        const lotFactory = getString(lotDoc.get("factory"));
+        const lotWarehouse = getString(lotDoc.get("warehouse"));
+        const originalBrand = getString(lotDoc.get("original_brand"));
+        const lotGrade = getString(lotDoc.get("grade"));
+
+        // Apply Lot Master filters.
+        if (factory && lotFactory !== factory) continue;
+        if (warehouse && lotWarehouse !== warehouse) continue;
+
+        if (brand && !originalBrand.toLowerCase().includes(brand)) {
+          continue;
+        }
+
+        if (grade && !lotGrade.toLowerCase().includes(grade)) {
+          continue;
+        }
+
+        if (
+          lotSearch &&
+          !lotName.toLowerCase().includes(lotSearch) &&
+          !lotNo.toLowerCase().includes(lotSearch)
+        ) {
+          continue;
+        }
+
+        const rawDate = lotDoc.get(dateField);
+        const lotDate = getDate(rawDate);
+
+        if (fromDate && (!lotDate || lotDate < fromDate)) continue;
+        if (toDate && (!lotDate || lotDate > toDate)) continue;
+
+        // Get current stock from Stock Ledger.
+        const balance = await stockService.getLotStockBalance(lotName);
+
+        let factoryBags = 0;
+        let factoryQuantity = 0;
+        let warehouseBags = 0;
+        let warehouseQuantity = 0;
+
+        const locations = balance.locations.filter((item) => {
+          const type = item.location.location_type;
+
+          if (locationType && type !== locationType) {
+            return false;
+          }
+
+          if (
+            stockFactory &&
+            (type !== "Factory" || item.location.factory !== stockFactory)
+          ) {
+            return false;
+          }
+
+          if (
+            stockWarehouse &&
+            (type !== "Warehouse" || item.location.warehouse !== stockWarehouse)
+          ) {
+            return false;
+          }
+
+          return true;
+        });
+
+        for (const item of locations) {
+          if (item.location.location_type === "Factory") {
+            factoryBags += Number(item.bags ?? 0);
+            factoryQuantity += Number(item.quantity ?? 0);
+          }
+
+          if (item.location.location_type === "Warehouse") {
+            warehouseBags += Number(item.bags ?? 0);
+            warehouseQuantity += Number(item.quantity ?? 0);
+          }
+        }
+
+        const totalBags = factoryBags + warehouseBags;
+        const totalKgs = factoryQuantity + warehouseQuantity;
+
+        // Exclude lots without available stock.
+        if (totalBags <= 0 || totalKgs <= 0) continue;
+
+        if (totalBags < minBags || totalKgs < minQuantity) {
+          continue;
+        }
+
+        availableLots.push({
+          name: lotName,
+          lot: lotName,
+          lot_no: lotNo,
+
+          factory: lotFactory,
+          warehouse: lotWarehouse,
+
+          original_brand: originalBrand,
+          grade: lotGrade,
+
+          arrival_date: getDate(lotDoc.get("arrival_date")),
+          entry_date: getDate(lotDoc.get("entry_date")),
+
+          net_kg_per_bag: Number(lotDoc.get("net_kg_per_bag") ?? 0),
+
+          factory_bags: factoryBags,
+          factory_quantity: factoryQuantity,
+
+          warehouse_bags: warehouseBags,
+          warehouse_quantity: warehouseQuantity,
+
+          bags: totalBags,
+          total_kgs: totalKgs,
+
+          locations: locations.map((item) => ({
+            location_type: item.location.location_type,
+            factory: item.location.factory ?? "",
+            warehouse: item.location.warehouse ?? "",
+            bags: Number(item.bags ?? 0),
+            quantity: Number(item.quantity ?? 0),
+          })),
+        });
+      }
+
+      // Sort results.
+      availableLots.sort((a, b) => {
+        const aValue = a[sortBy as keyof typeof a];
+        const bValue = b[sortBy as keyof typeof b];
+
+        if (typeof aValue === "number" && typeof bValue === "number") {
+          return (aValue - bValue) * sortOrder;
+        }
+
+        return (
+          String(aValue ?? "").localeCompare(String(bValue ?? "")) * sortOrder
+        );
+      });
+
+      return {
+        documents: availableLots.slice(offset, offset + limit),
+        total_count: availableLots.length,
+        limit,
+        offset,
+      };
+    },
+    { requireAuth: true },
+  );
 }
