@@ -177,7 +177,6 @@ export function LinkField({
   }, [open, query, doctype, titleField, filtersKey, pageSize, searchMethod]);
 
   function selectItem(item: LinkItem) {
-    console.log("LOT SELECTED:", item);
     setSelected(item);
     onChange(item.name);
     setQuery("");

@@ -15,7 +15,8 @@
     "source_factory",
     "source_warehouse",
     "destination_factory",
-    "destination_warehouse"
+    "destination_warehouse",
+    "vehicle_no"
   ],
   "fields": [
     {
@@ -26,17 +27,20 @@
       "reqd": true
     },
     {
-      "fieldname": "lot",
-      "label": "Lot",
-      "fieldtype": "Link",
-      "options": "Lots",
+      "fieldname": "transfer_items",
+      "label": "Transfer Items",
+      "fieldtype": "Table",
+      "options": "StockTransferItem",
       "reqd": true
     },
     {
       "fieldname": "source_location_type",
-      "label": "Location Type",
+      "label": "Source Location Type",
       "fieldtype": "Select",
-      "options": "Factory\nWarehouse",
+      "options": [
+        "Factory",
+        "Warehouse"
+      ],
       "reqd": true
     },
     {
@@ -57,7 +61,7 @@
     },
     {
       "fieldname": "destination_location_type",
-      "label": "Location Type",
+      "label": "Destination Location Type",
       "fieldtype": "Select",
       "options": "Factory\nWarehouse",
       "reqd": true
@@ -92,9 +96,50 @@
       "reqd": true
     },
     {
+      "fieldname": "vehicle_no",
+      "label": "Vehicle No",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "dispatch_date",
+      "label": "Dispatch Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "received_date",
+      "label": "Received Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "received_bags",
+      "label": "Received Bags",
+      "fieldtype": "Int"
+    },
+    {
+      "fieldname": "received_quantity",
+      "label": "Received Quantity (KG)",
+      "fieldtype": "Float",
+      "precision": 3
+    },
+    {
       "fieldname": "remarks",
       "label": "Remarks",
       "fieldtype": "SmallText"
+    },
+    {
+      "fieldname": "workflow_state",
+      "label": "Workflow State",
+      "fieldtype": "Select",
+      "options": [
+        "Draft",
+        "Dispatched",
+        "Received",
+        "Rejected",
+        "Cancelled"
+      ],
+      "default": "Draft",
+      "reqd": true,
+      "read_only": true
     }
   ],
   "permissions": [

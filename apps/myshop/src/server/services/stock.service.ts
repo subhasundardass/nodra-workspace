@@ -250,6 +250,71 @@ export class StockService {
   }
 
   /**
+   * Get confirmed Lots having available stock at a specific location.
+   */
+  async getAvailableLotsAtLocation(params: {
+    location: StockLocation;
+    limit?: number;
+    offset?: number;
+  }) {
+    const { location } = params;
+
+    this.validateLocation(location);
+
+    const limit = Math.min(Math.max(Number(params.limit ?? 1000), 1), 10000);
+    const offset = Math.max(Number(params.offset ?? 0), 0);
+
+    // Fetch confirmed Lots.
+    const lots = await this.orm.getList("Lots", {
+      filters: { docstatus: 51 },
+      limit: 10000,
+    });
+
+    const availableLots: {
+      lot: string;
+      lot_no: string;
+      available_bags: number;
+      available_quantity: number;
+      net_kg_per_bag: number;
+    }[] = [];
+
+    for (const lotDoc of lots) {
+      const lotName = String(lotDoc.get("name") ?? "").trim();
+
+      if (!lotName) continue;
+
+      const balance = await this.getLotStockBalance(lotName);
+
+      // Find stock at the selected Factory or Warehouse.
+      const locationBalance = balance.locations.find(
+        (item) =>
+          this.sameLocation(item.location, location) &&
+          item.bags > 0 &&
+          item.quantity > EPSILON,
+      );
+
+      if (!locationBalance) continue;
+
+      availableLots.push({
+        lot: lotName,
+        lot_no: String(lotDoc.get("lot_no") ?? lotName),
+        available_bags: locationBalance.bags,
+        available_quantity: locationBalance.quantity,
+        net_kg_per_bag: this.getNumber(lotDoc.get("net_kg_per_bag")),
+      });
+    }
+
+    return {
+      documents: availableLots
+        .sort((a, b) => a.lot_no.localeCompare(b.lot_no))
+        .slice(offset, offset + limit),
+      total_count: availableLots.length,
+      limit,
+      offset,
+    };
+  }
+
+  /**
    * Get stock balance for one specific location.
    */
   private getLocationBalance(
