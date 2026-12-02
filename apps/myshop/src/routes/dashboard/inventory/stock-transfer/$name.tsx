@@ -15,6 +15,29 @@ type EditData = {
   document: DocumentRecord;
 };
 
+const SYSTEM_FIELDS = [
+  "name",
+  "owner",
+  "creation",
+  "modified",
+  "modified_by",
+  "docstatus",
+  "idx",
+  "parent",
+  "parenttype",
+  "parentfield",
+];
+
+function cleanDocument(data: Record<string, unknown>) {
+  return Object.fromEntries(
+    Object.entries(data).filter(([key]) => !SYSTEM_FIELDS.includes(key)),
+  );
+}
+
+function normalizeDate(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
 export const Route = createFileRoute(
   "/dashboard/inventory/stock-transfer/$name",
 )({
@@ -56,16 +79,65 @@ function EditStockTransferRoute() {
     setSaving(true);
 
     try {
+      const items = Array.isArray(values.transfer_items)
+        ? (values.transfer_items as Record<string, unknown>[])
+        : [];
+
+      if (!items.length) {
+        toast.error("Please select at least one Lot.");
+        return;
+      }
+
+      for (const item of items) {
+        const transferBags = Number(item.transfer_bags ?? 0);
+        const availableBags = Number(item.available_bags ?? 0);
+
+        if (
+          !Number.isInteger(transferBags) ||
+          transferBags <= 0 ||
+          transferBags > availableBags
+        ) {
+          toast.error(`Invalid transfer bags for Lot ${item.lot}.`);
+          return;
+        }
+      }
+
+      const cleanItems = items.map(cleanDocument);
+
+      const doc = {
+        ...cleanDocument(values),
+        transfer_date: normalizeDate(values.transfer_date),
+        dispatch_date: normalizeDate(values.dispatch_date),
+        received_date: normalizeDate(values.received_date),
+        received_bags: Number(values.received_bags ?? 0),
+        received_quantity: Number(values.received_quantity ?? 0),
+        bags: cleanItems.reduce(
+          (sum, item) => sum + Number(item.transfer_bags ?? 0),
+          0,
+        ),
+        quantity: Number(
+          cleanItems
+            .reduce((sum, item) => sum + Number(item.transfer_quantity ?? 0), 0)
+            .toFixed(3),
+        ),
+        transfer_items: cleanItems,
+      };
+
       await callMethod("document.update", {
         doctype: doctype.name,
         name,
-        doc: values,
+        doc,
       });
 
       toast.success("Stock Transfer updated successfully.");
-      await navigate({
-        to: "/dashboard/inventory/stock-transfer",
-      });
+      await navigate({ to: "/dashboard/inventory/stock-transfer" });
+    } catch (error) {
+      console.error("Failed to update Stock Transfer:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to update Stock Transfer.",
+      );
     } finally {
       setSaving(false);
     }
