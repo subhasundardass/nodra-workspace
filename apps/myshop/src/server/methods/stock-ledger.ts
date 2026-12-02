@@ -4,6 +4,7 @@ import {
   StockService,
   type StockMovement,
   type LocationType,
+  StockLocation,
 } from "../services/stock.service";
 import { formatDate } from "@/lib/format";
 
@@ -218,6 +219,97 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
       return {
         documents: documents.slice(offset, offset + limit),
         total_count: totalCount,
+        limit,
+        offset,
+      };
+    },
+    { requireAuth: true },
+  );
+
+  // Available Lots for Transfer
+  registry.register(
+    "stock.transfer.available_lots",
+    async (ctx) => {
+      const app = await getNodra();
+      const stockService = new StockService(app.orm);
+
+      const args = (ctx.args ?? {}) as {
+        location_type?: string;
+        factory?: string;
+        warehouse?: string;
+        limit?: number;
+        offset?: number;
+      };
+
+      const locationType = String(
+        args.location_type ?? "",
+      ).trim() as LocationType;
+      const factory = String(args.factory ?? "").trim();
+      const warehouse = String(args.warehouse ?? "").trim();
+
+      if (locationType === "Factory" && !factory) {
+        throw new Error("Factory is required.");
+      }
+
+      if (locationType === "Warehouse" && !warehouse) {
+        throw new Error("Warehouse is required.");
+      }
+
+      if (locationType !== "Factory" && locationType !== "Warehouse") {
+        throw new Error("Invalid location type.");
+      }
+
+      const limit = Math.min(Math.max(Number(args.limit ?? 1000), 1), 10000);
+      const offset = Math.max(Number(args.offset ?? 0), 0);
+
+      // Fetch confirmed Lots.
+      const lots = await app.orm.getList("Lots", {
+        filters: { docstatus: 51 },
+      });
+
+      const availableLots = [];
+
+      for (const lotDoc of lots) {
+        const lotName = String(lotDoc.name ?? "").trim();
+
+        if (!lotName) continue;
+
+        const balance = await stockService.getLotStockBalance(lotName);
+
+        const locationBalance = balance.locations.find((item) => {
+          if (locationType === "Factory") {
+            return (
+              item.location.location_type === "Factory" &&
+              item.location.factory === factory
+            );
+          }
+
+          return (
+            item.location.location_type === "Warehouse" &&
+            item.location.warehouse === warehouse
+          );
+        });
+
+        if (
+          !locationBalance ||
+          locationBalance.bags <= 0 ||
+          locationBalance.quantity <= 0
+        ) {
+          continue;
+        }
+
+        availableLots.push({
+          lot: lotName,
+          lot_no: String(lotDoc.get("lot_no") ?? lotName),
+          available_bags: locationBalance.bags,
+          available_quantity: locationBalance.quantity,
+          net_kg_per_bag: Number(lotDoc.get("net_kg_per_bag") ?? 0),
+        });
+      }
+
+      return {
+        documents: availableLots.slice(offset, offset + limit),
+        total_count: availableLots.length,
         limit,
         offset,
       };

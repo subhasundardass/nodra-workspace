@@ -1,0 +1,63 @@
+{
+  "name": "StockTransferItem",
+  "module": "App",
+  "is_submittable": false,
+  "is_child": true,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "lot",
+  "fields": [
+    {
+      "fieldname": "lot",
+      "fieldtype": "Link",
+      "label": "Lot",
+      "options": "Lots",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "available_bags",
+      "fieldtype": "Int",
+      "label": "Available Bags",
+      "read_only": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "available_quantity",
+      "fieldtype": "Float",
+      "label": "Available Quantity (KG)",
+      "precision": 3,
+      "read_only": true
+    },
+    {
+      "fieldname": "transfer_bags",
+      "fieldtype": "Int",
+      "label": "Transfer Bags",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "transfer_quantity",
+      "fieldtype": "Float",
+      "label": "Transfer Quantity (KG)",
+      "precision": 3,
+      "read_only": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "received_bags",
+      "fieldtype": "Int",
+      "label": "Received Bags",
+      "default": 0
+    },
+    {
+      "fieldname": "received_quantity",
+      "fieldtype": "Float",
+      "label": "Received Quantity (KG)",
+      "precision": 3,
+      "default": 0
+    }
+  ],
+  "permissions": []
+}
