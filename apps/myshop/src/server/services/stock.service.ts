@@ -800,7 +800,6 @@ export class StockService {
     }
 
     const balance = await this.getLotStockBalance(lotName);
-    console.log("Lot stock balance:", JSON.stringify(balance, null, 2));
 
     const locations = balance.locations.filter(
       (item) => item.bags > 0 && item.quantity > EPSILON,

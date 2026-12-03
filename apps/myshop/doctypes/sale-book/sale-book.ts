@@ -32,20 +32,15 @@ export class SaleBook extends Document {
 
     const app = await getNodra();
 
-    const existingEntries = await app.orm.getList("SaleBook", {
+    const duplicate = await app.orm.getFirst("SaleBook", {
       filters: {
         lot: lotId,
+        docstatus: ["in", [0, 51]],
       },
-      limit: 1000,
+      fields: ["name", "docstatus"],
     });
 
-    const duplicate = existingEntries.find((entry: any) => {
-      const status = Number(entry.docstatus ?? 0);
-
-      return entry.name !== currentName && (status === 0 || status === 51);
-    });
-
-    if (duplicate) {
+    if (duplicate && duplicate.name !== currentName) {
       throw new Error(
         `Lot "${lotId}" already has an active Sale Entry (${duplicate.name}).`,
       );

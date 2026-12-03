@@ -657,6 +657,112 @@ export class ORM {
   }
 
   // ===========================================================================
+  // getFirst
+  // ===========================================================================
+
+  /**
+   * Retrieves the first document matching the specified filters.
+   *
+   * @param doctype - The DocType to search.
+   * @param options - Optional filters, selected fields, and sorting.
+   * @returns The matching Document, or null if no document is found.
+   */
+  async getFirst(
+    doctype: string,
+    options?: {
+      filters?: Record<string, unknown>;
+      fields?: string[];
+      orderBy?: string;
+    },
+  ): Promise<Document | null> {
+    const meta = this.registry.get(doctype);
+    this.assertNotVirtual(meta, "read");
+
+    const requestedFields = options?.fields;
+
+    // Table fields are stored separately from parent-table columns.
+    const childFieldNames = new Set(
+      meta.fields.filter(isTable).map((field) => field.fieldname),
+    );
+
+    const queryFields = requestedFields?.length
+      ? requestedFields.filter((field) => !childFieldNames.has(field))
+      : requestedFields;
+
+    const needsChildren = requestedFields?.some((field) =>
+      childFieldNames.has(field),
+    );
+
+    // Always include name because child loading requires it.
+    const fields =
+      queryFields && needsChildren
+        ? [...new Set([...queryFields, "name"])]
+        : queryFields;
+
+    const listOptions = {
+      ...options,
+      fields,
+      limit: 1,
+    };
+
+    let row: Row | null = null;
+
+    // Use the advanced query compiler when required.
+    if (isAdvanced(listOptions) || this.options.enforcePermissions) {
+      const rows = await this.queryRows(doctype, listOptions);
+      row = rows[0] ?? null;
+    } else {
+      const tableName = toTableName(doctype);
+      const qb = new QueryBuilder(tableName);
+
+      // Select fields.
+      if (fields && fields.length > 0) {
+        qb.select(...fields);
+      } else {
+        qb.select("*");
+      }
+
+      // Filters.
+      if (options?.filters) {
+        for (const [key, value] of Object.entries(options.filters)) {
+          qb.where(key, "=", value);
+        }
+      }
+
+      // Order by.
+      if (options?.orderBy) {
+        const parts = options.orderBy.split(/\s+/);
+        const column = parts[0]!;
+        const direction = (
+          parts[1]?.toLowerCase() === "desc" ? "desc" : "asc"
+        ) as "asc" | "desc";
+
+        qb.orderBy(column, direction);
+      }
+
+      qb.limit(1);
+
+      const { sql, params } = qb.build();
+      row = await this.q.queryOne<Row>(sql, params);
+    }
+
+    if (!row) {
+      return null;
+    }
+
+    // Check read permission on the matched document.
+    this.checkDocAccess(meta, "read", (key) => row![key]);
+
+    // Load child tables.
+    const children =
+      this.hasChildren(meta) && typeof row.name === "string"
+        ? await this.loadChildren(this.q, meta, row.name)
+        : {};
+
+    return this.rowToDocument(meta, row, children);
+  }
+
+  // ===========================================================================
   // getList  (returns Document[] exactly as before)
   // ===========================================================================
 
