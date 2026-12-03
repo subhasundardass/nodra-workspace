@@ -998,6 +998,7 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
         const soldBags = toNumber(item.sold_bags);
         const rate = toNumber(item.sale_rate);
         const remarks = String(item.remarks ?? "").trim();
+        const saleBrand = String(item.sale_brand ?? "").trim();
 
         if (!lotName) {
           throw new Error("Lot is required for each item.");
@@ -1035,6 +1036,10 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
           );
         }
 
+        if (!saleBrand) {
+          throw new Error(`Sale Brand is required for Lot ${lotName}.`);
+        }
+
         // Validate current stock availability.
         await stockService.validateLotForSale(lotName);
 
@@ -1046,6 +1051,7 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
           sale_date: saleDate,
           lot: lotName,
           sale_type: saleType,
+          sale_brand: saleBrand,
 
           bags,
           net_kg_per_bag: netKgPerBag,

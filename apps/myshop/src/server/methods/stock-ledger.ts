@@ -73,6 +73,43 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
     return await stockService.stockLocation(lot);
   });
 
+  // Factory Brand
+  registry.register(
+    "stock.get_factory_brands",
+    async (ctx) => {
+      const app = await getNodra();
+
+      const factory = String(ctx.args.factory ?? "").trim();
+
+      if (!factory) {
+        throw new Error("Factory is required.");
+      }
+
+      const rows = await app.orm.getAll("Lots", {
+        fields: ["original_brand"],
+        filters: {
+          factory,
+        },
+        distinct: true,
+        orderBy: "original_brand asc",
+      });
+
+      const brands = [
+        ...new Set(
+          rows
+            .map((row) => String(row.original_brand ?? "").trim())
+            .filter(Boolean),
+        ),
+      ].sort((a, b) => a.localeCompare(b));
+
+      return {
+        brands,
+        total_count: brands.length,
+      };
+    },
+    { requireAuth: true },
+  );
+
   // Stock Report
 
   registry.register(

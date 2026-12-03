@@ -15,6 +15,7 @@ import { DateField } from "@/components/doctype/fields/date-field";
 import { LinkField } from "@/components/doctype/fields/link-field";
 
 import type { NodraForm } from "@/components/doctype/templates/doctype-form-template";
+import { callMethod } from "@/lib/call-method";
 
 // -----------------------------------------------------------------------------
 // Types
@@ -42,8 +43,10 @@ interface AvailableLot {
 interface SaleItem {
   lot: string;
   sale_type: SaleType;
+  sale_brand: string;
   sold_bags: number;
   sale_rate: number;
+  net_kg_per_bag: number;
 }
 
 interface SaleItemsField {
@@ -120,7 +123,7 @@ function LotSelectionPanel({
   const [search, setSearch] = React.useState("");
   // const [loading, setLoading] = React.useState(false);
   // const [error, setError] = React.useState("");
-
+  const [factoryBrands, setFactoryBrands] = React.useState<string[]>([]);
   const [bulkRate, setBulkRate] = React.useState("");
   const [setAll, setSetAll] = React.useState(false);
 
@@ -186,6 +189,51 @@ function LotSelectionPanel({
   //   };
   // }, [factory, brand]);
 
+  // const factoryBrands = React.useMemo(() => {
+  //   return [
+  //     ...new Set(
+  //       availableLots
+  //         .filter(
+  //           (lot) =>
+  //             String(lot.factory ?? "") === factory &&
+  //             String(lot.original_brand ?? "").trim(),
+  //         )
+  //         .map((lot) => String(lot.original_brand).trim()),
+  //     ),
+  //   ].sort();
+  // }, [availableLots, factory]);
+
+  React.useEffect(() => {
+    let active = true;
+
+    async function loadFactoryBrands() {
+      setFactoryBrands([]);
+
+      if (!factory) return;
+
+      try {
+        const result = await callMethod<{
+          brands: string[];
+          total_count: number;
+        }>("stock.get_factory_brands", {
+          factory,
+        });
+
+        if (active) {
+          setFactoryBrands(result.brands ?? []);
+        }
+      } catch (error) {
+        console.error("Failed to load factory brands:", error);
+      }
+    }
+
+    void loadFactoryBrands();
+
+    return () => {
+      active = false;
+    };
+  }, [factory]);
+
   // Use preloaded Sale Entry-eligible lots.
   // Apply Factory and Brand filters locally.
   const lots = React.useMemo<AvailableLot[]>(() => {
@@ -245,7 +293,9 @@ function LotSelectionPanel({
               {
                 lot: lot.name,
                 sale_type: lot.sale_type ?? "Advance",
+                sale_brand: lot.original_brand,
                 sold_bags: Number(lot.bags ?? 0),
+                net_kg_per_bag: Number(lot.net_kg_per_bag ?? 0),
                 sale_rate: setAll ? Number(bulkRate || 0) : 0,
               },
             ]);
@@ -298,6 +348,15 @@ function LotSelectionPanel({
 
         const totalSoldBags = items.reduce(
           (sum, item) => sum + Number(item.sold_bags || 0),
+          0,
+        );
+
+        const totalAmount = items.reduce(
+          (total, item) =>
+            total +
+            Number(item.sold_bags ?? 0) *
+              Number(item.net_kg_per_bag ?? 0) *
+              Number(item.sale_rate ?? 0),
           0,
         );
 
@@ -426,7 +485,35 @@ function LotSelectionPanel({
                                 </td>
 
                                 <td className="px-3 py-1.5">
-                                  {lot.original_brand}
+                                  <Select
+                                    value={
+                                      selected?.sale_brand ?? lot.original_brand
+                                    }
+                                    onValueChange={(value) => {
+                                      updateItems(
+                                        items.map((item) =>
+                                          item.lot === lot.name
+                                            ? { ...item, sale_brand: value }
+                                            : item,
+                                        ),
+                                      );
+                                    }}
+                                  >
+                                    <SelectTrigger className="h-8 w-36">
+                                      <SelectValue placeholder="Select Brand" />
+                                    </SelectTrigger>
+
+                                    <SelectContent>
+                                      {factoryBrands.map((factoryBrand) => (
+                                        <SelectItem
+                                          key={factoryBrand}
+                                          value={factoryBrand}
+                                        >
+                                          {factoryBrand}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
                                 </td>
 
                                 <td className="px-3 py-1.5 text-right tabular-nums">
@@ -534,16 +621,20 @@ function LotSelectionPanel({
               </div>
 
               <div className="bg-background px-4 py-2">
-                <p className="text-xs text-muted-foreground">Available Bags</p>
-                <p className="text-lg font-semibold tabular-nums">
-                  {totalBags}
-                </p>
-              </div>
-
-              <div className="bg-background px-4 py-2">
                 <p className="text-xs text-muted-foreground">Sold Bags</p>
                 <p className="text-lg font-semibold tabular-nums">
                   {totalSoldBags}
+                </p>
+              </div>
+
+              <div className="bg-background px-4 py-2 text-right">
+                <p className="text-xs text-muted-foreground">Total Amount</p>
+                <p className="text-lg font-semibold tabular-nums">
+                  ₹
+                  {totalAmount.toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
                 </p>
               </div>
             </div>
