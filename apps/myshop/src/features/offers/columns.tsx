@@ -74,15 +74,15 @@ export function createColumns(
       id: "offer_lots",
       accessorFn: (row) => row.offer_lots?.length ?? 0,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="No. of Lots" />
-      ),
-      cell: ({ getValue }) => (
-        <div className="text-right tabular-nums">
-          {formatNumber(getValue())}
+        <div className="flex justify-start">
+          <DataTableColumnHeader column={column} title="No. of Lots" />
         </div>
       ),
+      cell: ({ getValue }) => (
+        <div className="text-left tabular-nums">{formatNumber(getValue())}</div>
+      ),
       meta: {
-        className: "text-right tabular-nums",
+        className: "text-left tabular-nums",
       },
       enableSorting: true,
       size: 100,
@@ -92,15 +92,15 @@ export function createColumns(
       id: "total_bags",
       accessorKey: "total_bags",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Total Bags" />
-      ),
-      cell: ({ getValue }) => (
-        <div className="text-right tabular-nums">
-          {formatNumber(getValue())}
+        <div className="flex justify-start">
+          <DataTableColumnHeader column={column} title="Total Bags" />
         </div>
       ),
+      cell: ({ getValue }) => (
+        <div className="text-left tabular-nums">{formatNumber(getValue())}</div>
+      ),
       meta: {
-        className: "text-right tabular-nums",
+        className: "text-left tabular-nums",
       },
       enableSorting: true,
       size: 110,
@@ -110,15 +110,17 @@ export function createColumns(
       id: "total_kg",
       accessorKey: "total_kg",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Total KG" />
+        <div className="flex justify-start">
+          <DataTableColumnHeader column={column} title="Total KG" />
+        </div>
       ),
       cell: ({ getValue }) => (
-        <div className="text-right tabular-nums">
+        <div className="text-left tabular-nums">
           {formatNumber(getValue(), 2)}
         </div>
       ),
       meta: {
-        className: "text-right tabular-nums",
+        className: "text-left tabular-nums",
       },
       enableSorting: true,
       size: 120,
