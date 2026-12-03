@@ -40,6 +40,21 @@
       "in_list_view": true
     },
     {
+      "fieldname": "bags",
+      "fieldtype": "Int",
+      "label": "Available Bags",
+      "default": 0,
+      "read_only": true
+    },
+    {
+      "fieldname": "net_kg_per_bag",
+      "fieldtype": "Float",
+      "label": "Net KG Per Bag",
+      "default": 0,
+      "read_only": true,
+      "precision": 3
+    },
+    {
       "fieldname": "rate",
       "fieldtype": "Currency",
       "label": "Selling Rate",

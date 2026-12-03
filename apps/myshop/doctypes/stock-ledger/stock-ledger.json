@@ -67,6 +67,7 @@
       "options": [
         "Opening Stock",
         "Lot Receipt",
+        "Sale",
         "Transfer In",
         "Transfer Out",
         "Dispatch",

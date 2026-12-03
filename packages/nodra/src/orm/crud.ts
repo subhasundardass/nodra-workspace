@@ -1789,68 +1789,6 @@ export class ORM {
   // Naming
   // ===========================================================================
 
-  // private autoname(meta: DocTypeDefinition): string | undefined {
-  //   return (meta as { autoname?: string }).autoname || undefined;
-  // }
-
-  /**
-   * autoname values:
-   *   "hash"                       random id
-   *   "field:fieldname"            name = value of that field
-   *   "prompt"                     caller must set doc.name
-   *   "series:LOAN-.YYYY.-.####"   counter per prefix (LOAN-2026-0001)
-   */
-  // private async nameFromAutoname(
-  //   doc: Document,
-  //   rule: string,
-  //   now: Date,
-  // ): Promise<string> {
-  //   if (rule === "hash") return generateHash(10);
-  //   if (rule === "prompt") throw new Error(`${doc.doctype}: name is required`);
-  //   if (rule.startsWith("field:")) {
-  //     const v = doc.get(rule.slice(6));
-  //     if (v === undefined || v === null || v === "") {
-  //       throw new Error(
-  //         `${doc.doctype}: ${rule.slice(6)} is required to name the document`,
-  //       );
-  //     }
-  //     return String(v);
-  //   }
-  //   if (rule.startsWith("series:")) return this.nextSeries(rule.slice(7), now);
-  //   throw new Error(`Unsupported autoname: ${rule}`);
-  // }
-
-  // private async nextSeries(pattern: string, now: Date): Promise<string> {
-  //   const parts = pattern.split(".");
-  //   const hashes = parts.pop();
-  //   if (!hashes || !/^#+$/.test(hashes))
-  //     throw new Error(`Invalid naming series: ${pattern}`);
-
-  //   const y = String(now.getFullYear());
-  //   const tokens: Record<string, string> = {
-  //     YYYY: y,
-  //     YY: y.slice(-2),
-  //     MM: pad2(now.getMonth() + 1),
-  //     DD: pad2(now.getDate()),
-  //   };
-  //   const prefix = parts.map((p) => tokens[p] ?? p).join("");
-
-  //   this.seriesState.ready ??= this.db
-  //     .execute(
-  //       "CREATE TABLE IF NOT EXISTS nodra_series (name TEXT PRIMARY KEY, counter BIGINT NOT NULL DEFAULT 0)",
-  //     )
-  //     .then(() => undefined);
-  //   await this.seriesState.ready;
-
-  //   const rows = await this.q.query<{ counter: string }>(
-  //     `INSERT INTO nodra_series (name, counter) VALUES ($1, 1)
-  //      ON CONFLICT (name) DO UPDATE SET counter = nodra_series.counter + 1
-  //      RETURNING counter`,
-  //     [prefix],
-  //   );
-  //   return prefix + String(rows[0]!.counter).padStart(hashes.length, "0");
-  // }
-
   private async nextSeries(pattern: string, now: Date): Promise<string> {
     const match = pattern.match(/^(.*?)(#+)$/);
 

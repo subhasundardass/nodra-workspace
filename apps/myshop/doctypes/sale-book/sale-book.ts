@@ -79,18 +79,17 @@ export class SaleBook extends Document {
   }
 
   async beforeInsert(): Promise<void> {
-    const session = getSession();
+    // Problem is we need to update stock ledger when sale book is confirmed.
+    // So we will set docstatus to 51 and workflow_state to Confirmed if user is system manager.
+    // This will allow us to update stock ledger in the hook when sale book is confirmed.
+    // However, we will not allow other users to set docstatus to 51 or workflow_state to Confirmed.
+    //
 
-    // console.log("[OfferSheet.beforeInsert] Session:", session);
+    const session = getSession();
 
     if (session?.roles?.includes("System Manager")) {
       this.set("docstatus", 51);
       this.set("workflow_state", "Confirmed");
     }
-
-    // console.log("[Lots.beforeInsert] Updated:", {
-    //   docstatus: this.docstatus,
-    //   workflow_state: this.get("workflow_state"),
-    // });
   }
 }
