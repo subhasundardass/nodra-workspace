@@ -11,6 +11,7 @@ export type LocationType = "Factory" | "Warehouse";
 export type MovementType =
   | "Opening Stock"
   | "Lot Receipt"
+  | "Sale"
   | "Transfer In"
   | "Transfer Out"
   | "Dispatch"
@@ -397,6 +398,85 @@ export class StockService {
     return balance;
   }
 
+  // -------------------------------------------------------------------------
+  // Get Sale Available Lots
+  // -------------------------------------------------------------------------
+
+  async getSaleAvailableLots(options?: {
+    query?: string;
+    selectedName?: string;
+    titleField?: string;
+    limit?: number;
+  }): Promise<Array<{ name: string; label: string }>> {
+    const query = String(options?.query ?? "")
+      .trim()
+      .toLowerCase();
+    const selectedName = String(options?.selectedName ?? "").trim();
+    const titleField = options?.titleField || "lot_no";
+    const limit = Math.min(Math.max(Number(options?.limit ?? 20), 1), 100);
+
+    const lots = await this.orm.getList("Lots", {
+      filters: {
+        docstatus: 51,
+      },
+      limit: 10000,
+      offset: 0,
+    });
+
+    const candidates = lots.filter((lot) => {
+      const name = String(lot.get("name") ?? "");
+      const title = String(lot.get(titleField) ?? "");
+
+      if (selectedName) {
+        return name === selectedName;
+      }
+
+      if (!query) return true;
+
+      return (
+        name.toLowerCase().includes(query) ||
+        title.toLowerCase().includes(query)
+      );
+    });
+
+    const items: Array<{ name: string; label: string }> = [];
+    const batchSize = 20;
+
+    for (let i = 0; i < candidates.length; i += batchSize) {
+      const batch = candidates.slice(i, i + batchSize);
+
+      const results = await Promise.all(
+        batch.map(async (lot) => {
+          try {
+            const lotName = String(lot.get("name") ?? "");
+
+            if (!lotName) return null;
+
+            // Reuse existing Sale Entry validation.
+            await this.validateLotForSale(lotName);
+
+            return {
+              name: lotName,
+              label: String(lot.get(titleField) || lotName),
+            };
+          } catch {
+            // Exclude Lots that are not eligible for Sale Entry.
+            return null;
+          }
+        }),
+      );
+
+      for (const item of results) {
+        if (item) items.push(item);
+      }
+
+      if (!selectedName && items.length >= limit) {
+        break;
+      }
+    }
+
+    return selectedName ? items : items.slice(0, limit);
+  }
   // -------------------------------------------------------------------------
   // Stock Movement
   // -------------------------------------------------------------------------

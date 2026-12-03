@@ -10,71 +10,167 @@ import { callMethod } from "@/lib/call-method";
 type DocumentRecord = Record<string, unknown>;
 type SaleEntryValues = Record<string, unknown>;
 
-async function validateAndGetLot(lotName: string): Promise<DocumentRecord> {
-  const result = await callMethod<{
-    document: DocumentRecord | null;
-  }>("document.get", {
-    doctype: "Lots",
-    name: lotName,
-  });
+// async function validateAndGetLot(lotName: string): Promise<DocumentRecord> {
+//   const result = await callMethod<{
+//     document: DocumentRecord | null;
+//   }>("document.get", {
+//     doctype: "Lots",
+//     name: lotName,
+//   });
 
-  const document = result.document;
+//   const document = result.document;
 
-  if (!document) {
-    throw new Error("Lot not found.");
-  }
+//   if (!document) {
+//     throw new Error("Lot not found.");
+//   }
 
-  if (
-    document.workflow_state !== "Confirmed" &&
-    Number(document.docstatus) !== 51
-  ) {
-    throw new Error("Only confirmed Lots can be selected for Sale Entry.");
-  }
+//   if (
+//     document.workflow_state !== "Confirmed" &&
+//     Number(document.docstatus) !== 51
+//   ) {
+//     throw new Error("Only confirmed Lots can be selected for Sale Entry.");
+//   }
 
-  const stock = await callMethod<{
-    factory_bags: number;
-    factory_quantity: number;
-    warehouse_bags: number;
-    warehouse_quantity: number;
-  }>("stock.get_lot_balance", { lot: lotName });
+//   const stock = await callMethod<{
+//     factory_bags: number;
+//     factory_quantity: number;
+//     warehouse_bags: number;
+//     warehouse_quantity: number;
+//   }>("stock.get_lot_balance", { lot: lotName });
 
-  if (stock.factory_bags <= 0 || stock.factory_quantity <= 0) {
-    throw new Error("This Lot does not have available stock in Factory.");
-  }
+//   if (stock.factory_bags <= 0 || stock.factory_quantity <= 0) {
+//     throw new Error("This Lot does not have available stock in Factory.");
+//   }
 
-  if (stock.warehouse_bags > 0 || stock.warehouse_quantity > 0) {
-    throw new Error(
-      "This Lot is in Warehouse and cannot be selected for Sale Entry.",
-    );
-  }
+//   if (stock.warehouse_bags > 0 || stock.warehouse_quantity > 0) {
+//     throw new Error(
+//       "This Lot is in Warehouse and cannot be selected for Sale Entry.",
+//     );
+//   }
 
-  const saleBookEntries = await callMethod<{
-    documents: DocumentRecord[];
-  }>("salebook.get_by_lot", { lot: lotName });
+//   const saleBookEntries = await callMethod<{
+//     documents: DocumentRecord[];
+//   }>("salebook.get_by_lot", { lot: lotName });
 
-  const hasCancelledEntry = saleBookEntries.documents.some(
-    (entry) => entry.workflow_state === "Cancelled",
-  );
+//   const hasCancelledEntry = saleBookEntries.documents.some(
+//     (entry) => entry.workflow_state === "Cancelled",
+//   );
 
-  if (hasCancelledEntry) {
-    throw new Error(
-      "This Lot has a cancelled Sale Entry. Please contact the administrator.",
-    );
-  }
+//   if (hasCancelledEntry) {
+//     throw new Error(
+//       "This Lot has a cancelled Sale Entry. Please contact the administrator.",
+//     );
+//   }
 
-  return document;
-}
+//   return document;
+// }
 
+// async function validateAndGetLot(lotName: string): Promise<DocumentRecord> {
+//   const result = await callMethod<{
+//     documents: Array<{
+//       name: string;
+//       lot: string;
+//       factory_bags: number;
+//       factory_quantity: number;
+//       warehouse_bags: number;
+//       warehouse_quantity: number;
+//     }>;
+//   }>("stock.get_available_lots", {
+//     lot: lotName,
+//     limit: 1,
+//   });
+
+//   const availableLot = result.documents.find((lot) => lot.name === lotName);
+
+//   if (!availableLot) {
+//     throw new Error("Lot not found or does not have available stock.");
+//   }
+
+//   if (availableLot.factory_bags <= 0 || availableLot.factory_quantity <= 0) {
+//     throw new Error("This Lot does not have available stock in Factory.");
+//   }
+
+//   if (availableLot.warehouse_bags > 0 || availableLot.warehouse_quantity > 0) {
+//     throw new Error(
+//       "This Lot is in Warehouse and cannot be selected for Sale Entry.",
+//     );
+//   }
+
+//   const lotResult = await callMethod<{
+//     document: DocumentRecord | null;
+//   }>("document.get", {
+//     doctype: "Lots",
+//     name: lotName,
+//   });
+
+//   const document = lotResult.document;
+
+//   if (!document) {
+//     throw new Error("Lot not found.");
+//   }
+
+//   if (
+//     document.workflow_state !== "Confirmed" &&
+//     Number(document.docstatus) !== 51
+//   ) {
+//     throw new Error("Only confirmed Lots can be selected for Sale Entry.");
+//   }
+
+//   // Check whether the Lot already has an active SaleBook entry.
+//   const saleBookEntries = await callMethod<{
+//     documents: DocumentRecord[];
+//   }>("salebook.get_by_lot", {
+//     lot: lotName,
+//   });
+
+//   const hasActiveEntry = saleBookEntries.documents.some(
+//     (entry) =>
+//       entry.workflow_state !== "Cancelled" &&
+//       Number(entry.docstatus) !== 2 &&
+//       Number(entry.docstatus) !== 98,
+//   );
+
+//   if (hasActiveEntry) {
+//     throw new Error("This Lot already has an active Sale Entry.");
+//   }
+
+//   return document;
+// }
+
+// export const Route = createFileRoute("/dashboard/salebook/new")({
+//   loader: async () => {
+//     const result = await callMethod<{
+//       doctype: DocTypeDefinition;
+//     }>("nodra.doctype.get", {
+//       name: "SaleBook",
+//     });
+
+//     return {
+//       doctype: result.doctype,
+//     };
+//   },
+
+//   component: SaleEntryPage,
+// });
 export const Route = createFileRoute("/dashboard/salebook/new")({
   loader: async () => {
-    const result = await callMethod<{
-      doctype: DocTypeDefinition;
-    }>("nodra.doctype.get", {
-      name: "SaleBook",
-    });
+    const [doctypeResult, lotsResult] = await Promise.all([
+      callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
+        name: "SaleBook",
+      }),
+      callMethod<{
+        documents: DocumentRecord[];
+        total_count: number;
+      }>("stock.get_available_lots", {
+        is_sale_eligible: true,
+        limit: 1000,
+        offset: 0,
+      }),
+    ]);
 
     return {
-      doctype: result.doctype,
+      doctype: doctypeResult.doctype,
+      availableLots: lotsResult.documents,
     };
   },
 
@@ -92,63 +188,18 @@ function getToday(): string {
 }
 
 function SaleEntryPage() {
-  const { doctype } = Route.useLoaderData();
+  const { doctype, availableLots } = Route.useLoaderData();
   const navigate = useNavigate();
 
-  const [selectedLot, setSelectedLot] = useState("");
-  const [lotDetails, setLotDetails] = useState<DocumentRecord>({});
-  const [loadingLot, setLoadingLot] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [lotError, setLotError] = useState<string | null>(null);
-
-  async function handleLotChange(lotName: string): Promise<boolean> {
-    if (!lotName) {
-      setSelectedLot("");
-      setLotDetails({});
-      setLotError(null);
-      return true;
-    }
-
-    try {
-      setLoadingLot(true);
-      setLotError(null);
-      setLotDetails({});
-
-      const document = await validateAndGetLot(lotName);
-
-      setSelectedLot(lotName);
-      setLotDetails(document);
-
-      return true;
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Unable to validate Lot.";
-
-      setSelectedLot("");
-      setLotDetails({});
-      setLotError(message);
-      toast.error(message);
-
-      return false;
-    } finally {
-      setLoadingLot(false);
-    }
-  }
 
   async function handleSubmit(values: SaleEntryValues) {
     const lot = String(values.lot ?? "");
 
-    if (!lot || !lotDetails.name || lot !== selectedLot) {
-      toast.error("Please select a valid confirmed Lot.");
-      return;
-    }
+    const selectedLot = availableLots.find((item) => String(item.name) === lot);
 
-    const isConfirmed =
-      Number(lotDetails.docstatus) === 51 ||
-      String(lotDetails.workflow_state ?? "").toLowerCase() === "confirmed";
-
-    if (!isConfirmed) {
-      toast.error("Only confirmed Lots can be used for Sale Entry.");
+    if (!selectedLot) {
+      toast.error("Please select an available Lot.");
       return;
     }
 
@@ -156,8 +207,8 @@ function SaleEntryPage() {
     const quantity = Number(values.sold_quantity ?? 0);
     const rate = Number(values.rate ?? 0);
 
-    const totalBags = Number(lotDetails.bags ?? 0);
-    const totalKg = totalBags * Number(lotDetails.net_kg_per_bag ?? 0);
+    const totalBags = Number(selectedLot.bags ?? 0);
+    const totalKg = Number(selectedLot.total_kgs ?? 0);
 
     if (bags <= 0 || bags > totalBags) {
       toast.error("Enter a valid Sold Bags quantity.");
@@ -233,16 +284,7 @@ function SaleEntryPage() {
       }
     >
       {(form) => (
-        <div className="space-y-3">
-          <SaleEntryForm
-            form={form}
-            lot={lotDetails}
-            onLotChange={handleLotChange}
-            loadingLot={loadingLot}
-          />
-
-          {lotError && <p className="text-sm text-destructive">{lotError}</p>}
-        </div>
+        <SaleEntryForm form={form} lot={{}} availableLots={availableLots} />
       )}
     </DocTypeFormTemplate>
   );

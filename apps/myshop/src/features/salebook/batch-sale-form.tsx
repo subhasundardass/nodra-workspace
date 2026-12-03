@@ -1,21 +1,32 @@
 import * as React from "react";
 
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-import { callMethod } from "@/lib/call-method";
+// import { callMethod } from "@/lib/call-method";
 import { DateField } from "@/components/doctype/fields/date-field";
 import { LinkField } from "@/components/doctype/fields/link-field";
 
 import type { NodraForm } from "@/components/doctype/templates/doctype-form-template";
-import { Checkbox } from "@/components/ui/checkbox";
 
 // -----------------------------------------------------------------------------
 // Types
 // -----------------------------------------------------------------------------
+type DocumentRecord = Record<string, unknown>;
 
 interface BatchSaleFormProps {
   form: NodraForm;
+  availableLots: DocumentRecord[];
 }
+
+type SaleType = "Bid" | "Advance";
 
 interface AvailableLot {
   name: string;
@@ -25,10 +36,13 @@ interface AvailableLot {
   bags: number;
   net_kg_per_bag: number;
   total_kgs: number;
+  sale_type?: SaleType;
 }
 
 interface SaleItem {
   lot: string;
+  sale_type: SaleType;
+  sold_bags: number;
   sale_rate: number;
 }
 
@@ -94,16 +108,18 @@ function FormSection({
 function LotSelectionPanel({
   form,
   factory,
+  availableLots,
   brand,
 }: {
   form: NodraForm;
   factory: string;
   brand: string;
+  availableLots: DocumentRecord[];
 }) {
-  const [lots, setLots] = React.useState<AvailableLot[]>([]);
+  // const [lots, setLots] = React.useState<AvailableLot[]>([]);
   const [search, setSearch] = React.useState("");
-  const [loading, setLoading] = React.useState(false);
-  const [error, setError] = React.useState("");
+  // const [loading, setLoading] = React.useState(false);
+  // const [error, setError] = React.useState("");
 
   const [bulkRate, setBulkRate] = React.useState("");
   const [setAll, setSetAll] = React.useState(false);
@@ -119,56 +135,87 @@ function LotSelectionPanel({
   }, [factory, form]);
 
   // Load available lots when Factory or Brand changes.
-  React.useEffect(() => {
-    let active = true;
+  // React.useEffect(() => {
+  //   let active = true;
 
-    async function loadLots() {
-      setLots([]);
-      setSearch("");
-      setError("");
+  // async function loadLots() {
+  //   setLots([]);
+  //   setSearch("");
+  //   setError("");
 
-      if (!factory && !brand) {
-        setLoading(false);
-        return;
-      }
+  //   if (!factory && !brand) {
+  //     setLoading(false);
+  //     return;
+  //   }
 
-      setLoading(true);
+  //   setLoading(true);
 
-      try {
-        const result = await callMethod<{
-          documents: AvailableLot[];
-          total_count: number;
-        }>("stock.get_available_lots", {
-          factory: factory || undefined,
-          brand: brand || undefined,
-        });
+  //   try {
+  //     const result = await callMethod<{
+  //       documents: AvailableLot[];
+  //       total_count: number;
+  //     }>("stock.get_available_lots", {
+  //       factory: factory || undefined,
+  //       brand: brand || undefined,
+  //     });
 
-        if (active) {
-          setLots(result.documents ?? []);
+  //     if (active) {
+  //       setLots(result.documents ?? []);
+  //     }
+  //   } catch (error) {
+  //     console.error("Failed to load available lots:", error);
+
+  //     if (active) {
+  //       setError(
+  //         error instanceof Error
+  //           ? error.message
+  //           : "Unable to load available lots.",
+  //       );
+  //     }
+  //   } finally {
+  //     if (active) {
+  //       setLoading(false);
+  //     }
+  //   }
+  // }
+
+  // void loadLots();
+
+  //   return () => {
+  //     active = false;
+  //   };
+  // }, [factory, brand]);
+
+  // Use preloaded Sale Entry-eligible lots.
+  // Apply Factory and Brand filters locally.
+  const lots = React.useMemo<AvailableLot[]>(() => {
+    return availableLots
+      .filter((lot) => {
+        if (factory && String(lot.factory ?? "") !== factory) {
+          return false;
         }
-      } catch (error) {
-        console.error("Failed to load available lots:", error);
 
-        if (active) {
-          setError(
-            error instanceof Error
-              ? error.message
-              : "Unable to load available lots.",
-          );
+        if (
+          brand &&
+          !String(lot.original_brand ?? "")
+            .toLowerCase()
+            .includes(brand.toLowerCase())
+        ) {
+          return false;
         }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
 
-    void loadLots();
-
-    return () => {
-      active = false;
-    };
-  }, [factory, brand]);
+        return true;
+      })
+      .map((lot) => ({
+        name: String(lot.name ?? ""),
+        lot_no: String(lot.lot_no ?? ""),
+        factory: String(lot.factory ?? ""),
+        original_brand: String(lot.original_brand ?? ""),
+        bags: Number(lot.factory_bags ?? lot.bags ?? 0),
+        net_kg_per_bag: Number(lot.net_kg_per_bag ?? 0),
+        total_kgs: Number(lot.factory_quantity ?? lot.total_kgs ?? 0),
+      }));
+  }, [availableLots, factory, brand]);
 
   return (
     <form.Field name="batch_sale_items">
@@ -197,6 +244,8 @@ function LotSelectionPanel({
               ...items,
               {
                 lot: lot.name,
+                sale_type: lot.sale_type ?? "Advance",
+                sold_bags: Number(lot.bags ?? 0),
                 sale_rate: setAll ? Number(bulkRate || 0) : 0,
               },
             ]);
@@ -213,6 +262,30 @@ function LotSelectionPanel({
           );
         }
 
+        function updateSoldBags(lotName: string, value: number) {
+          updateItems(
+            items.map((item) =>
+              item.lot === lotName ? { ...item, sold_bags: value } : item,
+            ),
+          );
+        }
+
+        function updateSoldQuantity(lotName: string, value: number) {
+          updateItems(
+            items.map((item) =>
+              item.lot === lotName ? { ...item, sold_quantity: value } : item,
+            ),
+          );
+        }
+
+        function updateSaleType(lotName: string, saleType: SaleType) {
+          updateItems(
+            items.map((item) =>
+              item.lot === lotName ? { ...item, sale_type: saleType } : item,
+            ),
+          );
+        }
+
         const filteredLots = lots.filter((lot) =>
           lot.lot_no.toLowerCase().includes(search.toLowerCase()),
         );
@@ -223,6 +296,11 @@ function LotSelectionPanel({
           0,
         );
 
+        const totalSoldBags = items.reduce(
+          (sum, item) => sum + Number(item.sold_bags || 0),
+          0,
+        );
+
         return (
           <div className="overflow-hidden rounded-lg border bg-background">
             {/* Header */}
@@ -230,7 +308,7 @@ function LotSelectionPanel({
               <div>
                 <h3 className="text-sm font-semibold">Select Lots</h3>
                 <p className="text-sm text-muted-foreground">
-                  Select multiple lots and enter a sale rate for each lot.
+                  Select multiple lots and enter sale details for each lot.
                 </p>
               </div>
 
@@ -291,21 +369,13 @@ function LotSelectionPanel({
                     className="h-8 max-w-sm"
                   />
 
-                  {loading && (
-                    <p className="py-4 text-center text-sm text-muted-foreground">
-                      Loading available lots...
-                    </p>
-                  )}
-
-                  {error && <p className="text-sm text-destructive">{error}</p>}
-
-                  {!loading && !error && filteredLots.length === 0 && (
+                  {filteredLots.length === 0 && (
                     <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
                       No available lots found.
                     </div>
                   )}
 
-                  {!loading && !error && filteredLots.length > 0 && (
+                  {filteredLots.length > 0 && (
                     <div className="overflow-x-auto rounded-md border">
                       <table className="w-full text-sm">
                         <thead className="bg-muted/50">
@@ -314,10 +384,15 @@ function LotSelectionPanel({
                               Select
                             </th>
                             <th className="px-3 py-2 text-left">Lot No.</th>
-                            <th className="px-3 py-2 text-left">Factory</th>
                             <th className="px-3 py-2 text-left">Brand</th>
                             <th className="px-3 py-2 text-right">Bags</th>
+                            <th className="px-3 py-2 text-right">Kgs/Bag</th>
                             <th className="px-3 py-2 text-right">Total KG</th>
+                            <th className="px-3 py-2 text-left">Type</th>
+                            <th className="w-28 px-3 py-2 text-right">
+                              Sold Bags
+                            </th>
+
                             <th className="w-32 px-3 py-2 text-right">
                               Sale Rate
                             </th>
@@ -350,8 +425,6 @@ function LotSelectionPanel({
                                   {lot.lot_no}
                                 </td>
 
-                                <td className="px-3 py-1.5">{lot.factory}</td>
-
                                 <td className="px-3 py-1.5">
                                   {lot.original_brand}
                                 </td>
@@ -361,9 +434,63 @@ function LotSelectionPanel({
                                 </td>
 
                                 <td className="px-3 py-1.5 text-right tabular-nums">
+                                  {lot.net_kg_per_bag}
+                                </td>
+
+                                <td className="px-3 py-1.5 text-right tabular-nums">
                                   {Number(lot.total_kgs).toFixed(3)}
                                 </td>
 
+                                {/* Sale Type */}
+                                <td className="px-3 py-1.5">
+                                  <Select
+                                    value={
+                                      selected?.sale_type ??
+                                      lot.sale_type ??
+                                      "Advance"
+                                    }
+                                    onValueChange={(value: SaleType) =>
+                                      updateSaleType(lot.name, value)
+                                    }
+                                  >
+                                    <SelectTrigger className="h-8 w-28">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="Bid">Bid</SelectItem>
+                                      <SelectItem value="Advance">
+                                        Advance
+                                      </SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </td>
+
+                                {/* Sold Bags */}
+                                <td className="px-3 py-1.5">
+                                  {selected ? (
+                                    <Input
+                                      type="number"
+                                      min={0}
+                                      max={lot.bags}
+                                      step="1"
+                                      value={String(selected.sold_bags)}
+                                      onChange={(event) =>
+                                        updateSoldBags(
+                                          lot.name,
+                                          Number(event.target.value || 0),
+                                        )
+                                      }
+                                      className="h-8 text-right"
+                                      placeholder="0"
+                                    />
+                                  ) : (
+                                    <span className="block text-right text-muted-foreground">
+                                      —
+                                    </span>
+                                  )}
+                                </td>
+
+                                {/* Sale Rate */}
                                 <td className="px-3 py-1.5">
                                   {selected ? (
                                     <Input
@@ -398,7 +525,7 @@ function LotSelectionPanel({
             </div>
 
             {/* Summary */}
-            <div className="grid grid-cols-2 gap-px border-t bg-border">
+            <div className="grid grid-cols-2 gap-px border-t bg-border md:grid-cols-3">
               <div className="bg-background px-4 py-2">
                 <p className="text-xs text-muted-foreground">Selected Lots</p>
                 <p className="text-lg font-semibold tabular-nums">
@@ -407,9 +534,16 @@ function LotSelectionPanel({
               </div>
 
               <div className="bg-background px-4 py-2">
-                <p className="text-xs text-muted-foreground">Total Bags</p>
+                <p className="text-xs text-muted-foreground">Available Bags</p>
                 <p className="text-lg font-semibold tabular-nums">
                   {totalBags}
+                </p>
+              </div>
+
+              <div className="bg-background px-4 py-2">
+                <p className="text-xs text-muted-foreground">Sold Bags</p>
+                <p className="text-lg font-semibold tabular-nums">
+                  {totalSoldBags}
                 </p>
               </div>
             </div>
@@ -424,7 +558,7 @@ function LotSelectionPanel({
 // Batch Sale Form
 // -----------------------------------------------------------------------------
 
-export function BatchSaleFields({ form }: BatchSaleFormProps) {
+export function BatchSaleFields({ form, availableLots }: BatchSaleFormProps) {
   return (
     <div className="space-y-2">
       <FormSection title="Sale Details">
@@ -504,6 +638,7 @@ export function BatchSaleFields({ form }: BatchSaleFormProps) {
         {(filters) => (
           <LotSelectionPanel
             form={form}
+            availableLots={availableLots}
             factory={String(filters.factory ?? "")}
             brand={String(filters.brand ?? "")}
           />

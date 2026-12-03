@@ -7,6 +7,13 @@ import { LinkField } from "@/components/doctype/fields/link-field";
 
 import type { NodraForm } from "@/components/doctype/templates/doctype-form-template";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type DocumentRecord = Record<string, unknown>;
 
@@ -16,6 +23,7 @@ interface SaleEntryFormProps {
   isEdit?: boolean;
   onLotChange?: (lot: string) => Promise<boolean>;
   loadingLot?: boolean;
+  availableLots: DocumentRecord[];
 }
 
 function FieldRow({
@@ -93,6 +101,7 @@ export function SaleEntryForm({
   isEdit = false,
   onLotChange,
   loadingLot = false,
+  availableLots,
 }: SaleEntryFormProps) {
   // Use available Factory stock, not original Lot quantity.
   const bags = Number(lot.available_bags ?? lot.bags ?? 0);
@@ -119,26 +128,26 @@ export function SaleEntryForm({
         ) : (
           <form.Field name="lot">
             {(field) => (
-              <FieldRow label="Select" htmlFor={field.name} required>
-                <LinkField
-                  doctype="Lots"
-                  titleField="lot_no"
+              <FieldRow label="Select Lot" htmlFor={field.name} required>
+                <Select
                   value={String(field.state.value ?? "")}
-                  onChange={async (value) => {
-                    const lotName = String(value ?? "");
-                    field.handleChange(lotName);
+                  onValueChange={field.handleChange}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a Lot" />
+                  </SelectTrigger>
 
-                    const valid = await onLotChange?.(lotName);
-
-                    if (valid === false) {
-                      field.handleChange("");
-                    }
-                  }}
-                  filters={{ docstatus: 51 }}
-                  searchMethod="salebook.search_available_lots"
-                  className="w-full"
-                  placeholder="Select"
-                />
+                  <SelectContent>
+                    {availableLots.map((lot) => (
+                      <SelectItem
+                        key={String(lot.name)}
+                        value={String(lot.name)}
+                      >
+                        {String(lot.lot_no)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </FieldRow>
             )}
           </form.Field>

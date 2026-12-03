@@ -351,6 +351,7 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
    *   sort_by, sort_order, limit, offset
    *
    */
+
   registry.register(
     "stock.get_available_lots",
     async (ctx) => {
@@ -358,6 +359,9 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
       const stockService = new StockService(app.orm);
 
       const args = (ctx.args ?? {}) as {
+        // Apply additional Sale Entry eligibility rules.
+        is_sale_eligible?: boolean;
+
         factory?: string;
         warehouse?: string;
         brand?: string;
@@ -383,14 +387,18 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         offset?: number;
       };
 
+      const isSaleEligible = args.is_sale_eligible === true;
+
       const factory = String(args.factory ?? "").trim();
       const warehouse = String(args.warehouse ?? "").trim();
+
       const brand = String(args.brand ?? "")
         .trim()
         .toLowerCase();
       const grade = String(args.grade ?? "")
         .trim()
         .toLowerCase();
+
       const lotSearch = String(args.lot ?? args.lot_no ?? "")
         .trim()
         .toLowerCase();
@@ -420,9 +428,11 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
       const minQuantity = Math.max(Number(args.min_quantity ?? 0), 0);
 
       const limit = Math.min(Math.max(Number(args.limit ?? 1000), 1), 10000);
+
       const offset = Math.max(Number(args.offset ?? 0), 0);
 
       const sortBy = String(args.sort_by ?? "lot_no").trim();
+
       const sortOrder =
         String(args.sort_order ?? "asc").toLowerCase() === "desc" ? -1 : 1;
 
@@ -438,9 +448,96 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         return String(value).slice(0, 10);
       };
 
+      // --------------------------------------------------
+      // Sale Entry eligibility data
+      // Only loaded when is_sale_eligible is true.
+      // --------------------------------------------------
+
+      const receiptLots = new Set<string>();
+      const activeSaleLots = new Set<string>();
+
+      if (isSaleEligible) {
+        // Find Lots that have an initial StockLedger receipt.
+        const receipts = await app.orm.getList("StockLedger", {
+          filters: {
+            voucher_type: "Lots",
+            movement_type: "Lot Receipt",
+          },
+          limit: 10000,
+          offset: 0,
+        });
+
+        for (const receipt of receipts) {
+          const lotName = getString(receipt.get("voucher_no"));
+
+          if (lotName) {
+            receiptLots.add(lotName);
+          }
+        }
+
+        // Find Lots that already have an active SaleBook entry.
+        const saleBooks = await app.orm.getList("SaleBook", {
+          limit: 10000,
+          offset: 0,
+        });
+
+        for (const saleBook of saleBooks) {
+          const workflowState = getString(
+            saleBook.get("workflow_state"),
+          ).toLowerCase();
+
+          const docStatus = Number(saleBook.get("docstatus") ?? 0);
+
+          // Ignore cancelled SaleBook entries.
+          if (
+            workflowState === "cancelled" ||
+            docStatus === 2 ||
+            docStatus === 98
+          ) {
+            continue;
+          }
+
+          // Single Lot SaleBook.
+          const singleLot = getString(saleBook.get("lot"));
+
+          if (singleLot) {
+            activeSaleLots.add(singleLot);
+          }
+
+          // Batch SaleBook child rows.
+          const batchItems = saleBook.get("batch_sale_items");
+
+          if (Array.isArray(batchItems)) {
+            for (const item of batchItems) {
+              if (!item || typeof item !== "object") {
+                continue;
+              }
+
+              const row = item as {
+                lot?: unknown;
+                get?: (field: string) => unknown;
+              };
+
+              const lotName = getString(
+                typeof row.get === "function" ? row.get("lot") : row.lot,
+              );
+
+              if (lotName) {
+                activeSaleLots.add(lotName);
+              }
+            }
+          }
+        }
+      }
+
+      // --------------------------------------------------
       // Fetch confirmed Lots.
+      // --------------------------------------------------
+
       const lots = await app.orm.getList("Lots", {
-        filters: { docstatus: 51 },
+        filters: {
+          docstatus: 51,
+        },
         limit: 10000,
         offset: 0,
       });
@@ -453,12 +550,18 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         if (!lotName) continue;
 
         const lotNo = getString(lotDoc.get("lot_no") ?? lotName);
+
         const lotFactory = getString(lotDoc.get("factory"));
         const lotWarehouse = getString(lotDoc.get("warehouse"));
+
         const originalBrand = getString(lotDoc.get("original_brand"));
+
         const lotGrade = getString(lotDoc.get("grade"));
 
+        // --------------------------------------------------
         // Apply Lot Master filters.
+        // --------------------------------------------------
+
         if (factory && lotFactory !== factory) continue;
         if (warehouse && lotWarehouse !== warehouse) continue;
 
@@ -478,19 +581,72 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
           continue;
         }
 
-        const rawDate = lotDoc.get(dateField);
-        const lotDate = getDate(rawDate);
+        const lotDate = getDate(lotDoc.get(dateField));
 
-        if (fromDate && (!lotDate || lotDate < fromDate)) continue;
-        if (toDate && (!lotDate || lotDate > toDate)) continue;
+        if (fromDate && (!lotDate || lotDate < fromDate)) {
+          continue;
+        }
 
-        // Get current stock from Stock Ledger.
+        if (toDate && (!lotDate || lotDate > toDate)) {
+          continue;
+        }
+
+        // --------------------------------------------------
+        // Sale Entry eligibility: registration and sale check.
+        // --------------------------------------------------
+
+        if (isSaleEligible) {
+          // Lot must have an initial StockLedger receipt.
+          if (!receiptLots.has(lotName)) {
+            continue;
+          }
+
+          // Lot must not already have an active SaleBook entry.
+          if (activeSaleLots.has(lotName)) {
+            continue;
+          }
+        }
+
+        // --------------------------------------------------
+        // Get current stock from StockLedger.
+        // --------------------------------------------------
+
         const balance = await stockService.getLotStockBalance(lotName);
 
-        let factoryBags = 0;
-        let factoryQuantity = 0;
-        let warehouseBags = 0;
-        let warehouseQuantity = 0;
+        // Calculate complete stock balance for eligibility.
+        if (isSaleEligible) {
+          let allFactoryBags = 0;
+          let allFactoryQuantity = 0;
+          let allWarehouseBags = 0;
+          let allWarehouseQuantity = 0;
+
+          for (const item of balance.locations) {
+            if (item.location.location_type === "Factory") {
+              allFactoryBags += Number(item.bags ?? 0);
+              allFactoryQuantity += Number(item.quantity ?? 0);
+            }
+
+            if (item.location.location_type === "Warehouse") {
+              allWarehouseBags += Number(item.bags ?? 0);
+              allWarehouseQuantity += Number(item.quantity ?? 0);
+            }
+          }
+
+          // Sale Entry requires available Factory stock.
+          if (allFactoryBags <= 0 || allFactoryQuantity <= 0) {
+            continue;
+          }
+
+          // Sale Entry is not allowed when Warehouse stock exists.
+          if (allWarehouseBags > 0 || allWarehouseQuantity > 0) {
+            continue;
+          }
+        }
+
+        // --------------------------------------------------
+        // Apply existing stock-location filters.
+        // These filters affect returned stock, not eligibility.
+        // --------------------------------------------------
 
         const locations = balance.locations.filter((item) => {
           const type = item.location.location_type;
@@ -516,6 +672,11 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
           return true;
         });
 
+        let factoryBags = 0;
+        let factoryQuantity = 0;
+        let warehouseBags = 0;
+        let warehouseQuantity = 0;
+
         for (const item of locations) {
           if (item.location.location_type === "Factory") {
             factoryBags += Number(item.bags ?? 0);
@@ -532,11 +693,17 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         const totalKgs = factoryQuantity + warehouseQuantity;
 
         // Exclude lots without available stock.
-        if (totalBags <= 0 || totalKgs <= 0) continue;
+        if (totalBags <= 0 || totalKgs <= 0) {
+          continue;
+        }
 
         if (totalBags < minBags || totalKgs < minQuantity) {
           continue;
         }
+
+        // --------------------------------------------------
+        // Preserve the existing return document structure.
+        // --------------------------------------------------
 
         availableLots.push({
           name: lotName,
@@ -573,7 +740,10 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         });
       }
 
+      // --------------------------------------------------
       // Sort results.
+      // --------------------------------------------------
+
       availableLots.sort((a, b) => {
         const aValue = a[sortBy as keyof typeof a];
         const bValue = b[sortBy as keyof typeof b];
@@ -586,6 +756,10 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
           String(aValue ?? "").localeCompare(String(bValue ?? "")) * sortOrder
         );
       });
+
+      // --------------------------------------------------
+      // Preserve the existing response structure.
+      // --------------------------------------------------
 
       return {
         documents: availableLots.slice(offset, offset + limit),
