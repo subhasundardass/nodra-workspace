@@ -1,16 +1,54 @@
 import { useMemo, useState } from "react";
 
 import { Separator } from "@/components/ui/separator";
-import { InvoiceDispatch } from "./create-invoice";
 import { Button } from "@/components/ui/button";
+
+import type {
+  InvoiceDispatch,
+  BuyerDetails,
+  SellerDetails,
+} from "./create-invoice";
+
 import { InvoicePreviewSheet } from "./invoice-preview-sheet";
+
+// --------------------------------------------------
+// Types
+// --------------------------------------------------
 
 type InvoiceSummaryProps = {
   dispatches: InvoiceDispatch[];
   selectedDispatches: string[];
+
   gstRate: number;
   gstType: "Intra-State" | "Inter-State" | "";
+
+  buyerDetails: BuyerDetails | null;
+  sellerDetails: SellerDetails | null;
+
+  invoiceDate: string;
 };
+
+export type InvoicePreviewSummary = {
+  count: number;
+  bags: number;
+  kgs: number;
+  subtotal: number;
+
+  cgstRate: number;
+  sgstRate: number;
+  igstRate: number;
+
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+
+  totalTax: number;
+  grandTotal: number;
+};
+
+// --------------------------------------------------
+// Helpers
+// --------------------------------------------------
 
 function formatAmount(value: number) {
   return `₹${value.toLocaleString("en-IN", {
@@ -28,26 +66,49 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+// --------------------------------------------------
+// Component
+// --------------------------------------------------
+
 export function InvoiceSummary({
   dispatches,
   selectedDispatches,
   gstRate,
   gstType,
+  buyerDetails,
+  sellerDetails,
+  invoiceDate,
 }: InvoiceSummaryProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
-  const handlePreview = () => {
-    setPreviewOpen(true);
-  };
+
+  // --------------------------------------------------
+  // Selected Dispatches
+  // --------------------------------------------------
+
   const selected = useMemo(
     () => dispatches.filter((item) => selectedDispatches.includes(item.name)),
     [dispatches, selectedDispatches],
   );
-  const summary = useMemo(() => {
-    const bags = selected.reduce((total, item) => total + item.bags, 0);
 
-    const kgs = selected.reduce((total, item) => total + item.kgs, 0);
+  // --------------------------------------------------
+  // Calculate Summary
+  // --------------------------------------------------
 
-    const subtotal = selected.reduce((total, item) => total + item.amount, 0);
+  const summary = useMemo<InvoicePreviewSummary>(() => {
+    const bags = selected.reduce(
+      (total, item) => total + Number(item.bags || 0),
+      0,
+    );
+
+    const kgs = selected.reduce(
+      (total, item) => total + Number(item.kgs || 0),
+      0,
+    );
+
+    const subtotal = selected.reduce(
+      (total, item) => total + Number(item.amount || 0),
+      0,
+    );
 
     const validRate = Math.max(0, Number(gstRate) || 0);
 
@@ -66,19 +127,28 @@ export function InvoiceSummary({
       bags,
       kgs,
       subtotal,
+
       cgstRate,
       sgstRate,
       igstRate,
+
       cgstAmount,
       sgstAmount,
       igstAmount,
+
       totalTax,
       grandTotal: subtotal + totalTax,
     };
   }, [selected, gstRate, gstType]);
 
+  // --------------------------------------------------
+  // Render
+  // --------------------------------------------------
+
   return (
     <div className="space-y-3">
+      {/* Quantity Cards */}
+
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-md bg-muted/50 p-3">
           <p className="text-xs text-muted-foreground">Selected Dispatches</p>
@@ -107,39 +177,26 @@ export function InvoiceSummary({
 
       <Separator />
 
-      <div className="flex items-end justify-between gap-6 mt-4">
-        {/* Left side: Disclaimer + Preview */}
+      {/* Amount Summary */}
+
+      <div className="mt-4 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
         <div className="space-y-3">
           <p className="max-w-md text-xs text-muted-foreground">
             GST shown is a preview. Final GST rates and amounts will be
             recalculated and validated by the invoice backend.
           </p>
 
-          <div className="flex flex-wrap gap-3">
-            <Button variant="outline" size="sm" onClick={handlePreview}>
-              Preview
-            </Button>
-
-            {/* <Button variant="secondary" size="sm">
-              Generate Invoice
-            </Button>
-
-            <Button variant="default" size="sm">
-              Confirm
-            </Button> */}
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-blue-600 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
-            >
-              Print Invoice
-            </Button>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPreviewOpen(true)}
+            disabled={selected.length === 0}
+          >
+            Preview Invoice
+          </Button>
         </div>
 
-        {/* Right side: Amount Summary */}
-        <div className="ml-auto max-w-md space-y-3">
+        <div className="ml-auto w-full max-w-md space-y-3">
           <SummaryRow
             label="Taxable Amount"
             value={formatAmount(summary.subtotal)}
@@ -151,6 +208,7 @@ export function InvoiceSummary({
                 label={`CGST (${summary.cgstRate}%)`}
                 value={formatAmount(summary.cgstAmount)}
               />
+
               <SummaryRow
                 label={`SGST (${summary.sgstRate}%)`}
                 value={formatAmount(summary.sgstAmount)}
@@ -187,12 +245,17 @@ export function InvoiceSummary({
         </div>
       </div>
 
+      {/* Invoice Preview */}
+
       <InvoicePreviewSheet
         open={previewOpen}
         onOpenChange={setPreviewOpen}
         dispatches={selected}
         summary={summary}
         gstType={gstType}
+        buyerDetails={buyerDetails}
+        sellerDetails={sellerDetails}
+        invoiceDate={invoiceDate}
       />
     </div>
   );
