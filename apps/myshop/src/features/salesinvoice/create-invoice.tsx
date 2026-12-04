@@ -10,6 +10,10 @@ import { InvoiceDispatchTable } from "./invoice-dispatch-table";
 import { InvoiceSummary } from "./invoice-summary";
 import { callMethod } from "@/lib/call-method";
 
+// --------------------------------------------------
+// Types
+// --------------------------------------------------
+
 export type InvoiceDispatch = {
   name: string;
   dispatch: string;
@@ -23,24 +27,27 @@ export type InvoiceDispatch = {
   kgs: number;
   rate: number;
   amount: number;
+
+  location_type?: "Factory" | "Warehouse" | "";
+  billing_address?: string;
+  shipping_address?: string;
+
+  factory?: string;
+  factory_name?: string;
+  factory_location?: string;
 };
 
-interface SalesInvoiceFormProps {
-  form: NodraForm;
-  buyer: string;
-  broker: string;
-  // buyerName: string;
-  // brokerName: string;
-}
-
-type BuyerDetails = {
+export type BuyerDetails = {
   name: string;
   title: string;
   gstin: string;
   pan: string;
   address: string;
+  billing_address?: string;
+  shipping_address?: string;
   state: string;
   state_name?: string;
+  state_code?: string;
   city: string;
   pincode: string;
   country: string;
@@ -48,12 +55,26 @@ type BuyerDetails = {
   email: string;
 };
 
+export type SellerDetails = {
+  name: string;
+  gstin: string;
+  address: string;
+  state: string;
+  state_code: string;
+  phone: string;
+  email: string;
+  website: string;
+};
+
 type InvoicePreviewResponse = {
   buyer_name?: string;
   broker_name?: string;
+
   buyer_details?: BuyerDetails;
-  dispatches: InvoiceDispatch[];
-  total_count: number;
+  seller_details?: SellerDetails;
+
+  dispatches?: InvoiceDispatch[];
+  total_count?: number;
 
   gst_type?: "Intra-State" | "Inter-State" | "";
   gst_rate?: number;
@@ -66,6 +87,16 @@ type PreviewNames = {
   buyerName: string;
   brokerName: string;
 };
+
+interface SalesInvoiceFormProps {
+  form: NodraForm;
+  buyer: string;
+  broker: string;
+}
+
+// --------------------------------------------------
+// Helpers
+// --------------------------------------------------
 
 function FieldRow({
   label,
@@ -113,10 +144,6 @@ function FormSection({
   );
 }
 
-/**
- * Display-only field.
- * This is deliberately not connected to the DocType form state.
- */
 function ReadOnlyField({
   label,
   name,
@@ -140,6 +167,10 @@ function ReadOnlyField({
   );
 }
 
+// --------------------------------------------------
+// Component
+// --------------------------------------------------
+
 export function SalesInvoiceForm({
   form,
   buyer,
@@ -154,50 +185,68 @@ export function SalesInvoiceForm({
     null,
   );
 
-  //Gst
+  const [sellerDetails, setSellerDetails] =
+    React.useState<SellerDetails | null>(null);
+
   const [gstType, setGstType] = React.useState<
     "Intra-State" | "Inter-State" | ""
   >("");
+
   const [gstRate, setGstRate] = React.useState(0);
 
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  // Names returned by the preview method can be used as a fallback
-  // if the route does not provide them.
   const [previewNames, setPreviewNames] = React.useState<PreviewNames>({
     buyerName: "",
     brokerName: "",
   });
 
-  const displayBuyerName = previewNames.buyerName;
-  const displayBrokerName = previewNames.brokerName;
+  // --------------------------------------------------
+  // Reset form values
+  // --------------------------------------------------
 
-  // Gst
+  const resetPreview = React.useCallback(() => {
+    setDispatches([]);
+    setSelectedDispatches([]);
 
-  // Load eligible Dispatch records for the selected Buyer and Broker.
+    setBuyerDetails(null);
+    setSellerDetails(null);
+
+    setGstType("");
+    setGstRate(0);
+
+    setPreviewNames({
+      buyerName: "",
+      brokerName: "",
+    });
+
+    form.setFieldValue("buyer_gstin", "");
+    form.setFieldValue("buyer_pan", "");
+    form.setFieldValue("place_of_supply", "");
+    form.setFieldValue("billing_address", "");
+    form.setFieldValue("shipping_address", "");
+    form.setFieldValue("items", []);
+  }, [form]);
+
+  // --------------------------------------------------
+  // Load eligible Dispatches
+  // --------------------------------------------------
+
   React.useEffect(() => {
     let cancelled = false;
 
     async function loadDispatches() {
+      resetPreview();
+      setError(null);
+
       if (!buyer || !broker) {
-        setDispatches([]);
-        setSelectedDispatches([]);
-        setPreviewNames({ buyerName: "", brokerName: "" });
-        setBuyerDetails(null);
-        setGstType("");
-        setGstRate(0);
-        setError(null);
         setLoading(false);
         return;
       }
+
       setLoading(true);
-      setError(null);
-      setDispatches([]);
-      setSelectedDispatches([]);
-      setPreviewNames({ buyerName: "", brokerName: "" });
-      setGstType("");
-      setGstRate(0);
+
       try {
         const result = await callMethod<InvoicePreviewResponse>(
           "salesinvoice.get_invoice_preview",
@@ -209,38 +258,39 @@ export function SalesInvoiceForm({
 
         if (cancelled) return;
 
-        setDispatches(result.dispatches ?? []);
+        const loadedDispatches = result.dispatches ?? [];
+        const loadedBuyer = result.buyer_details ?? null;
+        const loadedSeller = result.seller_details ?? null;
 
-        //Gst
+        setDispatches(loadedDispatches);
+        setBuyerDetails(loadedBuyer);
+        setSellerDetails(loadedSeller);
+
         setGstType(result.gst_type ?? "");
-        setGstRate(Number(result.gst_rate ?? 0));
+        setGstRate(Math.max(0, Number(result.gst_rate ?? 0)));
 
         setPreviewNames({
           buyerName: result.buyer_name ?? "",
           brokerName: result.broker_name ?? "",
         });
 
-        const details = result.buyer_details ?? null;
-        setBuyerDetails(details);
+        form.setFieldValue("buyer_gstin", loadedBuyer?.gstin ?? "");
+        form.setFieldValue("buyer_pan", loadedBuyer?.pan ?? "");
+        form.setFieldValue("place_of_supply", loadedBuyer?.state ?? "");
 
-        if (details) {
-          form.setFieldValue("buyer_gstin", details.gstin ?? "");
-          form.setFieldValue("buyer_pan", details.pan ?? "");
-          form.setFieldValue("place_of_supply", details.state ?? "");
-          form.setFieldValue("billing_address", details.address ?? "");
-          form.setFieldValue("shipping_address", details.address ?? "");
-        }
+        form.setFieldValue(
+          "billing_address",
+          loadedBuyer?.billing_address || loadedBuyer?.address || "",
+        );
+
+        form.setFieldValue(
+          "shipping_address",
+          loadedBuyer?.shipping_address || loadedBuyer?.address || "",
+        );
       } catch (err) {
         if (cancelled) return;
 
-        setDispatches([]);
-        setBuyerDetails(null);
-        setGstType("");
-        setGstRate(0);
-        setPreviewNames({
-          buyerName: "",
-          brokerName: "",
-        });
+        resetPreview();
 
         setError(
           err instanceof Error
@@ -259,9 +309,12 @@ export function SalesInvoiceForm({
     return () => {
       cancelled = true;
     };
-  }, [buyer, broker]);
+  }, [buyer, broker, form, resetPreview]);
 
-  // Convert selected Dispatch records into SalesInvoiceItem rows.
+  // --------------------------------------------------
+  // Selected Dispatches -> SalesInvoiceItem rows
+  // --------------------------------------------------
+
   const selectedItems = React.useMemo(() => {
     return dispatches
       .filter((item) => selectedDispatches.includes(item.name))
@@ -269,74 +322,128 @@ export function SalesInvoiceForm({
         dispatch: item.name,
         sale_book: item.sale_book,
         lot: item.lot,
+
         mark_brand: item.mark_brand,
         grade: item.grade,
+
         bags: item.bags,
         kgs: item.kgs,
         rate: item.rate,
         amount: item.amount,
+
+        // location_type: item.location_type ?? "",
+        // factory: item.factory ?? "",
+        // factory_name: item.factory_name ?? "",
+        // factory_location: item.factory_location ?? "",
       }));
   }, [dispatches, selectedDispatches]);
 
-  // Keep the SalesInvoice child table synchronized with selected Dispatches.
+  // --------------------------------------------------
+  // Synchronize child table
+  // --------------------------------------------------
+
   React.useEffect(() => {
     form.setFieldValue("items", selectedItems);
   }, [form, selectedItems]);
+
+  // --------------------------------------------------
+  // Selection
+  // --------------------------------------------------
 
   const handleSelection = (selected: string[]) => {
     setSelectedDispatches(selected);
   };
 
+  const displayBuyerName = previewNames.buyerName;
+  const displayBrokerName = previewNames.brokerName;
+
+  const invoiceDate = String(form.state.values.invoice_date ?? "");
+
+  const factoryNames = [
+    ...new Set(
+      dispatches
+        .map((item) => item.factory_name)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+
+  // --------------------------------------------------
+  // Render
+  // --------------------------------------------------
+
   return (
     <div className="space-y-2">
-      <FormSection
-        title="Invoice Details"
-        description="Review the buyer, broker and invoice date."
-      >
-        <ReadOnlyField
-          label="Buyer"
-          name="buyer_display"
-          value={displayBuyerName}
-        />
+      {/* Invoice Details */}
 
-        <ReadOnlyField
-          label="Broker"
-          name="broker_display"
-          value={displayBrokerName}
-        />
+      <section className="space-y-4 rounded-lg border bg-card p-4 md:p-5">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h3 className="text-base font-semibold">Invoice Details</h3>
+            <p className="text-sm text-muted-foreground">
+              Review the buyer, broker and invoice date.
+            </p>
+          </div>
 
-        <form.Field name="buyer_gstin">
-          {(field) => (
-            <FieldRow label="Buyer GSTIN" htmlFor={field.name}>
-              <Input
-                id={field.name}
-                name={field.name}
-                value={String(field.state.value ?? "")}
-                readOnly
-                className="bg-muted/50 shadow-none"
-              />
-            </FieldRow>
-          )}
-        </form.Field>
+          <div className="text-right">
+            <p className="text-sm font-bold">
+              {factoryNames.length > 0 ? factoryNames.join(", ") : "—"}
+            </p>
+            {factoryNames.length > 1 && (
+              <p className="text-xs text-muted-foreground">
+                Multiple factories
+              </p>
+            )}
+          </div>
+        </div>
 
-        <form.Field name="buyer_pan">
-          {(field) => (
-            <FieldRow label="Buyer PAN" htmlFor={field.name}>
-              <Input
-                id={field.name}
-                name={field.name}
-                value={String(field.state.value ?? "")}
-                readOnly
-                className="bg-muted/50 shadow-none"
-              />
-            </FieldRow>
-          )}
-        </form.Field>
-      </FormSection>
+        <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2">
+          <ReadOnlyField
+            label="Buyer"
+            name="buyer_display"
+            value={displayBuyerName}
+          />
+
+          <ReadOnlyField
+            label="Broker"
+            name="broker_display"
+            value={displayBrokerName}
+          />
+
+          <form.Field name="buyer_gstin">
+            {(field) => (
+              <FieldRow label="Buyer GSTIN" htmlFor={field.name}>
+                <Input
+                  id={field.name}
+                  name={field.name}
+                  value={String(field.state.value ?? "")}
+                  readOnly
+                  className="bg-muted/50 shadow-none"
+                />
+              </FieldRow>
+            )}
+          </form.Field>
+
+          <form.Field name="buyer_pan">
+            {(field) => (
+              <FieldRow label="Buyer PAN" htmlFor={field.name}>
+                <Input
+                  id={field.name}
+                  name={field.name}
+                  value={String(field.state.value ?? "")}
+                  readOnly
+                  className="bg-muted/50 shadow-none"
+                />
+              </FieldRow>
+            )}
+          </form.Field>
+        </div>
+      </section>
+
+      {/* Billing and Shipping */}
 
       <FormSection
         title="Billing & Shipping Details"
-        description="Enter the billing and delivery addresses."
+        description="Review the billing and delivery addresses."
       >
         <form.Field name="invoice_date">
           {(field) => (
@@ -352,6 +459,7 @@ export function SalesInvoiceForm({
             </FieldRow>
           )}
         </form.Field>
+
         <form.Field name="place_of_supply">
           {(field) => (
             <FieldRow label="Place of Supply" htmlFor={field.name}>
@@ -365,6 +473,7 @@ export function SalesInvoiceForm({
             </FieldRow>
           )}
         </form.Field>
+
         <form.Field name="billing_address">
           {(field) => (
             <FieldRow label="Billing Address" htmlFor={field.name} required>
@@ -400,6 +509,8 @@ export function SalesInvoiceForm({
         </form.Field>
       </FormSection>
 
+      {/* Dispatch Items */}
+
       <section className="space-y-4 rounded-lg border bg-card p-4 md:p-5">
         <div>
           <h3 className="text-base font-semibold">Dispatch Items</h3>
@@ -418,6 +529,8 @@ export function SalesInvoiceForm({
         />
       </section>
 
+      {/* Invoice Summary */}
+
       <FormSection
         title="Invoice Summary"
         description="Review quantities and invoice amounts."
@@ -428,9 +541,14 @@ export function SalesInvoiceForm({
             selectedDispatches={selectedDispatches}
             gstRate={gstRate}
             gstType={gstType}
+            buyerDetails={buyerDetails}
+            sellerDetails={sellerDetails}
+            invoiceDate={invoiceDate}
           />
         </div>
       </FormSection>
+
+      {/* Remarks */}
 
       <form.Field name="remarks">
         {(field) => (

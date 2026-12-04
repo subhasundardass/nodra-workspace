@@ -79,3 +79,102 @@ export function formatNumber(value: unknown, decimals = 0): string {
     maximumFractionDigits: decimals,
   });
 }
+
+// amount in Worrd
+export function amountInWords(amount: number): string {
+  const ones = [
+    "",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+    "Thirteen",
+    "Fourteen",
+    "Fifteen",
+    "Sixteen",
+    "Seventeen",
+    "Eighteen",
+    "Nineteen",
+  ];
+
+  const tens = [
+    "",
+    "",
+    "Twenty",
+    "Thirty",
+    "Forty",
+    "Fifty",
+    "Sixty",
+    "Seventy",
+    "Eighty",
+    "Ninety",
+  ];
+
+  function convertBelowThousand(num: number): string {
+    let words = "";
+
+    if (num >= 100) {
+      words += `${ones[Math.floor(num / 100)]} Hundred `;
+      num %= 100;
+    }
+
+    if (num >= 20) {
+      words += `${tens[Math.floor(num / 10)]} `;
+      num %= 10;
+    }
+
+    if (num > 0) {
+      words += `${ones[num]} `;
+    }
+
+    return words.trim();
+  }
+
+  function convertIndian(num: number): string {
+    if (num === 0) return "Zero";
+
+    const parts: string[] = [];
+
+    const crore = Math.floor(num / 10000000);
+    num %= 10000000;
+
+    const lakh = Math.floor(num / 100000);
+    num %= 100000;
+
+    const thousand = Math.floor(num / 1000);
+    num %= 1000;
+
+    const remainder = num;
+
+    if (crore) parts.push(`${convertBelowThousand(crore)} Crore`);
+    if (lakh) parts.push(`${convertBelowThousand(lakh)} Lakh`);
+    if (thousand) parts.push(`${convertBelowThousand(thousand)} Thousand`);
+    if (remainder) parts.push(convertBelowThousand(remainder));
+
+    return parts.join(" ");
+  }
+
+  if (!Number.isFinite(amount) || amount < 0) {
+    return "Invalid Amount";
+  }
+
+  const rounded = Math.round((amount + Number.EPSILON) * 100) / 100;
+  const rupees = Math.floor(rounded);
+  const paise = Math.round((rounded - rupees) * 100);
+
+  let result = `Rupees ${convertIndian(rupees)}`;
+
+  if (paise > 0) {
+    result += ` and ${convertIndian(paise)} Paise`;
+  }
+
+  return `${result} Only`;
+}

@@ -103,12 +103,6 @@ function BatchSaleRoute() {
     try {
       setSaving(true);
 
-      // console.log("Batch Sale Data:", {
-      //   broker,
-      //   sale_date: saleDate,
-      //   items,
-      // });
-
       // Enable this when ready to create SaleBook documents.
       await callMethod("salebook.create_batch", {
         broker,

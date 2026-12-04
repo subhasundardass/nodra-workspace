@@ -1,9 +1,299 @@
-import { createFileRoute } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
+
+import type { ColumnDef } from "@tanstack/react-table";
+import type { DocTypeDefinition } from "nodra";
+
+import { callMethod } from "@/lib/call-method";
+import { useDataTable } from "@/hooks/use-data-table";
+import { formatDate, formatMoney } from "@/lib/format";
+
+import { Badge } from "@/components/ui/badge";
+import { DataTableColumnHeader } from "@/components/ui/table/data-table-column-header";
+import { DataTable } from "@/components/ui/table/data-table";
+
+import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+
+type SalesInvoiceRecord = {
+  name: string;
+  buyer: string;
+  broker: string;
+  invoice_date: string | null;
+  total_bags: number;
+  total_kgs: number;
+  subtotal: number;
+  total_tax: number;
+  grand_total: number;
+  workflow_state: string;
+};
+
+function formatNumber(value: number, decimals = 0) {
+  return Number(value ?? 0).toLocaleString("en-IN", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+function displayValue(value: unknown) {
+  return value == null || value === "" ? "—" : String(value);
+}
+
+function createColumns(): ColumnDef<SalesInvoiceRecord>[] {
+  return [
+    {
+      accessorKey: "name",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Invoice No." />
+      ),
+      enableSorting: true,
+      size: 140,
+      cell: ({ getValue }) => (
+        <span className="font-semibold text-primary">
+          {displayValue(getValue())}
+        </span>
+      ),
+    },
+    {
+      accessorKey: "invoice_date",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Invoice Date" />
+      ),
+      enableSorting: true,
+      size: 115,
+      cell: ({ getValue }) =>
+        displayValue(formatDate(getValue<string | null>())),
+    },
+    {
+      accessorKey: "buyer",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Buyer" />
+      ),
+      enableSorting: true,
+      size: 180,
+      cell: ({ getValue }) => displayValue(getValue()),
+    },
+    // {
+    //   accessorKey: "broker",
+    //   header: ({ column }) => (
+    //     <DataTableColumnHeader column={column} title="Broker" />
+    //   ),
+    //   enableSorting: true,
+    //   size: 150,
+    //   cell: ({ getValue }) => displayValue(getValue()),
+    // },
+    {
+      accessorKey: "total_bags",
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title="Bags"
+          className="ml-auto flex w-full justify-end text-right [&>span:first-child]:ml-0"
+        />
+      ),
+      enableSorting: true,
+      size: 85,
+      cell: ({ getValue }) => (
+        <div className="w-full text-right tabular-nums">
+          {formatNumber(Number(getValue()))}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "total_kgs",
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title="Total Kgs"
+          className="ml-auto flex w-full justify-end text-right [&>span:first-child]:ml-0"
+        />
+      ),
+      enableSorting: true,
+      size: 110,
+      cell: ({ getValue }) => (
+        <div className="w-full text-right tabular-nums">
+          {formatNumber(Number(getValue()), 3)}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "subtotal",
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title="Subtotal"
+          className="ml-auto flex w-full justify-end text-right [&>span:first-child]:ml-0"
+        />
+      ),
+      enableSorting: true,
+      size: 120,
+      cell: ({ getValue }) => (
+        <div className="w-full text-right tabular-nums">
+          {formatMoney(Number(getValue()))}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "total_tax",
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title="Tax"
+          className="ml-auto flex w-full justify-end text-right [&>span:first-child]:ml-0"
+        />
+      ),
+      enableSorting: true,
+      size: 110,
+      cell: ({ getValue }) => (
+        <div className="w-full text-right tabular-nums">
+          {formatMoney(Number(getValue()))}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "grand_total",
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title="Grand Total"
+          className="ml-auto flex w-full justify-end text-right [&>span:first-child]:ml-0"
+        />
+      ),
+      enableSorting: true,
+      size: 140,
+      cell: ({ getValue }) => (
+        <div className="w-full text-right font-semibold tabular-nums">
+          {formatMoney(Number(getValue()))}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "workflow_state",
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title="Status"
+          className="ml-auto flex w-full justify-end text-right [&>span:first-child]:ml-0"
+        />
+      ),
+      enableSorting: true,
+      size: 110,
+      cell: ({ getValue }) => {
+        const status = getValue<string>() || "Draft";
+
+        return (
+          <div className="flex w-full justify-end">
+            <Badge
+              variant={
+                status === "Confirmed"
+                  ? "default"
+                  : status === "Cancelled"
+                    ? "destructive"
+                    : "secondary"
+              }
+            >
+              {status}
+            </Badge>
+          </div>
+        );
+      },
+    },
+  ];
+}
 
 export const Route = createFileRoute("/dashboard/billing/sales-invoice/")({
+  loader: async () => {
+    const [doctypeResult, listResult] = await Promise.all([
+      callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
+        name: "SalesInvoice",
+      }),
+      callMethod<{ documents: SalesInvoiceRecord[] }>("salesinvoice.get_list", {
+        limit: 1000,
+        offset: 0,
+        sort_order: "desc",
+      }),
+    ]);
+
+    return {
+      doctype: doctypeResult.doctype,
+      records: listResult.documents ?? [],
+    };
+  },
+
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  return <div>Hello "/dashboard/billing/sales-invoice/"!</div>;
+  const { doctype, records } = Route.useLoaderData();
+
+  const navigate = useNavigate();
+  const router = useRouter();
+
+  const createInvoice = () => {
+    // navigate({
+    //   to: "/dashboard/billing/sales-invoice/new",
+    // });
+  };
+
+  const { table } = useDataTable({
+    data: records,
+    columns: createColumns(),
+    pageCount: Math.max(1, Math.ceil(records.length / 20)),
+    initialState: {
+      pagination: {
+        pageIndex: 0,
+        pageSize: 20,
+      },
+    },
+  });
+
+  return (
+    <DocTypeListTemplate
+      title="Sales Invoice"
+      showCreateButton={true}
+      createButtonLabel="New Sales Invoice"
+      doctype={doctype}
+      records={records}
+      table={table}
+      onCreate={createInvoice}
+      onOpen={() => null}
+      onRefresh={() => router.invalidate()}
+      pageSize={20}
+      totals={[
+        {
+          fieldname: "total_bags",
+          label: "Total Bags",
+          align: "right",
+        },
+        {
+          fieldname: "total_kgs",
+          label: "Total Kgs",
+          decimals: 3,
+          align: "right",
+        },
+        {
+          fieldname: "subtotal",
+          label: "Subtotal",
+          currency: true,
+          align: "right",
+        },
+        {
+          fieldname: "total_tax",
+          label: "Tax",
+          currency: true,
+          align: "right",
+        },
+        {
+          fieldname: "grand_total",
+          label: "Grand Total",
+          currency: true,
+          align: "right",
+        },
+      ]}
+    >
+      <DataTable table={table} />
+    </DocTypeListTemplate>
+  );
 }

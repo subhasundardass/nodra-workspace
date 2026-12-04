@@ -1,4 +1,12 @@
-import { Separator } from "@/components/ui/separator";
+import { amountInWords } from "@/lib/format";
+import type {
+  InvoiceDispatch,
+  BuyerDetails,
+  SellerDetails,
+} from "./create-invoice";
+
+import type { InvoicePreviewSummary } from "./invoice-summary";
+
 import {
   Sheet,
   SheetContent,
@@ -6,61 +14,96 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { InvoiceDispatch } from "./create-invoice";
 
-type InvoicePreviewSummary = {
-  count: number;
-  bags: number;
-  kgs: number;
-  subtotal: number;
-  cgstRate: number;
-  sgstRate: number;
-  igstRate: number;
-  cgstAmount: number;
-  sgstAmount: number;
-  igstAmount: number;
-  totalTax: number;
-  grandTotal: number;
-};
+// --------------------------------------------------
+// Types
+// --------------------------------------------------
 
 type InvoicePreviewSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+
   dispatches: InvoiceDispatch[];
   summary: InvoicePreviewSummary;
+
   gstType: "Intra-State" | "Inter-State" | "";
+
+  buyerDetails: BuyerDetails | null;
+  sellerDetails: SellerDetails | null;
+
+  invoiceDate: string;
 };
 
+// --------------------------------------------------
+// Helpers
+// --------------------------------------------------
+
 const formatAmount = (value: number) =>
-  value.toLocaleString("en-IN", {
+  Number(value || 0).toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
 
-const formatDate = (date = new Date()) => date.toLocaleDateString("en-GB");
+const formatDateValue = (value?: string) => {
+  if (!value) return "—";
+
+  const datePart = value.slice(0, 10);
+  const date = new Date(`${datePart}T00:00:00`);
+
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString("en-GB");
+};
 
 function InvoiceLine({
   label,
   value,
 }: {
   label: string;
-  value?: string | number;
+  value?: string | number | null;
 }) {
   return (
-    <div className="grid grid-cols-[105px_1fr] gap-1">
+    <div className="grid grid-cols-[105px_minmax(0,1fr)] gap-1">
       <span>{label}</span>
-      <span>: {value || "—"}</span>
+      <span className="break-words">: {value ?? "—"}</span>
     </div>
   );
 }
 
-function InvoicePreviewSheet({
+// --------------------------------------------------
+// Component
+// --------------------------------------------------
+
+export function InvoicePreviewSheet({
   open,
   onOpenChange,
   dispatches,
   summary,
   gstType,
+  buyerDetails,
+  sellerDetails,
+  invoiceDate,
 }: InvoicePreviewSheetProps) {
+  const factoryNames = [
+    ...new Set(
+      dispatches
+        .map((item) => item.factory_name)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+
+  const factoryAddresses = [
+    ...new Set(
+      dispatches
+        .map((item) => item.factory_location)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+
+  const firstDispatch = dispatches[0];
+
+  const sellerName = sellerDetails?.name || "—";
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -69,22 +112,25 @@ function InvoicePreviewSheet({
       >
         <SheetHeader className="border-b px-6 py-4">
           <SheetTitle>Invoice Preview</SheetTitle>
-          <SheetDescription>A4 tax invoice preview</SheetDescription>
+          <SheetDescription>
+            A4 tax invoice preview. Invoice number and e-invoice details will be
+            populated after saving or submission.
+          </SheetDescription>
         </SheetHeader>
 
         <div className="overflow-x-auto bg-muted/40 p-4 sm:p-6">
-          {/* A4 Invoice Paper */}
+          {/* A4 Paper */}
+
           <div
             className="mx-auto min-h-[297mm] w-[210mm] shrink-0 bg-white p-[8mm] text-[9px] leading-[1.35] text-black shadow-md"
-            style={{
-              fontFamily: "Arial, sans-serif",
-            }}
+            style={{ fontFamily: "Arial, sans-serif" }}
           >
-            {/* Top Header */}
+            {/* Header */}
+
             <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2">
               <div className="space-y-1 font-mono">
                 <InvoiceLine label="CIN" value="—" />
-                <InvoiceLine label="GSTIN" value="—" />
+                <InvoiceLine label="GSTIN" value={sellerDetails?.gstin} />
                 <InvoiceLine label="FSSAI No." value="—" />
               </div>
 
@@ -99,25 +145,46 @@ function InvoicePreviewSheet({
               </div>
             </div>
 
-            {/* Company Details */}
+            {/* Seller Details */}
+
             <div className="mt-3 border-b border-black pb-2 text-center">
-              <h2 className="text-lg font-bold uppercase">YOUR COMPANY NAME</h2>
+              <h2 className="text-lg font-bold uppercase">{factoryNames}</h2>
+
               <div className="mt-2 space-y-1 text-left">
-                <InvoiceLine label="Corporate Office" value="Company address" />
                 <InvoiceLine
-                  label="Correspondence Office"
-                  value="Office address"
+                  label="Corporate Office"
+                  value={sellerDetails?.address}
                 />
-                <InvoiceLine label="Email" value="Email and phone number" />
-                <InvoiceLine label="Factory Address" value="Factory address" />
+
+                {/* <InvoiceLine label="State" value={sellerDetails?.state} />
+
+                <InvoiceLine label="GSTIN" value={sellerDetails?.gstin} />
+
+                <InvoiceLine label="Email" value={sellerDetails?.email} />
+
+                <InvoiceLine label="Phone" value={sellerDetails?.phone} />
+
+                <InvoiceLine label="Website" value={sellerDetails?.website} /> */}
+
+                {/* <InvoiceLine
+                  label="Factory Name"
+                  value={factoryNames.join(", ")}
+                /> */}
+
                 <InvoiceLine
-                  label="Place of Despatch"
-                  value="West Bengal - 19"
+                  label="Factory Address"
+                  value={factoryAddresses.join(", ")}
+                />
+
+                <InvoiceLine
+                  label="Place of Despatch & State Code"
+                  value={factoryAddresses.join(", ")}
                 />
               </div>
             </div>
 
             {/* Invoice Metadata */}
+
             <div className="space-y-1 border-b border-black py-2">
               <InvoiceLine label="IRN No." value="—" />
               <InvoiceLine label="Acknowledgement No." value="—" />
@@ -128,11 +195,15 @@ function InvoicePreviewSheet({
               </div>
 
               <div className="text-right">
-                <InvoiceLine label="Date" value={formatDate()} />
+                <InvoiceLine
+                  label="Date"
+                  value={formatDateValue(invoiceDate)}
+                />
               </div>
             </div>
 
             {/* Buyer and Consignee */}
+
             <div className="mt-2 grid grid-cols-2 border border-black">
               <div className="border-r border-black">
                 <div className="border-b border-black p-1 font-bold">
@@ -140,11 +211,31 @@ function InvoicePreviewSheet({
                 </div>
 
                 <div className="space-y-1 p-1">
-                  <InvoiceLine label="Name" value="Buyer name" />
-                  <InvoiceLine label="Address" value="Buyer address" />
-                  <InvoiceLine label="PAN" />
-                  <InvoiceLine label="TMCO" />
-                  <InvoiceLine label="GSTIN" />
+                  <InvoiceLine
+                    label="Name"
+                    value={buyerDetails?.title || buyerDetails?.name}
+                  />
+
+                  <InvoiceLine
+                    label="Address"
+                    value={
+                      buyerDetails?.billing_address || buyerDetails?.address
+                    }
+                  />
+
+                  <InvoiceLine label="PAN" value={buyerDetails?.pan} />
+
+                  <InvoiceLine label="GSTIN" value={buyerDetails?.gstin} />
+
+                  <InvoiceLine
+                    label="State"
+                    value={buyerDetails?.state_name || buyerDetails?.state}
+                  />
+
+                  <InvoiceLine
+                    label="State Code"
+                    value={buyerDetails?.state_code}
+                  />
                 </div>
               </div>
 
@@ -154,21 +245,39 @@ function InvoicePreviewSheet({
                 </div>
 
                 <div className="space-y-1 p-1">
-                  <InvoiceLine label="Name" value="Consignee name" />
-                  <InvoiceLine label="Address" value="Consignee address" />
-                  <InvoiceLine label="State/SC" />
-                  <InvoiceLine label="GSTIN" />
+                  <InvoiceLine
+                    label="Name"
+                    value={buyerDetails?.title || buyerDetails?.name}
+                  />
+
+                  <InvoiceLine
+                    label="Address"
+                    value={
+                      firstDispatch?.shipping_address ||
+                      buyerDetails?.shipping_address ||
+                      buyerDetails?.address
+                    }
+                  />
+
+                  <InvoiceLine
+                    label="State"
+                    value={buyerDetails?.state_name || buyerDetails?.state}
+                  />
+
+                  <InvoiceLine label="GSTIN" value={buyerDetails?.gstin} />
                 </div>
               </div>
             </div>
 
             {/* HSN and Description */}
+
             <div className="mt-3 flex justify-between border-y border-black px-2 py-2 font-bold">
               <span>HSN CODE : —</span>
               <span>DESCRIPTION : BLACK TEA</span>
             </div>
 
             {/* Items Table */}
+
             <table className="w-full table-fixed border-collapse text-center">
               <thead>
                 <tr className="border-b border-black">
@@ -200,22 +309,40 @@ function InvoicePreviewSheet({
               <tbody>
                 {dispatches.map((item) => (
                   <tr key={item.name} className="h-7">
-                    <td className="border-r border-black px-1">—</td>
-                    <td className="border-r border-black px-1">{item.name}</td>
-                    <td className="border-r border-black px-1">—</td>
-                    <td className="border-r border-black px-1">{item.bags}</td>
-                    <td className="border-r border-black px-1">—</td>
                     <td className="border-r border-black px-1">
-                      {item.kgs.toFixed(3)}
+                      {item.mark_brand || "—"}
                     </td>
-                    <td className="border-r border-black px-1">—</td>
+
+                    <td className="border-r border-black px-1">
+                      {item.lot_no || item.lot || "—"}
+                    </td>
+
+                    <td className="border-r border-black px-1">
+                      {item.grade || "—"}
+                    </td>
+
+                    <td className="border-r border-black px-1">{item.bags}</td>
+
+                    <td className="border-r border-black px-1">
+                      {item.bags > 0
+                        ? (item.kgs / item.bags).toFixed(3)
+                        : "0.000"}
+                    </td>
+
+                    <td className="border-r border-black px-1">
+                      {Number(item.kgs || 0).toFixed(3)}
+                    </td>
+
+                    <td className="border-r border-black px-1">
+                      {formatAmount(item.rate)}
+                    </td>
+
                     <td className="px-1 text-right">
                       {formatAmount(item.amount)}
                     </td>
                   </tr>
                 ))}
 
-                {/* Empty space similar to printed invoice */}
                 {Array.from({
                   length: Math.max(0, 5 - dispatches.length),
                 }).map((_, index) => (
@@ -233,10 +360,13 @@ function InvoicePreviewSheet({
                   <td colSpan={3} className="p-1 text-left">
                     Total
                   </td>
+
                   <td>{summary.bags}</td>
                   <td />
+
                   <td>{summary.kgs.toFixed(3)}</td>
                   <td />
+
                   <td className="p-1 text-right">
                     {formatAmount(summary.subtotal)}
                   </td>
@@ -245,13 +375,13 @@ function InvoicePreviewSheet({
             </table>
 
             {/* Declaration and Tax Summary */}
+
             <div className="grid grid-cols-[60%_40%] border-b border-black">
               <div className="space-y-3 border-r border-black p-2">
                 <p>
-                  We hereby certify that the food mentioned in this invoice is
-                  warranted to be of the nature and quality it purports to be
-                  and conforms to the requirements of the Food Safety &
-                  Standards Act, 2006 and regulations made there under.
+                  We hereby certify that the goods mentioned in this invoice are
+                  warranted to be of the nature and quality they purport to be,
+                  subject to applicable laws and regulations.
                 </p>
 
                 <p>
@@ -272,6 +402,7 @@ function InvoicePreviewSheet({
                       <span>CGST {summary.cgstRate}%</span>
                       <span>{formatAmount(summary.cgstAmount)}</span>
                     </div>
+
                     <div className="flex justify-between border-t border-black p-1">
                       <span>SGST {summary.sgstRate}%</span>
                       <span>{formatAmount(summary.sgstAmount)}</span>
@@ -304,14 +435,16 @@ function InvoicePreviewSheet({
             </div>
 
             {/* Amount in Words */}
+
             <div className="border-b border-black py-2">
               <strong>Amount In Words :</strong>
               <span className="ml-2 uppercase">
-                Amount in words will appear here.
+                {amountInWords(summary.grandTotal)}
               </span>
             </div>
 
             {/* Transport and Bank Details */}
+
             <div className="grid grid-cols-2 gap-4 border-b border-black py-2">
               <div className="space-y-1">
                 <InvoiceLine label="Transporter's Name" value="—" />
@@ -322,16 +455,15 @@ function InvoicePreviewSheet({
               </div>
 
               <div className="flex flex-col justify-end text-right">
-                <p className="font-bold">For YOUR COMPANY NAME</p>
+                <p className="font-bold">For {factoryNames}</p>
                 <div className="mt-8">Authorized Signatory</div>
               </div>
             </div>
 
             {/* Footer */}
+
             <div className="mt-5 text-center">
-              <p>
-                Note: Payment terms and discount conditions will appear here.
-              </p>
+              <p>Payment terms and conditions as agreed.</p>
               <p className="mt-2 font-mono tracking-widest">
                 ALL SUBJECT TO SILIGURI JURISDICTION
               </p>
@@ -342,5 +474,3 @@ function InvoicePreviewSheet({
     </Sheet>
   );
 }
-
-export { InvoicePreviewSheet };
