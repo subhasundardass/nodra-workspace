@@ -57,30 +57,6 @@ function BatchSaleRoute() {
       ? values.batch_sale_items
       : [];
 
-    // const items = rawItems.map((item) => {
-    //   const lotItem = item as Record<string, unknown>;
-
-    //   const lotName = String(lotItem.lot ?? "");
-    //   const lot = availableLots.find(
-    //     (availableLot) => String(availableLot.name ?? "") === lotName,
-    //   );
-
-    //   const bags = Number(lot?.factory_bags ?? lot?.bags ?? 0);
-    //   const netKgPerBag = Number(lot?.net_kg_per_bag ?? 0);
-    //   const soldBags = Number(lotItem.sold_bags ?? 0);
-    //   const saleRate = Number(lotItem.sale_rate ?? 0);
-
-    //   return {
-    //     lot: lotName,
-    //     sale_type: String(lotItem.sale_type ?? "Advance"),
-    //     bags,
-    //     net_kg_per_bag: netKgPerBag,
-    //     sold_bags: soldBags,
-    //     sold_quantity: soldBags * netKgPerBag,
-    //     sale_rate: saleRate,
-    //   };
-    // });
-
     const items = rawItems.map((item) => {
       const lotItem = item as Record<string, unknown>;
 
@@ -92,6 +68,7 @@ function BatchSaleRoute() {
       const bags = Number(lot?.factory_bags ?? lot?.bags ?? 0);
       const netKgPerBag = Number(lot?.net_kg_per_bag ?? 0);
       const soldBags = Number(lotItem.sold_bags ?? 0);
+      const saleBrand = String(lotItem.sale_brand ?? "");
 
       return {
         lot: lotName,
@@ -101,6 +78,7 @@ function BatchSaleRoute() {
         sold_bags: soldBags,
         sold_quantity: soldBags * netKgPerBag,
         sale_rate: Number(lotItem.sale_rate ?? 0),
+        sale_brand: saleBrand,
       };
     });
 

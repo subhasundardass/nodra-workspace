@@ -30,6 +30,13 @@
       "in_list_view": true
     },
     {
+      "fieldname": "sale_brand",
+      "fieldtype": "Data",
+      "label": "Sale Brand",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
       "fieldname": "sale_type",
       "fieldtype": "Select",
       "label": "Type",
