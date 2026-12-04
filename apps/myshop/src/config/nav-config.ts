@@ -237,6 +237,13 @@ export const navGroups: NavGroup[] = [
             icon: "product",
             isActive: false,
           },
+          // Invoice Reports
+          {
+            title: "Invoice Reports",
+            url: "/dashboard/reports/invoice",
+            icon: "product",
+            isActive: false,
+          },
         ],
       },
 
