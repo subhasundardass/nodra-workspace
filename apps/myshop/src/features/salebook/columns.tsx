@@ -287,8 +287,7 @@ export function createColumns(
     },
     {
       id: "total_amount",
-      accessorFn: (row) =>
-        Number(row.sold_quantity ?? 0) * Number(row.rate ?? 0),
+      accessorFn: (row) => Number(row.total_kg ?? 0) * Number(row.rate ?? 0),
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}

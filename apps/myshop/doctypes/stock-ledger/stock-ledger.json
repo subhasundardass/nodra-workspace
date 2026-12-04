@@ -21,7 +21,7 @@
       "label": "Posting Date",
       "fieldtype": "Date",
       "default": "Today",
-      "required": true,
+      "reqd": true,
       "read_only": true,
       "in_list_view": true
     },
@@ -30,7 +30,7 @@
       "label": "Lot",
       "fieldtype": "Link",
       "options": "Lots",
-      "required": true,
+      "reqd": true,
       "read_only": true,
       "in_list_view": true
     },
@@ -42,7 +42,7 @@
         "Factory",
         "Warehouse"
       ],
-      "required": true,
+      "reqd": true,
       "read_only": true,
       "in_list_view": true
     },
@@ -67,6 +67,7 @@
       "options": [
         "Opening Stock",
         "Lot Receipt",
+        "Sale",
         "Transfer In",
         "Transfer Out",
         "Dispatch",
@@ -75,7 +76,7 @@
         "Return In",
         "Return Out"
       ],
-      "required": true,
+      "reqd": true,
       "read_only": true,
       "in_list_view": true
     },
@@ -84,7 +85,7 @@
       "label": "Bags",
       "fieldtype": "Int",
       "default": 0,
-      "required": true,
+      "reqd": true,
       "read_only": true,
       "in_list_view": true
     },
@@ -94,7 +95,7 @@
       "fieldtype": "Float",
       "precision": 3,
       "default": 0,
-      "required": true,
+      "reqd": true,
       "read_only": true,
       "in_list_view": true
     },
@@ -102,14 +103,14 @@
       "fieldname": "voucher_type",
       "label": "Voucher Type",
       "fieldtype": "Data",
-      "required": true,
+      "reqd": true,
       "read_only": true
     },
     {
       "fieldname": "voucher_no",
       "label": "Voucher No",
       "fieldtype": "Data",
-      "required": true,
+      "reqd": true,
       "read_only": true,
       "in_list_view": true
     },

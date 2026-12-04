@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { DataTableColumnHeader } from "@/components/ui/table/data-table-column-header";
 import { formatDate } from "@/lib/format";
+import { Link } from "@tanstack/react-router";
 
 export interface TableColumns {
   name: string;
@@ -56,7 +57,13 @@ export function createColumns(
         <DataTableColumnHeader column={column} title="Transfer No." />
       ),
       cell: ({ row }) => (
-        <span className="font-medium">{row.original.name}</span>
+        <Link
+          to="/dashboard/inventory/stock-transfer/$name"
+          params={{ name: row.original.name }}
+          className="font-medium text-primary hover:underline"
+        >
+          {row.original.name}
+        </Link>
       ),
       size: 140,
     },

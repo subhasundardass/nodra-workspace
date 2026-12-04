@@ -149,6 +149,37 @@ export interface ORMOptions {
   ) => Document;
 }
 
+/**
+ * Defines a reverse Link relation loaded by getAll().
+ *
+ * The related DocType must contain a Link field pointing
+ * to the parent DocType.
+ */
+export interface RelationOptions {
+  /** Related DocType name. */
+  doctype: string;
+
+  /** Link field in the related DocType pointing to the parent. */
+  linkField: string;
+
+  /** Return the first matching row or all matching rows. */
+  type: "one" | "many";
+
+  /** Ordering of related rows. Important when type is "one". */
+  orderBy?: string;
+
+  /** Filters applied to related records. */
+  filters?: Filters;
+
+  /** Fields returned for each related record. */
+  fields?: string[];
+}
+
+/** Options for getAll(), including optional reverse relations. */
+export interface GetAllOptions extends ListOptions {
+  withRelations?: Record<string, RelationOptions>;
+}
+
 /** Shape read from doctype meta (all optional, cast so your schema type needs no change). */
 interface PermRule {
   role: string;
@@ -626,6 +657,112 @@ export class ORM {
   }
 
   // ===========================================================================
+  // getFirst
+  // ===========================================================================
+
+  /**
+   * Retrieves the first document matching the specified filters.
+   *
+   * @param doctype - The DocType to search.
+   * @param options - Optional filters, selected fields, and sorting.
+   * @returns The matching Document, or null if no document is found.
+   */
+  async getFirst(
+    doctype: string,
+    options?: {
+      filters?: Record<string, unknown>;
+      fields?: string[];
+      orderBy?: string;
+    },
+  ): Promise<Document | null> {
+    const meta = this.registry.get(doctype);
+    this.assertNotVirtual(meta, "read");
+
+    const requestedFields = options?.fields;
+
+    // Table fields are stored separately from parent-table columns.
+    const childFieldNames = new Set(
+      meta.fields.filter(isTable).map((field) => field.fieldname),
+    );
+
+    const queryFields = requestedFields?.length
+      ? requestedFields.filter((field) => !childFieldNames.has(field))
+      : requestedFields;
+
+    const needsChildren = requestedFields?.some((field) =>
+      childFieldNames.has(field),
+    );
+
+    // Always include name because child loading requires it.
+    const fields =
+      queryFields && needsChildren
+        ? [...new Set([...queryFields, "name"])]
+        : queryFields;
+
+    const listOptions = {
+      ...options,
+      fields,
+      limit: 1,
+    };
+
+    let row: Row | null = null;
+
+    // Use the advanced query compiler when required.
+    if (isAdvanced(listOptions) || this.options.enforcePermissions) {
+      const rows = await this.queryRows(doctype, listOptions);
+      row = rows[0] ?? null;
+    } else {
+      const tableName = toTableName(doctype);
+      const qb = new QueryBuilder(tableName);
+
+      // Select fields.
+      if (fields && fields.length > 0) {
+        qb.select(...fields);
+      } else {
+        qb.select("*");
+      }
+
+      // Filters.
+      if (options?.filters) {
+        for (const [key, value] of Object.entries(options.filters)) {
+          qb.where(key, "=", value);
+        }
+      }
+
+      // Order by.
+      if (options?.orderBy) {
+        const parts = options.orderBy.split(/\s+/);
+        const column = parts[0]!;
+        const direction = (
+          parts[1]?.toLowerCase() === "desc" ? "desc" : "asc"
+        ) as "asc" | "desc";
+
+        qb.orderBy(column, direction);
+      }
+
+      qb.limit(1);
+
+      const { sql, params } = qb.build();
+      row = await this.q.queryOne<Row>(sql, params);
+    }
+
+    if (!row) {
+      return null;
+    }
+
+    // Check read permission on the matched document.
+    this.checkDocAccess(meta, "read", (key) => row![key]);
+
+    // Load child tables.
+    const children =
+      this.hasChildren(meta) && typeof row.name === "string"
+        ? await this.loadChildren(this.q, meta, row.name)
+        : {};
+
+    return this.rowToDocument(meta, row, children);
+  }
+
+  // ===========================================================================
   // getList  (returns Document[] exactly as before)
   // ===========================================================================
 
@@ -721,9 +858,209 @@ export class ORM {
     return toDocuments(rows);
   }
 
-  /** Plain row objects. Use this for aggregates / group_by / joined columns. */
-  async getAll(doctype: string, options: ListOptions = {}): Promise<Row[]> {
-    return this.queryRows(doctype, options);
+  /**
+   * Return plain rows with optional reverse Link relations.
+   *
+   * Relations are loaded in batches:
+   * - One query for the parent records.
+   * - One query per configured relation.
+   *
+   * getList() and its Document hydration are not affected.
+   */
+  async getAll(doctype: string, options: GetAllOptions = {}): Promise<Row[]> {
+    const relations = options.withRelations;
+
+    // Preserve the original getAll() query path when relations are not used.
+    if (!relations || Object.keys(relations).length === 0) {
+      return this.queryRows(doctype, options);
+    }
+
+    // Relations require ordinary parent records with a name field.
+    // Grouped and aggregate results do not necessarily represent documents.
+    if (
+      options.groupBy ||
+      options.distinct ||
+      options.fields?.some((field) => AGG.test(field.trim()))
+    ) {
+      throw new Error(
+        "withRelations cannot be used with groupBy, distinct, or aggregate fields.",
+      );
+    }
+
+    const requestedFields = options.fields;
+
+    // The parent name is needed to match related Link records.
+    const needsParentName =
+      !!requestedFields?.length &&
+      !requestedFields.includes("*") &&
+      !requestedFields.includes("name");
+
+    const parentFields = needsParentName
+      ? [...requestedFields, "name"]
+      : requestedFields;
+
+    // Fetch parent rows using the existing query compiler.
+    const parents = await this.queryRows(doctype, {
+      ...options,
+      fields: parentFields,
+    });
+
+    if (parents.length === 0) {
+      return [];
+    }
+
+    // Load each configured relation.
+    const result = await this.loadRelations(doctype, parents, relations);
+
+    // Remove the internally selected name field when the caller
+    // did not request it.
+    if (needsParentName) {
+      for (const row of result) {
+        delete row.name;
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Load reverse relations for a set of parent rows.
+   *
+   * This method executes one related-record query per relation,
+   * then groups the results in memory by the configured Link field.
+   */
+  private async loadRelations(
+    parentDoctype: string,
+    parents: Row[],
+    relations: Record<string, RelationOptions>,
+  ): Promise<Row[]> {
+    const parentNames = parents
+      .map((parent) => parent.name)
+      .filter(
+        (name): name is string => typeof name === "string" && name.length > 0,
+      );
+
+    if (parentNames.length === 0) {
+      throw new Error(
+        `Cannot load relations for ${parentDoctype}: parent name was not selected.`,
+      );
+    }
+
+    // Clone parent rows so the original query results are not modified.
+    const result = parents.map((parent) => ({ ...parent }));
+
+    for (const [relationName, relation] of Object.entries(relations)) {
+      if (!relationName.trim()) {
+        throw new Error("Relation name cannot be empty.");
+      }
+
+      if (!relation.doctype || !relation.linkField) {
+        throw new Error(
+          `Invalid relation "${relationName}": doctype and linkField are required.`,
+        );
+      }
+
+      if (relation.type !== "one" && relation.type !== "many") {
+        throw new Error(
+          `Invalid relation type for "${relationName}". Use "one" or "many".`,
+        );
+      }
+
+      // Validate that the related DocType has a Link field
+      // pointing to the parent DocType.
+      const relatedMeta = this.registry.get(relation.doctype);
+
+      this.assertNotVirtual(relatedMeta, "load relation from");
+
+      const linkMeta = relatedMeta.fields.find(
+        (field) => field.fieldname === relation.linkField,
+      );
+
+      if (!linkMeta || ftype(linkMeta) !== "Link") {
+        throw new Error(
+          `${relation.doctype}.${relation.linkField} must be a Link field.`,
+        );
+      }
+
+      if (opts(linkMeta) !== parentDoctype) {
+        throw new Error(
+          `${relation.doctype}.${relation.linkField} links to ` +
+            `"${opts(linkMeta)}", not "${parentDoctype}".`,
+        );
+      }
+
+      // Preserve the caller's related filters and add the parent-name filter.
+      const relatedFilters: FilterTuple[] = normalize(relation.filters).map(
+        (condition): FilterTuple =>
+          condition.doctype
+            ? [
+                condition.doctype,
+                condition.field,
+                condition.op,
+                condition.value,
+              ]
+            : [condition.field, condition.op, condition.value],
+      );
+
+      relatedFilters.push([relation.linkField, "in", parentNames]);
+
+      // The Link field must be selected so we can group the rows.
+      const relatedFields = relation.fields?.length
+        ? [...relation.fields]
+        : undefined;
+
+      const addLinkField =
+        !!relatedFields &&
+        !relatedFields.includes("*") &&
+        !relatedFields.includes(relation.linkField);
+
+      if (addLinkField) {
+        relatedFields!.push(relation.linkField);
+      }
+
+      // Fetch all related records in one query for this relation.
+      const relatedRows = await this.queryRows(relation.doctype, {
+        filters: relatedFilters,
+        fields: relatedFields,
+        orderBy: relation.orderBy,
+      });
+
+      // Group related rows by their parent Link value.
+      const rowsByParent = new Map<string, Row[]>();
+
+      for (const relatedRow of relatedRows) {
+        const parentName = relatedRow[relation.linkField];
+
+        if (typeof parentName !== "string" || !parentName) {
+          continue;
+        }
+
+        const rows = rowsByParent.get(parentName) ?? [];
+
+        // Do not expose an internally selected Link field when
+        // the caller did not request it.
+        if (addLinkField) {
+          const { [relation.linkField]: _linkValue, ...cleanRow } = relatedRow;
+
+          rows.push(cleanRow);
+        } else {
+          rows.push(relatedRow);
+        }
+
+        rowsByParent.set(parentName, rows);
+      }
+
+      // Attach the relation to each parent.
+      for (const parent of result) {
+        const parentName = String(parent.name);
+        const related = rowsByParent.get(parentName) ?? [];
+
+        parent[relationName] =
+          relation.type === "one" ? (related[0] ?? null) : related;
+      }
+    }
+
+    return result;
   }
 
   // ===========================================================================
@@ -1557,68 +1894,6 @@ export class ORM {
   // ===========================================================================
   // Naming
   // ===========================================================================
-
-  // private autoname(meta: DocTypeDefinition): string | undefined {
-  //   return (meta as { autoname?: string }).autoname || undefined;
-  // }
-
-  /**
-   * autoname values:
-   *   "hash"                       random id
-   *   "field:fieldname"            name = value of that field
-   *   "prompt"                     caller must set doc.name
-   *   "series:LOAN-.YYYY.-.####"   counter per prefix (LOAN-2026-0001)
-   */
-  // private async nameFromAutoname(
-  //   doc: Document,
-  //   rule: string,
-  //   now: Date,
-  // ): Promise<string> {
-  //   if (rule === "hash") return generateHash(10);
-  //   if (rule === "prompt") throw new Error(`${doc.doctype}: name is required`);
-  //   if (rule.startsWith("field:")) {
-  //     const v = doc.get(rule.slice(6));
-  //     if (v === undefined || v === null || v === "") {
-  //       throw new Error(
-  //         `${doc.doctype}: ${rule.slice(6)} is required to name the document`,
-  //       );
-  //     }
-  //     return String(v);
-  //   }
-  //   if (rule.startsWith("series:")) return this.nextSeries(rule.slice(7), now);
-  //   throw new Error(`Unsupported autoname: ${rule}`);
-  // }
-
-  // private async nextSeries(pattern: string, now: Date): Promise<string> {
-  //   const parts = pattern.split(".");
-  //   const hashes = parts.pop();
-  //   if (!hashes || !/^#+$/.test(hashes))
-  //     throw new Error(`Invalid naming series: ${pattern}`);
-
-  //   const y = String(now.getFullYear());
-  //   const tokens: Record<string, string> = {
-  //     YYYY: y,
-  //     YY: y.slice(-2),
-  //     MM: pad2(now.getMonth() + 1),
-  //     DD: pad2(now.getDate()),
-  //   };
-  //   const prefix = parts.map((p) => tokens[p] ?? p).join("");
-
-  //   this.seriesState.ready ??= this.db
-  //     .execute(
-  //       "CREATE TABLE IF NOT EXISTS nodra_series (name TEXT PRIMARY KEY, counter BIGINT NOT NULL DEFAULT 0)",
-  //     )
-  //     .then(() => undefined);
-  //   await this.seriesState.ready;
-
-  //   const rows = await this.q.query<{ counter: string }>(
-  //     `INSERT INTO nodra_series (name, counter) VALUES ($1, 1)
-  //      ON CONFLICT (name) DO UPDATE SET counter = nodra_series.counter + 1
-  //      RETURNING counter`,
-  //     [prefix],
-  //   );
-  //   return prefix + String(rows[0]!.counter).padStart(hashes.length, "0");
-  // }
 
   private async nextSeries(pattern: string, now: Date): Promise<string> {
     const match = pattern.match(/^(.*?)(#+)$/);

@@ -1,5 +1,6 @@
 import { getNodra } from "@/server/nodra-app";
 import { Document } from "nodra/core/document/document";
+import { getSession } from "nodra/orm/crud";
 // Import getNodra from your existing app helper.
 
 export class SaleBook extends Document {
@@ -31,20 +32,15 @@ export class SaleBook extends Document {
 
     const app = await getNodra();
 
-    const existingEntries = await app.orm.getList("SaleBook", {
+    const duplicate = await app.orm.getFirst("SaleBook", {
       filters: {
         lot: lotId,
+        docstatus: ["in", [0, 51]],
       },
-      limit: 1000,
+      fields: ["name", "docstatus"],
     });
 
-    const duplicate = existingEntries.find((entry: any) => {
-      const status = Number(entry.docstatus ?? 0);
-
-      return entry.name !== currentName && (status === 0 || status === 51);
-    });
-
-    if (duplicate) {
+    if (duplicate && duplicate.name !== currentName) {
       throw new Error(
         `Lot "${lotId}" already has an active Sale Entry (${duplicate.name}).`,
       );
@@ -74,6 +70,21 @@ export class SaleBook extends Document {
     // Remarks
     if (doc.remarks != null && typeof doc.remarks !== "string") {
       throw new Error("Remarks must be valid text.");
+    }
+  }
+
+  async beforeInsert(): Promise<void> {
+    // Problem is we need to update stock ledger when sale book is confirmed.
+    // So we will set docstatus to 51 and workflow_state to Confirmed if user is system manager.
+    // This will allow us to update stock ledger in the hook when sale book is confirmed.
+    // However, we will not allow other users to set docstatus to 51 or workflow_state to Confirmed.
+    //
+
+    const session = getSession();
+
+    if (session?.roles?.includes("System Manager")) {
+      this.set("docstatus", 51);
+      this.set("workflow_state", "Confirmed");
     }
   }
 }

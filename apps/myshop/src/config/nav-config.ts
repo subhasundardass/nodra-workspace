@@ -230,150 +230,19 @@ export const navGroups: NavGroup[] = [
             icon: "product",
             isActive: false,
           },
-
-          // Quality & Valuation Reports
-          {
-            title: "Quality & Valuation Reports",
-            url: "#",
-            icon: "flask",
-            isActive: false,
-            items: [
-              {
-                title: "Tea Testing",
-                url: "/dashboard/reports/tea-testing",
-                icon: "flask",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Tea Valuation",
-                url: "/dashboard/reports/tea-valuation",
-                icon: "scale",
-                isActive: false,
-                items: [],
-              },
-            ],
-          },
-
-          // Dispatch Reports
-          {
-            title: "Dispatch Reports",
-            url: "#",
-            icon: "product",
-            isActive: false,
-            items: [
-              {
-                title: "Dispatch Register",
-                url: "/dashboard/reports/dispatches",
-                icon: "page",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Pending Dispatch Report",
-                url: "#",
-                icon: "clock",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Buyer-wise Dispatch",
-                url: "#",
-                icon: "user",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Transporter-wise Dispatch",
-                url: "#",
-                icon: "product",
-                isActive: false,
-                items: [],
-              },
-            ],
-          },
-
           // Stock Reports
           {
             title: "Stock Reports",
-            url: "#",
+            url: "/dashboard/reports/stock",
             icon: "product",
             isActive: false,
-            items: [
-              {
-                title: "Current Stock Position",
-                url: "/dashboard/reports/warehouse-stock",
-                icon: "product",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Available Stock",
-                url: "#",
-                icon: "checks",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Lot-wise Stock Ledger",
-                url: "#",
-                icon: "page",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Sold but Not Dispatched",
-                url: "#",
-                icon: "clock",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Dispatched Quantity",
-                url: "#",
-                icon: "trendingUp",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Stock Movements",
-                url: "/dashboard/reports/stock-movements",
-                icon: "adjustments",
-                isActive: false,
-                items: [],
-              },
-            ],
           },
-
-          // Business Reports
+          // Invoice Reports
           {
-            title: "Business Reports",
-            url: "#",
-            icon: "trendingUp",
+            title: "Invoice Reports",
+            url: "/dashboard/reports/invoice",
+            icon: "product",
             isActive: false,
-            items: [
-              {
-                title: "Monthly Business Summary",
-                url: "#",
-                icon: "calendar",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Broker Performance",
-                url: "#",
-                icon: "user",
-                isActive: false,
-                items: [],
-              },
-              {
-                title: "Buyer Performance",
-                url: "#",
-                icon: "user",
-                isActive: false,
-                items: [],
-              },
-            ],
           },
         ],
       },

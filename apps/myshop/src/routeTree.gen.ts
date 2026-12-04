@@ -55,6 +55,7 @@ import { Route as DashboardPaymentReceiptsNewRouteImport } from './routes/dashbo
 import { Route as DashboardReportsLotRouteRouteImport } from './routes/dashboard/reports/lot/route'
 import { Route as DashboardReportsOfferRouteRouteImport } from './routes/dashboard/reports/offer/route'
 import { Route as DashboardReportsSaleRouteRouteImport } from './routes/dashboard/reports/sale/route'
+import { Route as DashboardReportsStockRouteRouteImport } from './routes/dashboard/reports/stock/route'
 import { Route as DashboardSalebookIndexRouteImport } from './routes/dashboard/salebook/index'
 import { Route as DashboardSalebookNameRouteImport } from './routes/dashboard/salebook/$name'
 import { Route as DashboardSalebookBatchSaleRouteImport } from './routes/dashboard/salebook/batch-sale'
@@ -80,6 +81,7 @@ import { Route as DashboardMasterDiscountNewRouteImport } from './routes/dashboa
 import { Route as DashboardReportsLotIndexRouteImport } from './routes/dashboard/reports/lot/index'
 import { Route as DashboardReportsOfferIndexRouteImport } from './routes/dashboard/reports/offer/index'
 import { Route as DashboardReportsSaleIndexRouteImport } from './routes/dashboard/reports/sale/index'
+import { Route as DashboardReportsStockIndexRouteImport } from './routes/dashboard/reports/stock/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -325,6 +327,12 @@ const DashboardReportsSaleRouteRoute =
     path: '/reports/sale',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const DashboardReportsStockRouteRoute =
+  DashboardReportsStockRouteRouteImport.update({
+    id: '/reports/stock',
+    path: '/reports/stock',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardSalebookIndexRoute = DashboardSalebookIndexRouteImport.update({
   id: '/salebook/',
   path: '/salebook/',
@@ -468,6 +476,12 @@ const DashboardReportsSaleIndexRoute =
     path: '/',
     getParentRoute: () => DashboardReportsSaleRouteRoute,
   } as any)
+const DashboardReportsStockIndexRoute =
+  DashboardReportsStockIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardReportsStockRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -483,6 +497,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/reports/lot': typeof DashboardReportsLotRouteRouteWithChildren
   '/dashboard/reports/offer': typeof DashboardReportsOfferRouteRouteWithChildren
   '/dashboard/reports/sale': typeof DashboardReportsSaleRouteRouteWithChildren
+  '/dashboard/reports/stock': typeof DashboardReportsStockRouteRouteWithChildren
   '/api/method/$methodPath': typeof ApiMethodMethodPathRoute
   '/dashboard/broker/$name': typeof DashboardBrokerNameRoute
   '/dashboard/broker/new': typeof DashboardBrokerNewRoute
@@ -541,6 +556,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/reports/lot/': typeof DashboardReportsLotIndexRoute
   '/dashboard/reports/offer/': typeof DashboardReportsOfferIndexRoute
   '/dashboard/reports/sale/': typeof DashboardReportsSaleIndexRoute
+  '/dashboard/reports/stock/': typeof DashboardReportsStockIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -609,6 +625,7 @@ export interface FileRoutesByTo {
   '/dashboard/reports/lot': typeof DashboardReportsLotIndexRoute
   '/dashboard/reports/offer': typeof DashboardReportsOfferIndexRoute
   '/dashboard/reports/sale': typeof DashboardReportsSaleIndexRoute
+  '/dashboard/reports/stock': typeof DashboardReportsStockIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -625,6 +642,7 @@ export interface FileRoutesById {
   '/dashboard/reports/lot': typeof DashboardReportsLotRouteRouteWithChildren
   '/dashboard/reports/offer': typeof DashboardReportsOfferRouteRouteWithChildren
   '/dashboard/reports/sale': typeof DashboardReportsSaleRouteRouteWithChildren
+  '/dashboard/reports/stock': typeof DashboardReportsStockRouteRouteWithChildren
   '/api/method/$methodPath': typeof ApiMethodMethodPathRoute
   '/dashboard/broker/$name': typeof DashboardBrokerNameRoute
   '/dashboard/broker/new': typeof DashboardBrokerNewRoute
@@ -683,6 +701,7 @@ export interface FileRoutesById {
   '/dashboard/reports/lot/': typeof DashboardReportsLotIndexRoute
   '/dashboard/reports/offer/': typeof DashboardReportsOfferIndexRoute
   '/dashboard/reports/sale/': typeof DashboardReportsSaleIndexRoute
+  '/dashboard/reports/stock/': typeof DashboardReportsStockIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -700,6 +719,7 @@ export interface FileRouteTypes {
     | '/dashboard/reports/lot'
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
+    | '/dashboard/reports/stock'
     | '/api/method/$methodPath'
     | '/dashboard/broker/$name'
     | '/dashboard/broker/new'
@@ -758,6 +778,7 @@ export interface FileRouteTypes {
     | '/dashboard/reports/lot/'
     | '/dashboard/reports/offer/'
     | '/dashboard/reports/sale/'
+    | '/dashboard/reports/stock/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -826,6 +847,7 @@ export interface FileRouteTypes {
     | '/dashboard/reports/lot'
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
+    | '/dashboard/reports/stock'
   id:
     | '__root__'
     | '/'
@@ -841,6 +863,7 @@ export interface FileRouteTypes {
     | '/dashboard/reports/lot'
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
+    | '/dashboard/reports/stock'
     | '/api/method/$methodPath'
     | '/dashboard/broker/$name'
     | '/dashboard/broker/new'
@@ -899,6 +922,7 @@ export interface FileRouteTypes {
     | '/dashboard/reports/lot/'
     | '/dashboard/reports/offer/'
     | '/dashboard/reports/sale/'
+    | '/dashboard/reports/stock/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1236,6 +1260,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardReportsSaleRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/reports/stock': {
+      id: '/dashboard/reports/stock'
+      path: '/reports/stock'
+      fullPath: '/dashboard/reports/stock'
+      preLoaderRoute: typeof DashboardReportsStockRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/salebook/': {
       id: '/dashboard/salebook/'
       path: '/salebook'
@@ -1411,6 +1442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardReportsSaleIndexRouteImport
       parentRoute: typeof DashboardReportsSaleRouteRoute
     }
+    '/dashboard/reports/stock/': {
+      id: '/dashboard/reports/stock/'
+      path: '/'
+      fullPath: '/dashboard/reports/stock/'
+      preLoaderRoute: typeof DashboardReportsStockIndexRouteImport
+      parentRoute: typeof DashboardReportsStockRouteRoute
+    }
   }
 }
 
@@ -1479,12 +1517,27 @@ const DashboardReportsSaleRouteRouteWithChildren =
     DashboardReportsSaleRouteRouteChildren,
   )
 
+interface DashboardReportsStockRouteRouteChildren {
+  DashboardReportsStockIndexRoute: typeof DashboardReportsStockIndexRoute
+}
+
+const DashboardReportsStockRouteRouteChildren: DashboardReportsStockRouteRouteChildren =
+  {
+    DashboardReportsStockIndexRoute: DashboardReportsStockIndexRoute,
+  }
+
+const DashboardReportsStockRouteRouteWithChildren =
+  DashboardReportsStockRouteRoute._addFileChildren(
+    DashboardReportsStockRouteRouteChildren,
+  )
+
 interface DashboardRouteRouteChildren {
   DashboardBillingRouteRoute: typeof DashboardBillingRouteRouteWithChildren
   DashboardOverviewRoute: typeof DashboardOverviewRoute
   DashboardReportsLotRouteRoute: typeof DashboardReportsLotRouteRouteWithChildren
   DashboardReportsOfferRouteRoute: typeof DashboardReportsOfferRouteRouteWithChildren
   DashboardReportsSaleRouteRoute: typeof DashboardReportsSaleRouteRouteWithChildren
+  DashboardReportsStockRouteRoute: typeof DashboardReportsStockRouteRouteWithChildren
   DashboardBrokerNameRoute: typeof DashboardBrokerNameRoute
   DashboardBrokerNewRoute: typeof DashboardBrokerNewRoute
   DashboardDispatchNameRoute: typeof DashboardDispatchNameRoute
@@ -1540,6 +1593,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardReportsLotRouteRoute: DashboardReportsLotRouteRouteWithChildren,
   DashboardReportsOfferRouteRoute: DashboardReportsOfferRouteRouteWithChildren,
   DashboardReportsSaleRouteRoute: DashboardReportsSaleRouteRouteWithChildren,
+  DashboardReportsStockRouteRoute: DashboardReportsStockRouteRouteWithChildren,
   DashboardBrokerNameRoute: DashboardBrokerNameRoute,
   DashboardBrokerNewRoute: DashboardBrokerNewRoute,
   DashboardDispatchNameRoute: DashboardDispatchNameRoute,

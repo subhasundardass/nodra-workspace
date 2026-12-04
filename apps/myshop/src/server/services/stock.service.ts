@@ -11,6 +11,7 @@ export type LocationType = "Factory" | "Warehouse";
 export type MovementType =
   | "Opening Stock"
   | "Lot Receipt"
+  | "Sale"
   | "Transfer In"
   | "Transfer Out"
   | "Dispatch"
@@ -250,6 +251,71 @@ export class StockService {
   }
 
   /**
+   * Get confirmed Lots having available stock at a specific location.
+   */
+  async getAvailableLotsAtLocation(params: {
+    location: StockLocation;
+    limit?: number;
+    offset?: number;
+  }) {
+    const { location } = params;
+
+    this.validateLocation(location);
+
+    const limit = Math.min(Math.max(Number(params.limit ?? 1000), 1), 10000);
+    const offset = Math.max(Number(params.offset ?? 0), 0);
+
+    // Fetch confirmed Lots.
+    const lots = await this.orm.getList("Lots", {
+      filters: { docstatus: 51 },
+      limit: 10000,
+    });
+
+    const availableLots: {
+      lot: string;
+      lot_no: string;
+      available_bags: number;
+      available_quantity: number;
+      net_kg_per_bag: number;
+    }[] = [];
+
+    for (const lotDoc of lots) {
+      const lotName = String(lotDoc.get("name") ?? "").trim();
+
+      if (!lotName) continue;
+
+      const balance = await this.getLotStockBalance(lotName);
+
+      // Find stock at the selected Factory or Warehouse.
+      const locationBalance = balance.locations.find(
+        (item) =>
+          this.sameLocation(item.location, location) &&
+          item.bags > 0 &&
+          item.quantity > EPSILON,
+      );
+
+      if (!locationBalance) continue;
+
+      availableLots.push({
+        lot: lotName,
+        lot_no: String(lotDoc.get("lot_no") ?? lotName),
+        available_bags: locationBalance.bags,
+        available_quantity: locationBalance.quantity,
+        net_kg_per_bag: this.getNumber(lotDoc.get("net_kg_per_bag")),
+      });
+    }
+
+    return {
+      documents: availableLots
+        .sort((a, b) => a.lot_no.localeCompare(b.lot_no))
+        .slice(offset, offset + limit),
+      total_count: availableLots.length,
+      limit,
+      offset,
+    };
+  }
+
+  /**
    * Get stock balance for one specific location.
    */
   private getLocationBalance(
@@ -332,6 +398,85 @@ export class StockService {
     return balance;
   }
 
+  // -------------------------------------------------------------------------
+  // Get Sale Available Lots
+  // -------------------------------------------------------------------------
+
+  async getSaleAvailableLots(options?: {
+    query?: string;
+    selectedName?: string;
+    titleField?: string;
+    limit?: number;
+  }): Promise<Array<{ name: string; label: string }>> {
+    const query = String(options?.query ?? "")
+      .trim()
+      .toLowerCase();
+    const selectedName = String(options?.selectedName ?? "").trim();
+    const titleField = options?.titleField || "lot_no";
+    const limit = Math.min(Math.max(Number(options?.limit ?? 20), 1), 100);
+
+    const lots = await this.orm.getList("Lots", {
+      filters: {
+        docstatus: 51,
+      },
+      limit: 10000,
+      offset: 0,
+    });
+
+    const candidates = lots.filter((lot) => {
+      const name = String(lot.get("name") ?? "");
+      const title = String(lot.get(titleField) ?? "");
+
+      if (selectedName) {
+        return name === selectedName;
+      }
+
+      if (!query) return true;
+
+      return (
+        name.toLowerCase().includes(query) ||
+        title.toLowerCase().includes(query)
+      );
+    });
+
+    const items: Array<{ name: string; label: string }> = [];
+    const batchSize = 20;
+
+    for (let i = 0; i < candidates.length; i += batchSize) {
+      const batch = candidates.slice(i, i + batchSize);
+
+      const results = await Promise.all(
+        batch.map(async (lot) => {
+          try {
+            const lotName = String(lot.get("name") ?? "");
+
+            if (!lotName) return null;
+
+            // Reuse existing Sale Entry validation.
+            await this.validateLotForSale(lotName);
+
+            return {
+              name: lotName,
+              label: String(lot.get(titleField) || lotName),
+            };
+          } catch {
+            // Exclude Lots that are not eligible for Sale Entry.
+            return null;
+          }
+        }),
+      );
+
+      for (const item of results) {
+        if (item) items.push(item);
+      }
+
+      if (!selectedName && items.length >= limit) {
+        break;
+      }
+    }
+
+    return selectedName ? items : items.slice(0, limit);
+  }
   // -------------------------------------------------------------------------
   // Stock Movement
   // -------------------------------------------------------------------------
@@ -655,7 +800,6 @@ export class StockService {
     }
 
     const balance = await this.getLotStockBalance(lotName);
-    console.log("Lot stock balance:", JSON.stringify(balance, null, 2));
 
     const locations = balance.locations.filter(
       (item) => item.bags > 0 && item.quantity > EPSILON,

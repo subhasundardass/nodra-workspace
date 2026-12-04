@@ -20,7 +20,7 @@
       "label": "Dispatch",
       "fieldtype": "Link",
       "options": "Dispatch",
-      "required": true,
+      "reqd": true,
       "in_list_view": true
     },
     {
@@ -28,14 +28,14 @@
       "label": "Sale Book",
       "fieldtype": "Link",
       "options": "SaleBook",
-      "required": true
+      "reqd": true
     },
     {
       "fieldname": "lot",
       "label": "Lot",
       "fieldtype": "Link",
       "options": "Lots",
-      "required": true,
+      "reqd": true,
       "in_list_view": true
     },
     {
@@ -54,7 +54,7 @@
       "fieldname": "bags",
       "label": "Bags",
       "fieldtype": "Int",
-      "required": true,
+      "reqd": true,
       "in_list_view": true
     },
     {
@@ -62,14 +62,14 @@
       "label": "Kgs",
       "fieldtype": "Float",
       "precision": 3,
-      "required": true,
+      "reqd": true,
       "in_list_view": true
     },
     {
       "fieldname": "rate",
       "label": "Rate",
       "fieldtype": "Currency",
-      "required": true,
+      "reqd": true,
       "in_list_view": true
     },
     {

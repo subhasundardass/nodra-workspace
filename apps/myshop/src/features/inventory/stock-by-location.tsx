@@ -68,13 +68,6 @@ const quantityFormat = new Intl.NumberFormat("en-IN", {
 // Helpers
 // -----------------------------------------------------------------------------
 
-function formatDate(value: string) {
-  if (!value) return "—";
-
-  const [year, month, day] = value.split("-");
-  return `${day}/${month}/${year}`;
-}
-
 function sumBy<T>(items: T[], getValue: (item: T) => number) {
   return items.reduce((total, item) => total + getValue(item), 0);
 }
@@ -107,7 +100,6 @@ export default function StockByLocation() {
   const [toDate, setToDate] = useState(today);
 
   const [locationType, setLocationType] = useState<"All" | LocationType>("All");
-
   const [selectedLocation, setSelectedLocation] = useState("All");
 
   const [search, setSearch] = useState("");
@@ -133,7 +125,14 @@ export default function StockByLocation() {
           to_date: toDate,
         },
       );
-
+      console.table(
+        result.map((item) => ({
+          type: item.location.location_type,
+          factory: JSON.stringify(item.location.factory),
+          warehouse: JSON.stringify(item.location.warehouse),
+          factoryLength: item.location.factory?.length,
+        })),
+      );
       return result.map(mapLocationBalance);
     },
   });
@@ -147,9 +146,10 @@ export default function StockByLocation() {
       ...new Set(
         balances
           .filter((row) => row.locationType === locationType)
-          .map((row) => row.location),
+          .map((row) => row.location.trim().replace(/\s+/g, " "))
+          .filter(Boolean),
       ),
-    ].sort();
+    ].sort((a, b) => a.localeCompare(b));
   }, [balances, locationType]);
 
   // ---------------------------------------------------------------------------

@@ -6,12 +6,11 @@ import {
 import type { DocTypeDefinition } from "nodra";
 
 import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
-import { DataTable } from "@/components/ui/table/data-table";
-import { useDataTable } from "@/hooks/use-data-table";
 import {
   createColumns,
   type TableColumns,
 } from "@/features/inventory/stock-transfer/columns";
+import { useDataTable } from "@/hooks/use-data-table";
 import { callMethod } from "@/lib/call-method";
 
 type DocumentRecord = Record<string, unknown>;
@@ -32,8 +31,6 @@ export const Route = createFileRoute("/dashboard/inventory/stock-transfer/")({
         fields: [
           "name",
           "transfer_date",
-          "lot",
-          "lot.lot_no",
           "source_location_type",
           "source_factory",
           "source_factory.factory_name",
@@ -69,6 +66,7 @@ function StockTransferListRoute() {
   const { doctype, records } = Route.useLoaderData();
   const navigate = useNavigate();
   const router = useRouter();
+
   const transfers = records as unknown as TableColumns[];
 
   const { table } = useDataTable({
@@ -105,8 +103,6 @@ function StockTransferListRoute() {
         { fieldname: "bags", label: "Total Bags" },
         { fieldname: "quantity", label: "Total KG", decimals: 3 },
       ]}
-    >
-      {/* <DataTable table={table} /> */}
-    </DocTypeListTemplate>
+    />
   );
 }

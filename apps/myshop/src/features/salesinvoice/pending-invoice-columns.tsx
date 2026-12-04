@@ -5,7 +5,7 @@ export type PendingInvoiceDispatch = {
   dispatch: string;
   dispatch_date?: string;
   received_date?: string;
-
+  stock_location: string;
   sale_book: string;
   sale_date?: string;
   sale_type?: string;
@@ -28,6 +28,7 @@ export type PendingInvoiceGroup = {
 
   broker: string;
   broker_name: string;
+  stock_location: string;
 
   buyer_gstin: string;
   billing_address: string;
@@ -74,9 +75,8 @@ export function createColumns(
       header: "Stock Location",
       cell: ({ row }) => (
         <div>
-          <div className="font-medium">{row.original.broker_name}</div>
-          <div className="text-xs text-muted-foreground">
-            {row.original.broker}
+          <div className="font-medium">
+            {row.original.stock_location || "-"}
           </div>
         </div>
       ),

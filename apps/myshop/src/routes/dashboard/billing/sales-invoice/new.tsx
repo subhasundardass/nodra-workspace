@@ -38,11 +38,41 @@ function RouteComponent() {
   const { doctype } = Route.useLoaderData();
 
   const handleSubmit = async (values: Record<string, unknown>) => {
+    if (saving) return;
+
     setSaving(true);
 
     try {
-      // Connect SalesInvoice create method here.
-      console.log(values);
+      const items = Array.isArray(values.items) ? values.items : [];
+
+      if (items.length === 0) {
+        throw new Error("Please select at least one dispatch.");
+      }
+
+      const result = await callMethod<{ name: string }>("salesinvoice.create", {
+        data: {
+          buyer: values.buyer,
+          broker: values.broker,
+          invoice_date: values.invoice_date,
+          billing_address: values.billing_address,
+          shipping_address: values.shipping_address,
+          buyer_gstin: values.buyer_gstin,
+          place_of_supply: values.place_of_supply,
+          remarks: values.remarks,
+          items: values.items,
+        },
+      });
+
+      await navigate({
+        to: "/dashboard/billing/sales-invoice/$name",
+        params: {
+          name: result.name,
+        },
+      });
+    } catch (error) {
+      console.error("Sales Invoice save failed:", error);
+
+      throw error;
     } finally {
       setSaving(false);
     }

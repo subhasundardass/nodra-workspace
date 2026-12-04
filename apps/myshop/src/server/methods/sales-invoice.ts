@@ -13,6 +13,8 @@ import type { Filters } from "nodra/orm/crud";
 import { company } from "@/config/company";
 import { getNodra } from "../nodra-app";
 import { serialise } from "../http";
+import type { Document } from "nodra";
+import { SalesInvoice } from "../../../doctypes/sales-invoice/sales-invoice";
 
 type DocumentData = Record<string, unknown>;
 
@@ -57,10 +59,15 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
    *
    * Groups records by Buyer + Broker.
    */
+
   registry.register(
     "salesinvoice.get_pending_invoices",
     async (ctx) => {
       const app = await getNodra();
+
+      // --------------------------------------------------
+      // Pagination and sorting
+      // --------------------------------------------------
 
       const requestedLimit = Number(ctx.args.limit);
       const requestedOffset = Number(ctx.args.offset);
@@ -76,9 +83,41 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       const sortOrder =
         getText(ctx.args.sort_order).toLowerCase() === "desc" ? "desc" : "asc";
 
-      const dispatchFilters: Filters = {
-        docstatus: 51,
+      // --------------------------------------------------
+      // Load all records in pages.
+      // --------------------------------------------------
+
+      const getAllRecords = async (
+        doctype: string,
+        filters?: Filters,
+        orderBy?: string,
+      ) => {
+        const pageSize = 500;
+        const records: Document[] = [];
+
+        let pageOffset = 0;
+
+        while (true) {
+          const page = await app.orm.getList(doctype, {
+            limit: pageSize,
+            offset: pageOffset,
+            ...(filters ? { filters } : {}),
+            ...(orderBy ? { orderBy } : {}),
+          });
+
+          records.push(...page);
+
+          if (page.length < pageSize) break;
+
+          pageOffset += pageSize;
+        }
+
+        return records;
       };
+
+      // --------------------------------------------------
+      // Load required records.
+      // --------------------------------------------------
 
       const [
         dispatchRecords,
@@ -88,41 +127,21 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         brokerRecords,
         lotRecords,
       ] = await Promise.all([
-        app.orm.getList("Dispatch", {
-          limit: 1000,
-          offset: 0,
-          filters: dispatchFilters,
-          orderBy: `dispatch_date ${sortOrder}`,
+        getAllRecords(
+          "Dispatch",
+          { docstatus: 51 },
+          `dispatch_date ${sortOrder}`,
+        ),
+
+        getAllRecords("SaleBook", { docstatus: 51 }),
+
+        getAllRecords("SalesInvoice", {
+          docstatus: ["in", [0, 51]],
         }),
 
-        app.orm.getList("SaleBook", {
-          limit: 1000,
-          offset: 0,
-          filters: { docstatus: 51 },
-        }),
-
-        app.orm.getList("SalesInvoice", {
-          limit: 1000,
-          offset: 0,
-          filters: {
-            docstatus: ["in", [0, 51]],
-          },
-        }),
-
-        app.orm.getList("Party", {
-          limit: 1000,
-          offset: 0,
-        }),
-
-        app.orm.getList("Broker", {
-          limit: 1000,
-          offset: 0,
-        }),
-
-        app.orm.getList("Lots", {
-          limit: 1000,
-          offset: 0,
-        }),
+        getAllRecords("Party"),
+        getAllRecords("Broker"),
+        getAllRecords("Lots"),
       ]);
 
       // --------------------------------------------------
@@ -135,10 +154,11 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       const lotMap = buildMap(lotRecords);
 
       // --------------------------------------------------
-      // Identify Dispatch records already invoiced.
+      // Identify Dispatches already reserved by invoices.
       //
-      // Draft and Confirmed invoices reserve Dispatches.
-      // Cancelled invoices release their Dispatches.
+      // Draft      -> Reserved
+      // Confirmed  -> Reserved
+      // Cancelled  -> Released
       // --------------------------------------------------
 
       const invoicedDispatches = new Set<string>();
@@ -162,49 +182,84 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       }
 
       // --------------------------------------------------
-      // Group pending Dispatch records by Buyer + Broker.
+      // Invoice group structure.
       // --------------------------------------------------
 
       type InvoiceGroup = {
         name: string;
+
         buyer: string;
         buyer_name: string;
+
         broker: string;
         broker_name: string;
+
+        stock_location: string;
+
         buyer_gstin: string;
         billing_address: string;
         shipping_address: string;
         place_of_supply: string;
+
+        address_mismatch: boolean;
+
         dispatch_count: number;
         total_bags: number;
         total_kgs: number;
+
         dispatches: DocumentData[];
       };
 
       const groups = new Map<string, InvoiceGroup>();
 
+      // --------------------------------------------------
+      // Process confirmed Dispatches.
+      // --------------------------------------------------
+
       for (const dispatchRecord of dispatchRecords) {
         const dispatch = serialise(dispatchRecord) as DocumentData;
 
-        if (!isConfirmed(dispatch) || isCancelled(dispatch)) continue;
+        if (!isConfirmed(dispatch) || isCancelled(dispatch)) {
+          continue;
+        }
 
         const dispatchName = getText(dispatch.name);
         const saleBookName = getText(dispatch.sale_book);
         const buyerName = getText(dispatch.party);
 
-        if (!dispatchName || !saleBookName || !buyerName) continue;
+        if (!dispatchName || !saleBookName || !buyerName) {
+          continue;
+        }
 
-        // Exclude Dispatches already reserved by invoices.
-        if (invoicedDispatches.has(dispatchName)) continue;
+        // Already reserved by another invoice.
+        if (invoicedDispatches.has(dispatchName)) {
+          continue;
+        }
 
-        // Find the linked confirmed SaleBook.
+        // ------------------------------------------------
+        // Validate linked SaleBook.
+        // ------------------------------------------------
+
         const sale = saleBookMap.get(saleBookName);
 
-        if (!sale || !isConfirmed(sale) || isCancelled(sale)) continue;
+        if (!sale || !isConfirmed(sale) || isCancelled(sale)) {
+          continue;
+        }
 
         const brokerName = getText(sale.broker);
 
         if (!brokerName) continue;
+
+        // Dispatch broker must agree with SaleBook broker.
+        const dispatchBroker = getText(dispatch.broker);
+
+        if (dispatchBroker && dispatchBroker !== brokerName) {
+          continue;
+        }
+
+        // ------------------------------------------------
+        // Resolve linked master records.
+        // ------------------------------------------------
 
         const party = partyMap.get(buyerName);
         const broker = brokerMap.get(brokerName);
@@ -214,9 +269,39 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         const lotName = getText(sale.lot);
         const lot = lotMap.get(lotName);
 
-        const groupKey = `${buyerName}::${brokerName}`;
+        // SalesInvoiceItem requires a valid Lot.
+        if (!lotName || !lot) continue;
+
+        // ------------------------------------------------
+        // Resolve stock location.
+        // ------------------------------------------------
+
+        const stockLocation = getText(lot.factory);
+
+        // ------------------------------------------------
+        // Resolve quantities and rate.
+        // ------------------------------------------------
+
+        const bags = toNumber(dispatch.total_bags);
+        const kgs = toNumber(dispatch.total_kgs);
+        const rate = toNumber(sale.rate);
+
+        if (bags <= 0 || kgs <= 0 || rate < 0) {
+          continue;
+        }
+
+        const amount = Number((kgs * rate).toFixed(2));
+
+        // ------------------------------------------------
+        // Group by Buyer + Broker + Stock Location.
+        // ------------------------------------------------
+
+        const groupKey = [buyerName, brokerName, stockLocation].join("::");
 
         let group = groups.get(groupKey);
+
+        const billingAddress = getText(dispatch.billing_address);
+        const shippingAddress = getText(dispatch.shipping_address);
 
         if (!group) {
           group = {
@@ -230,14 +315,14 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
               broker?.broker_name || broker?.title || brokerName,
             ),
 
+            stock_location: stockLocation,
+
             buyer_gstin: getText(party.gstin),
-
-            // Addresses come from the Dispatch snapshot.
-            billing_address: getText(dispatch.billing_address),
-            shipping_address: getText(dispatch.shipping_address),
-
-            // GST state remains sourced from Party master.
+            billing_address: billingAddress,
+            shipping_address: shippingAddress,
             place_of_supply: getText(party.state),
+
+            address_mismatch: false,
 
             dispatch_count: 0,
             total_bags: 0,
@@ -247,72 +332,123 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
           };
 
           groups.set(groupKey, group);
+        } else {
+          // Check address consistency within the group.
+          if (
+            group.billing_address !== billingAddress ||
+            group.shipping_address !== shippingAddress
+          ) {
+            group.address_mismatch = true;
+          }
         }
 
-        const bags = toNumber(dispatch.total_bags);
-        const kgs = toNumber(dispatch.total_kgs);
+        // ------------------------------------------------
+        // Aggregate group totals.
+        // ------------------------------------------------
 
         group.dispatch_count += 1;
         group.total_bags += bags;
         group.total_kgs += kgs;
 
+        // ------------------------------------------------
+        // Add dispatch information.
+        // ------------------------------------------------
+
         group.dispatches.push({
+          // Child table references.
+          dispatch: dispatchName,
+          sale_book: saleBookName,
+          lot: lotName,
+
           // Dispatch information.
           name: dispatchName,
-          dispatch: dispatchName,
           dispatch_date: dispatch.dispatch_date,
           received_date: dispatch.received_date,
 
-          // Dispatch address snapshots.
-          billing_address: getText(dispatch.billing_address),
-          shipping_address: getText(dispatch.shipping_address),
-
-          // SaleBook reference.
-          sale_book: saleBookName,
-          sale_date: sale.sale_date,
-          sale_type: sale.sale_type,
+          // Address snapshots.
+          billing_address: billingAddress,
+          shipping_address: shippingAddress,
 
           // Lot information.
-          lot: lotName,
-          lot_no: lot?.lot_no ?? "",
-          mark_brand: lot?.original_brand ?? "",
-          grade: lot?.grade ?? "",
+          lot_no: getText(lot.lot_no),
+          stock_location: stockLocation,
 
-          // Invoice quantities from Dispatch.
+          // Sale-time brand from SaleBook.
+          mark_brand: getText(sale.sale_brand),
+
+          // Grade.
+          grade: getText(sale.grade || lot.grade),
+
+          // Invoice quantities.
           bags,
           kgs,
 
-          // Selling rate from SaleBook.
-          rate: toNumber(sale.rate),
+          // SaleBook selling rate.
+          rate,
+          amount,
 
-          // Additional information.
-          payment_type: dispatch.payment_type,
+          // Additional dispatch information.
+          payment_type: getText(dispatch.payment_type),
           discount_percentage: toNumber(dispatch.discount_percentage),
         });
       }
 
       // --------------------------------------------------
-      // Sort groups and apply pagination.
+      // Sort dispatches and normalize totals.
+      // --------------------------------------------------
+
+      for (const group of groups.values()) {
+        group.dispatches.sort((a, b) => {
+          const dateComparison = String(a.dispatch_date ?? "").localeCompare(
+            String(b.dispatch_date ?? ""),
+          );
+
+          return (
+            dateComparison ||
+            String(a.dispatch ?? "").localeCompare(String(b.dispatch ?? ""))
+          );
+        });
+
+        group.total_kgs = Number(group.total_kgs.toFixed(3));
+      }
+
+      // --------------------------------------------------
+      // Sort invoice groups.
       // --------------------------------------------------
 
       const documents = Array.from(groups.values()).sort((a, b) => {
         const buyerComparison = a.buyer_name.localeCompare(b.buyer_name);
 
+        const brokerComparison = a.broker_name.localeCompare(b.broker_name);
+
+        const locationComparison = a.stock_location.localeCompare(
+          b.stock_location,
+        );
+
         const comparison =
-          buyerComparison || a.broker_name.localeCompare(b.broker_name);
+          buyerComparison || brokerComparison || locationComparison;
 
         return sortOrder === "asc" ? comparison : -comparison;
       });
 
+      // --------------------------------------------------
+      // Group-level pagination.
+      // --------------------------------------------------
+
       const totalCount = documents.length;
 
       const paginatedDocuments = documents.slice(offset, offset + limit);
+
+      // --------------------------------------------------
+      // Response.
+      // --------------------------------------------------
 
       return {
         documents: paginatedDocuments,
         limit,
         offset,
         total_count: totalCount,
+
         total_dispatch_count: documents.reduce(
           (total, group) => total + group.dispatch_count,
           0,
@@ -321,13 +457,13 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
     },
     { requireAuth: true },
   );
-
   /**
    * Get invoice preview.
    *
    * Returns eligible Dispatch records for the selected Buyer + Broker.
    * Billing and Shipping addresses come from the Dispatch snapshots.
    */
+
   registry.register(
     "salesinvoice.get_invoice_preview",
     async (ctx) => {
@@ -340,6 +476,10 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         throw new Error("Buyer and Broker are required.");
       }
 
+      // --------------------------------------------------
+      // Load required records.
+      // --------------------------------------------------
+
       const [
         dispatchRecords,
         saleBookRecords,
@@ -347,6 +487,8 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         invoiceRecords,
         partyRecords,
         brokerRecords,
+        factoryRecords,
+        stockLedgerRecords,
       ] = await Promise.all([
         app.orm.getList("Dispatch", {
           limit: 1000,
@@ -377,6 +519,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
           limit: 1000,
           offset: 0,
         }),
+
         app.orm.getList("Factory", {
           limit: 1000,
           offset: 0,
@@ -396,6 +539,11 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       const lots = buildMap(lotRecords);
       const parties = buildMap(partyRecords);
       const brokers = buildMap(brokerRecords);
+      const factories = buildMap(factoryRecords);
+
+      const stockLedger = stockLedgerRecords.map(
+        (record) => serialise(record) as DocumentData,
+      );
 
       // --------------------------------------------------
       // Resolve Buyer and Broker.
@@ -476,6 +624,52 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       }
 
       // --------------------------------------------------
+      // Resolve actual Dispatch Stock Location.
+      //
+      // Use the StockLedger Dispatch movement.
+      // Do not assume Lots.factory is the current location.
+      // --------------------------------------------------
+
+      function getDispatchLocation(dispatchName: string, lotName: string) {
+        const ledgerEntry = stockLedger.find((entry) => {
+          return (
+            getText(entry.voucher_type) === "Dispatch" &&
+            getText(entry.voucher_no) === dispatchName &&
+            getText(entry.lot) === lotName &&
+            getText(entry.movement_type) === "Dispatch" &&
+            (toNumber(entry.bags) < 0 || toNumber(entry.quantity) < 0)
+          );
+        });
+
+        if (!ledgerEntry) {
+          return {
+            location_type: "",
+            factory: "",
+            factory_name: "",
+            factory_location: "",
+          };
+        }
+
+        const locationType = getText(ledgerEntry.location_type);
+        const factoryName = getText(ledgerEntry.factory);
+
+        const factory =
+          locationType === "Factory" ? factories.get(factoryName) : undefined;
+
+        return {
+          location_type: locationType,
+
+          factory: locationType === "Factory" ? factoryName : "",
+
+          factory_name: getText(
+            factory?.factory_name || factory?.title || factory?.name,
+          ),
+
+          factory_location: getText(factory?.location),
+        };
+      }
+
+      // --------------------------------------------------
       // Find Eligible Dispatches for Buyer + Broker.
       // --------------------------------------------------
 
@@ -492,7 +686,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
             return false;
           }
 
-          // Buyer must match the Dispatch Party.
+          // Buyer must match Dispatch Party.
           if (getText(dispatch.party) !== buyer) {
             return false;
           }
@@ -503,7 +697,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
             return false;
           }
 
-          // Broker is linked through the SaleBook.
+          // Broker is linked through SaleBook.
           return getText(saleBook.broker) === broker;
         })
         .map((dispatch) => {
@@ -515,6 +709,9 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
           const bags = toNumber(dispatch.total_bags);
           const kgs = toNumber(dispatch.total_kgs);
           const rate = toNumber(saleBook.rate);
+
+          // Resolve actual dispatch location from StockLedger.
+          const location = getDispatchLocation(getText(dispatch.name), lotName);
 
           return {
             // Dispatch identity.
@@ -532,8 +729,8 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
             lot_no: getText(lot?.lot_no) || lotName,
 
             // Lot details.
-            mark_brand: getText(lot?.mark_brand),
-            grade: getText(lot?.grade),
+            mark_brand: getText(saleBook.sale_brand),
+            grade: getText(saleBook.grade || lot?.grade),
 
             // Dispatch quantities.
             bags,
@@ -542,14 +739,19 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
             // Final agreed SaleBook rate.
             rate,
             amount: kgs * rate,
+
+            // Actual stock location at Dispatch.
+            location_type: location.location_type,
+            factory: location.factory,
+            factory_name: location.factory_name,
+            factory_location: location.factory_location,
           };
         });
 
       // --------------------------------------------------
       // Buyer Address and Details.
       //
-      // Use the first eligible Dispatch as the invoice
-      // address source. Never rebuild it from Party master.
+      // Use the first eligible Dispatch as invoice address.
       // --------------------------------------------------
 
       const firstDispatch = documents[0];
@@ -565,13 +767,11 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         gstin: getText(buyerRecord.gstin),
         pan: getText(buyerRecord.pan),
 
-        // Compatibility field for existing invoice UI.
         address: billingAddress,
 
         billing_address: billingAddress,
         shipping_address: shippingAddress,
 
-        // Party master remains the source for GST state.
         state: stateName,
         state_name: stateTitle,
         state_code: buyerStateCode,
@@ -618,6 +818,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
 
       if (sellerStateCode && placeOfSupplyCode) {
         isIntraState = sellerStateCode === placeOfSupplyCode;
+
         gstType = isIntraState ? "Intra-State" : "Inter-State";
       }
 
@@ -644,9 +845,481 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
 
         is_intra_state: isIntraState,
         gst_type: gstType,
-        gst_rate: 5, // Tea GST rate.
+        gst_rate: 5,
 
+        // Dispatch records.
         dispatches: documents,
+        total_count: documents.length,
+      };
+    },
+    { requireAuth: true },
+  );
+
+  /**
+   * Create Sales Invoice.
+   *
+   * Creates a new SalesInvoice document with the provided details.
+   * Validates that at least one dispatch is selected for invoicing.
+   * Returns the name of the newly created SalesInvoice document.
+   */
+  /**
+   * Create Sales Invoice.
+   *
+   * Creates a Draft SalesInvoice and reserves its Dispatches.
+   * All quantities, rates, amounts and GST are recalculated
+   * from the linked Dispatch and SaleBook records.
+   */
+
+  registry.register(
+    "salesinvoice.create",
+    async (ctx) => {
+      const app = await getNodra();
+
+      // --------------------------------------------------
+      // Read and validate request data.
+      // --------------------------------------------------
+
+      const rawData: unknown = ctx.args.data;
+
+      if (!rawData || typeof rawData !== "object" || Array.isArray(rawData)) {
+        throw new Error("Invalid Sales Invoice data.");
+      }
+
+      const data = rawData as DocumentData;
+
+      const buyer = getText(data.buyer);
+      const broker = getText(data.broker);
+      const invoiceDate = getText(data.invoice_date);
+
+      const billingAddress = getText(data.billing_address);
+      const shippingAddress = getText(data.shipping_address);
+      const remarks = getText(data.remarks);
+
+      const selectedItems = Array.isArray(data.items) ? data.items : [];
+
+      if (!buyer || !broker) {
+        throw new Error("Buyer and Broker are required.");
+      }
+
+      if (!invoiceDate) {
+        throw new Error("Invoice Date is required.");
+      }
+
+      if (selectedItems.length === 0) {
+        throw new Error("Please select at least one Dispatch.");
+      }
+
+      // --------------------------------------------------
+      // Get selected Dispatch names.
+      // --------------------------------------------------
+
+      const dispatchNames = selectedItems.map((item) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+          throw new Error("Invalid invoice item.");
+        }
+
+        return getText((item as DocumentData).dispatch);
+      });
+
+      if (dispatchNames.some((name) => !name)) {
+        throw new Error("Every invoice item must have a Dispatch.");
+      }
+
+      if (new Set(dispatchNames).size !== dispatchNames.length) {
+        throw new Error("Duplicate Dispatches are not allowed.");
+      }
+
+      // --------------------------------------------------
+      // Load records.
+      // --------------------------------------------------
+
+      const [
+        dispatchRecords,
+        saleBookRecords,
+        lotRecords,
+        invoiceRecords,
+        partyRecords,
+        brokerRecords,
+      ] = await Promise.all([
+        app.orm.getList("Dispatch", {
+          limit: 10000,
+          offset: 0,
+        }),
+
+        app.orm.getList("SaleBook", {
+          limit: 10000,
+          offset: 0,
+        }),
+
+        app.orm.getList("Lots", {
+          limit: 10000,
+          offset: 0,
+        }),
+
+        app.orm.getList("SalesInvoice", {
+          limit: 10000,
+          offset: 0,
+        }),
+
+        app.orm.getList("Party", {
+          limit: 10000,
+          offset: 0,
+        }),
+
+        app.orm.getList("Broker", {
+          limit: 10000,
+          offset: 0,
+        }),
+      ]);
+
+      const dispatches = buildMap(dispatchRecords);
+      const saleBooks = buildMap(saleBookRecords);
+      const lots = buildMap(lotRecords);
+      const parties = buildMap(partyRecords);
+      const brokers = buildMap(brokerRecords);
+
+      // --------------------------------------------------
+      // Validate Buyer and Broker.
+      // --------------------------------------------------
+
+      const party = parties.get(buyer);
+      const brokerRecord = brokers.get(broker);
+
+      if (!party) {
+        throw new Error(`Buyer ${buyer} not found.`);
+      }
+
+      if (!brokerRecord) {
+        throw new Error(`Broker ${broker} not found.`);
+      }
+
+      // --------------------------------------------------
+      // Check Dispatch reservation.
+      // Draft and Confirmed invoices reserve Dispatches.
+      // Cancelled invoices release them.
+      // --------------------------------------------------
+
+      const reservedDispatches = new Set<string>();
+
+      for (const invoiceRecord of invoiceRecords) {
+        const invoice = serialise(invoiceRecord) as DocumentData;
+
+        if (isCancelled(invoice)) continue;
+
+        const items = Array.isArray(invoice.items) ? invoice.items : [];
+
+        for (const item of items) {
+          if (!item || typeof item !== "object") continue;
+
+          const dispatchName = getText((item as DocumentData).dispatch);
+
+          if (dispatchName) {
+            reservedDispatches.add(dispatchName);
+          }
+        }
+      }
+
+      // --------------------------------------------------
+      // Resolve GST type.
+      // --------------------------------------------------
+
+      const stateName = getText(party.state);
+
+      if (!stateName) {
+        throw new Error("Buyer State is required for GST calculation.");
+      }
+
+      const stateRecord = await app.orm.getDoc("State", stateName);
+
+      if (!stateRecord) {
+        throw new Error(`State ${stateName} not found.`);
+      }
+
+      const stateData = serialise(stateRecord) as DocumentData;
+
+      const buyerStateCode = /^\d{2}$/.test(stateName)
+        ? stateName
+        : getText(stateData.gst_state_code);
+
+      const sellerStateCode = getText(company.state_code);
+
+      if (!buyerStateCode || !sellerStateCode) {
+        throw new Error("Buyer or Seller GST State Code is missing.");
+      }
+
+      const gstType =
+        buyerStateCode === sellerStateCode ? "Intra-State" : "Inter-State";
+
+      const gstRate = 5;
+
+      // --------------------------------------------------
+      // Build invoice items from actual records.
+      // --------------------------------------------------
+
+      const invoiceItems: DocumentData[] = [];
+
+      let totalBags = 0;
+      let totalKgs = 0;
+      let subtotal = 0;
+
+      for (const dispatchName of dispatchNames) {
+        const dispatch = dispatches.get(dispatchName);
+
+        if (!dispatch) {
+          throw new Error(`Dispatch ${dispatchName} not found.`);
+        }
+
+        if (!isConfirmed(dispatch) || isCancelled(dispatch)) {
+          throw new Error(`Dispatch ${dispatchName} is not confirmed.`);
+        }
+
+        if (reservedDispatches.has(dispatchName)) {
+          throw new Error(
+            `Dispatch ${dispatchName} is already included in another invoice.`,
+          );
+        }
+
+        if (getText(dispatch.party) !== buyer) {
+          throw new Error(
+            `Dispatch ${dispatchName} does not belong to the selected Buyer.`,
+          );
+        }
+
+        // Resolve SaleBook.
+        const saleBookName = getText(dispatch.sale_book);
+        const saleBook = saleBooks.get(saleBookName);
+
+        if (!saleBook || !isConfirmed(saleBook) || isCancelled(saleBook)) {
+          throw new Error(
+            `Confirmed SaleBook not found for Dispatch ${dispatchName}.`,
+          );
+        }
+
+        if (getText(saleBook.broker) !== broker) {
+          throw new Error(
+            `Dispatch ${dispatchName} does not belong to the selected Broker.`,
+          );
+        }
+
+        // Resolve Lot.
+        const lotName = getText(saleBook.lot);
+        const lot = lots.get(lotName);
+
+        if (!lotName || !lot) {
+          throw new Error(`Lot not found for Dispatch ${dispatchName}.`);
+        }
+
+        // Actual quantities and rate.
+        const bags = toNumber(dispatch.total_bags);
+        const kgs = toNumber(dispatch.total_kgs);
+        const rate = toNumber(saleBook.rate);
+
+        if (bags <= 0 || kgs <= 0 || rate < 0) {
+          throw new Error(
+            `Invalid quantity or rate in Dispatch ${dispatchName}.`,
+          );
+        }
+
+        const amount = Number((kgs * rate).toFixed(2));
+
+        totalBags += bags;
+        totalKgs += kgs;
+        subtotal += amount;
+
+        invoiceItems.push({
+          dispatch: dispatchName,
+          sale_book: saleBookName,
+          lot: lotName,
+
+          // Brand and grade at the time of sale.
+          mark_brand: getText(saleBook.sale_brand),
+          grade: getText(saleBook.grade || lot.grade),
+
+          bags,
+          kgs: Number(kgs.toFixed(3)),
+          rate,
+          amount,
+        });
+      }
+
+      // --------------------------------------------------
+      // Validate address snapshots.
+      // --------------------------------------------------
+
+      const firstDispatchName = dispatchNames[0];
+
+      if (!firstDispatchName) {
+        throw new Error("No Dispatch selected.");
+      }
+
+      const firstDispatch = dispatches.get(firstDispatchName);
+
+      if (!firstDispatch) {
+        throw new Error(`Dispatch ${firstDispatchName} not found.`);
+      }
+
+      const expectedBillingAddress = getText(firstDispatch.billing_address);
+
+      const expectedShippingAddress = getText(firstDispatch.shipping_address);
+
+      for (const dispatchName of dispatchNames) {
+        const dispatch = dispatches.get(dispatchName);
+
+        if (!dispatch) {
+          throw new Error(`Dispatch ${dispatchName} not found.`);
+        }
+
+        if (
+          getText(dispatch.billing_address) !== expectedBillingAddress ||
+          getText(dispatch.shipping_address) !== expectedShippingAddress
+        ) {
+          throw new Error(
+            "Selected Dispatches have different billing or shipping addresses. Please create separate invoices.",
+          );
+        }
+      }
+
+      const finalBillingAddress = billingAddress || expectedBillingAddress;
+
+      const finalShippingAddress = shippingAddress || expectedShippingAddress;
+
+      if (!finalBillingAddress || !finalShippingAddress) {
+        throw new Error("Billing Address and Shipping Address are required.");
+      }
+
+      // --------------------------------------------------
+      // Calculate GST.
+      // --------------------------------------------------
+
+      subtotal = Number(subtotal.toFixed(2));
+
+      let cgstRate = 0;
+      let sgstRate = 0;
+      let igstRate = 0;
+
+      let cgstAmount = 0;
+      let sgstAmount = 0;
+      let igstAmount = 0;
+
+      if (gstType === "Intra-State") {
+        cgstRate = gstRate / 2;
+        sgstRate = gstRate / 2;
+
+        cgstAmount = Number(((subtotal * cgstRate) / 100).toFixed(2));
+
+        sgstAmount = Number(((subtotal * sgstRate) / 100).toFixed(2));
+      } else {
+        igstRate = gstRate;
+
+        igstAmount = Number(((subtotal * igstRate) / 100).toFixed(2));
+      }
+
+      const totalTax = Number(
+        (cgstAmount + sgstAmount + igstAmount).toFixed(2),
+      );
+
+      const grandTotal = Number((subtotal + totalTax).toFixed(2));
+
+      // --------------------------------------------------
+      // Create SalesInvoice Draft.
+      // --------------------------------------------------
+
+      const invoiceData: DocumentData = {
+        buyer,
+        broker,
+        invoice_date: invoiceDate,
+
+        billing_address: finalBillingAddress,
+        shipping_address: finalShippingAddress,
+
+        buyer_gstin: getText(party.gstin),
+        buyer_pan: getText(party.pan),
+        place_of_supply: stateName,
+
+        gst_type: gstType,
+        gst_rate: gstRate,
+
+        items: invoiceItems,
+
+        total_bags: totalBags,
+        total_kgs: Number(totalKgs.toFixed(3)),
+
+        subtotal,
+
+        cgst_rate: cgstRate,
+        sgst_rate: sgstRate,
+        igst_rate: igstRate,
+
+        cgst_amount: cgstAmount,
+        sgst_amount: sgstAmount,
+        igst_amount: igstAmount,
+
+        total_tax: totalTax,
+        grand_total: grandTotal,
+
+        remarks,
+
+        workflow_state: "Draft",
+        docstatus: 0,
+      };
+
+      const meta = app.registry.get("SalesInvoice");
+
+      if (!meta) {
+        throw new Error("SalesInvoice DocType is not registered.");
+      }
+
+      const doc = new SalesInvoice(meta, invoiceData);
+
+      const inserted = await app.orm.insert(doc);
+
+      return serialise(inserted);
+    },
+    { requireAuth: true },
+  );
+
+  /**
+   * Get Sale Invoice list
+   */
+
+  /**
+   * Get Sales Invoice list.
+   *
+   * Returns saved SalesInvoice documents with pagination.
+   */
+  registry.register(
+    "salesinvoice.get_list",
+    async (ctx) => {
+      const app = await getNodra();
+
+      const requestedLimit = Number(ctx.args.limit);
+      const requestedOffset = Number(ctx.args.offset);
+
+      const limit = Number.isFinite(requestedLimit)
+        ? Math.min(1000, Math.max(1, Math.trunc(requestedLimit)))
+        : 100;
+
+      const offset = Number.isFinite(requestedOffset)
+        ? Math.max(0, Math.trunc(requestedOffset))
+        : 0;
+
+      const sortOrder =
+        getText(ctx.args.sort_order).toLowerCase() === "asc" ? "asc" : "desc";
+
+      const records = await app.orm.getList("SalesInvoice", {
+        limit,
+        offset,
+        orderBy: `invoice_date ${sortOrder}`,
+      });
+
+      const documents = records.map(
+        (record) => serialise(record) as DocumentData,
+      );
+
+      return {
+        documents,
+        limit,
+        offset,
         total_count: documents.length,
       };
     },
