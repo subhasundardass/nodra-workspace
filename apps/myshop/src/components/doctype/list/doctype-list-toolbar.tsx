@@ -328,6 +328,7 @@ export function DocTypeListToolbar<TData>({
                 <Button
                   type="button"
                   className="w-full"
+                  size="sm"
                   onClick={addFilter}
                   disabled={
                     !activeField || (activeOperator.needsValue && !value.trim())

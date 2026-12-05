@@ -10,6 +10,7 @@ import { ActiveThemeProvider } from "@/components/themes/active-theme";
 import ThemeProvider from "@/components/themes/theme-provider";
 import { DEFAULT_THEME, THEMES } from "@/components/themes/theme.config";
 import { Toaster } from "@/components/ui/sonner";
+import { GlobalLotLookup } from "@/components/modal/global-lot-lookup";
 import { seo } from "@/lib/seo";
 
 import type { AppContext } from "@/lib/app.context";
@@ -216,6 +217,7 @@ function RootDocument() {
           <ActiveThemeProvider initialTheme={activeTheme}>
             <Toaster />
             <Outlet />
+            <GlobalLotLookup />
           </ActiveThemeProvider>
         </ThemeProvider>
 
