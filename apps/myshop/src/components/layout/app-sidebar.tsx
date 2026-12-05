@@ -162,17 +162,6 @@ export default function AppSidebar() {
                 align="end"
                 sideOffset={4}
               >
-                <DropdownMenuGroup>
-                  <DropdownMenuItem
-                    onClick={() =>
-                      router.navigate({ to: "/dashboard/notifications" })
-                    }
-                  >
-                    <Icons.notification className="mr-2 h-4 w-4" />
-                    Notifications
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={async () => {
                     try {

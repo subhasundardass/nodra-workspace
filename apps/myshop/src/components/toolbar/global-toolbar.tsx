@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { LucideProps } from "lucide-react";
 import { ArrowLeft } from "lucide-react";
 import WorkflowActions from "./workflow-actions";
@@ -27,6 +27,7 @@ export type GlobalToolbarProps = {
   actions?: GlobalToolbarAction[];
   transitions?: WorkflowTransition[];
   onBack?: () => void;
+  toolbarContent?: ReactNode;
 };
 
 export function GlobalToolbar({
@@ -36,11 +37,13 @@ export function GlobalToolbar({
   actions = [],
   transitions = [],
   onBack,
+  toolbarContent,
 }: GlobalToolbarProps) {
   const visibleActions = actions.filter((action) => !action.hidden);
 
   return (
-    <header className="flex w-full min-w-0 flex-col gap-4 border-none pb-2 sm:flex-row sm:items-center sm:justify-between bg-transparent">
+    <header className="grid w-full min-w-0 grid-cols-1 gap-3 border-none bg-transparent pb-2 md:grid-cols-[25%_minmax(0,1fr)] md:items-center">
+      {/* Left: Title - 25% */}
       <div className="flex min-w-0 items-start gap-3">
         {onBack && (
           <Button
@@ -74,28 +77,32 @@ export function GlobalToolbar({
         </div>
       </div>
 
-      {visibleActions.length > 0 || transitions.length > 0 ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {visibleActions.map((action) => {
-            const Icon = action.icon;
+      {/* Right: Actions - 75% */}
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+        {toolbarContent}
 
-            return (
-              <Button
-                key={action.id}
-                type="button"
-                variant={action.variant ?? "outline"}
-                disabled={action.disabled}
-                onClick={action.onClick}
-              >
-                {Icon && <Icon className="mr-2 size-4" />}
-                {action.label}
-              </Button>
-            );
-          })}
+        {visibleActions.map((action) => {
+          const Icon = action.icon;
 
+          return (
+            <Button
+              key={action.id}
+              type="button"
+              size="sm"
+              variant={action.variant ?? "outline"}
+              disabled={action.disabled}
+              onClick={action.onClick}
+            >
+              {Icon && <Icon className="mr-2 size-4" />}
+              {action.label}
+            </Button>
+          );
+        })}
+
+        {transitions.length > 0 && (
           <WorkflowActions transitions={transitions} />
-        </div>
-      ) : null}
+        )}
+      </div>
     </header>
   );
 }

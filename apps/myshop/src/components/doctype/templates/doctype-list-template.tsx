@@ -299,13 +299,14 @@ export function DocTypeListTemplate<TRecord extends object>({
             }`
           }
           actions={toolbarActions}
-        />
-
-        <DocTypeListToolbar
-          table={table}
-          doctypeName={listName}
-          onRefresh={onRefresh}
-          loading={loading}
+          toolbarContent={
+            <DocTypeListToolbar
+              table={table}
+              doctypeName={listName}
+              onRefresh={onRefresh}
+              loading={loading}
+            />
+          }
         />
 
         {/* Before Table start */}
