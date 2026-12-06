@@ -762,6 +762,79 @@ export class ORM {
     return this.rowToDocument(meta, row, children);
   }
 
+  /**
+   * Load child-table rows for multiple parent documents.
+   *
+   * Executes one query per Table field instead of one query
+   * per parent document.
+   */
+  private async loadChildrenBatch(
+    db: Queryable,
+    meta: DocTypeDefinition,
+    parentNames: string[],
+  ): Promise<Map<string, Row>> {
+    const result = new Map<string, Row>();
+
+    if (parentNames.length === 0) {
+      return result;
+    }
+
+    const tableFields = meta.fields.filter(isTable);
+
+    // Initialize every parent with an empty array for each Table field.
+    for (const name of parentNames) {
+      const children: Row = {};
+
+      for (const field of tableFields) {
+        children[field.fieldname] = [];
+      }
+
+      result.set(name, children);
+    }
+
+    // Fetch each child DocType in one batch query.
+    const batches = await Promise.all(
+      tableFields.map(async (field) => {
+        const rows = await db.query<Row>(
+          `SELECT *
+         FROM ${toTableName(opts(field))}
+         WHERE parent = ANY($1)
+           AND parenttype = $2
+           AND parentfield = $3
+         ORDER BY parent, idx`,
+          [parentNames, meta.name, field.fieldname],
+        );
+
+        return {
+          fieldname: field.fieldname,
+          rows,
+        };
+      }),
+    );
+
+    // Group child rows by their parent document.
+    for (const batch of batches) {
+      for (const row of batch.rows) {
+        const parentName = row.parent;
+
+        if (typeof parentName !== "string") {
+          continue;
+        }
+
+        const children = result.get(parentName);
+
+        if (!children) {
+          continue;
+        }
+
+        const fieldRows = children[batch.fieldname] as Row[];
+        fieldRows.push(row);
+      }
+    }
+
+    return result;
+  }
+
   // ===========================================================================
   // getList  (returns Document[] exactly as before)
   // ===========================================================================
@@ -794,17 +867,50 @@ export class ORM {
     const listOptions = options ? { ...options, fields } : undefined;
 
     // Load child tables for every document.
-    const toDocuments = async (rows: Row[]): Promise<Document[]> => {
-      return Promise.all(
-        rows.map(async (row) => {
-          const children =
-            this.hasChildren(meta) && typeof row.name === "string"
-              ? await this.loadChildren(this.q, meta, row.name)
-              : {};
+    // const toDocuments = async (rows: Row[]): Promise<Document[]> => {
+    //   return Promise.all(
+    //     rows.map(async (row) => {
+    //       const children =
+    //         this.hasChildren(meta) && typeof row.name === "string"
+    //           ? await this.loadChildren(this.q, meta, row.name)
+    //           : {};
 
-          return this.rowToDocument(meta, row, children);
-        }),
+    //       return this.rowToDocument(meta, row, children);
+    //     }),
+    //   );
+    // };
+
+    //** Improved Version */
+    // Batch-load child tables, then hydrate each parent document.
+    const toDocuments = async (rows: Row[]): Promise<Document[]> => {
+      if (rows.length === 0) {
+        return [];
+      }
+
+      if (!this.hasChildren(meta)) {
+        return rows.map((row) => this.rowToDocument(meta, row));
+      }
+
+      const parentNames = rows
+        .map((row) => row.name)
+        .filter(
+          (name): name is string => typeof name === "string" && name.length > 0,
+        );
+
+      const childrenByParent = await this.loadChildrenBatch(
+        this.q,
+        meta,
+        parentNames,
       );
+
+      return rows.map((row) => {
+        const children =
+          typeof row.name === "string"
+            ? (childrenByParent.get(row.name) ?? {})
+            : {};
+
+        return this.rowToDocument(meta, row, children);
+      });
     };
 
     // New features used, or permissions enforced -> new compiler

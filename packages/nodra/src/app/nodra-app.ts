@@ -10,7 +10,11 @@ import path from "node:path";
 
 import { Database } from "../database/connection";
 import { DocTypeRegistry } from "../core/doctype/registry";
-import { loadDocTypesFromDirectory } from "../core/doctype/loader";
+import {
+  applyDocTypeExtensions,
+  loadDocTypeDirectory,
+  loadDocTypesFromDirectory,
+} from "../core/doctype/loader";
 import { registerFrameworkMethods } from "../methods";
 import type { WorkflowActionHooks } from "../orm/workflow-hooks";
 import { DocTypeControllerRegistry } from "./controller-registry";
@@ -30,6 +34,7 @@ import { RedisSessionStore, SessionManager } from "../auth/session";
 import { ResourceAPI } from "../api/resource";
 import { registerAppMethods } from "./identity";
 import { discoverWorkflowHooks } from "../orm/workflow-hook-loader";
+import { injectStandardFields } from "../core/doctype/schema";
 
 const require = createRequire(import.meta.url);
 
@@ -151,20 +156,66 @@ export class NodraApp {
     return runAsAdministrator(fn);
   }
 
+  // static async create(options: NodraAppOptions): Promise<NodraApp> {
+  //   // const config = await loadConfig(process.cwd());
+  //   const app = new NodraApp(options.config, options);
+
+  //   await app.db.connect();
+  //   app.logger.info("Database connected");
+
+  //   // Load framework and application DocTypes.
+  //   const [frameworkDoctypes, appDoctypes] = await Promise.all([
+  //     loadDocTypesFromDirectory(frameworkDoctypesDir()),
+  //     loadDocTypesFromDirectory(path.join(process.cwd(), "doctypes")),
+  //   ]);
+
+  //   const doctypes = [...frameworkDoctypes, ...appDoctypes];
+
+  //   // Register all metadata before resolving controllers.
+  //   for (const doctype of doctypes) {
+  //     app.registry.register(doctype);
+  //   }
+
+  //   // Register custom Document subclasses.
+  //   app.controllers.registerModules(doctypes, options.controllerModules ?? {});
+
+  //   app.logger.info(
+  //     `Loaded ${frameworkDoctypes.length} framework DocType(s), ` +
+  //       `${appDoctypes.length} application DocType(s)`,
+  //   );
+
+  //   app.logger.info(`ORM options: ${JSON.stringify(app.ormOptions)}`);
+
+  //   // Register framework methods first, then application methods.
+  //   registerFrameworkMethods(app.methods, {
+  //     getApp: async () => app,
+  //   });
+
+  //   registerAppMethods(app, options.methodModules ?? {});
+
+  //   return app;
+  // }
+
   static async create(options: NodraAppOptions): Promise<NodraApp> {
-    // const config = await loadConfig(process.cwd());
     const app = new NodraApp(options.config, options);
 
     await app.db.connect();
     app.logger.info("Database connected");
 
     // Load framework and application DocTypes.
-    const [frameworkDoctypes, appDoctypes] = await Promise.all([
-      loadDocTypesFromDirectory(frameworkDoctypesDir()),
-      loadDocTypesFromDirectory(path.join(process.cwd(), "doctypes")),
+    const [frameworkFiles, appFiles] = await Promise.all([
+      loadDocTypeDirectory(frameworkDoctypesDir()),
+      loadDocTypeDirectory(path.join(process.cwd(), "doctypes")),
     ]);
 
-    const doctypes = [...frameworkDoctypes, ...appDoctypes];
+    // Combine base DocTypes.
+    const baseDoctypes = [...frameworkFiles.doctypes, ...appFiles.doctypes];
+
+    // Apply application extensions before registration.
+    const doctypes = applyDocTypeExtensions(
+      baseDoctypes,
+      appFiles.extensions,
+    ).map(injectStandardFields);
 
     // Register all metadata before resolving controllers.
     for (const doctype of doctypes) {
@@ -175,8 +226,9 @@ export class NodraApp {
     app.controllers.registerModules(doctypes, options.controllerModules ?? {});
 
     app.logger.info(
-      `Loaded ${frameworkDoctypes.length} framework DocType(s), ` +
-        `${appDoctypes.length} application DocType(s)`,
+      `Loaded ${frameworkFiles.doctypes.length} framework DocType(s), ` +
+        `${appFiles.doctypes.length} application DocType(s), ` +
+        `${appFiles.extensions.length} DocType extension(s)`,
     );
 
     app.logger.info(`ORM options: ${JSON.stringify(app.ormOptions)}`);

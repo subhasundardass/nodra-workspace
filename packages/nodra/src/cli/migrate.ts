@@ -4,7 +4,12 @@
 
 import type { Pool } from "pg";
 import type { Command } from "./types";
-import { loadDocTypesFromDirectory } from "../core/doctype/loader";
+import {
+  loadDocTypesFromDirectory,
+  loadDocTypeDirectory,
+  applyDocTypeExtensions,
+} from "../core/doctype/loader";
+import { injectStandardFields } from "../core/doctype/schema";
 import type { DocTypeDefinition } from "../core/doctype/schema";
 import { toTableName } from "../core/doctype/naming";
 import { MetadataSync } from "../database/metadata-sync";
@@ -173,6 +178,7 @@ export class MigrateCommand implements Command {
    *
    * Virtual DocTypes sync metadata only; they do not get physical tables.
    */
+
   async execute(args: string[]): Promise<void> {
     const options = this.parseArgs(args);
     const doctypeDir =
@@ -182,19 +188,41 @@ export class MigrateCommand implements Command {
     await this.metadataSync.ensureTables();
     await this.history.ensureTable();
 
-    // Load core DocTypes before app DocTypes.
+    // Load core DocTypes before application DocTypes.
     if (options.verbose) {
       console.log(`Loading app DocTypes from: ${doctypeDir}`);
     }
 
     const coreDoctypes = await this.loadCoreDocTypes(options.verbose);
-    const appDoctypes = await loadDocTypesFromDirectory(doctypeDir);
-    const doctypes = this.mergeDocTypes(coreDoctypes, appDoctypes);
+
+    // Load application DocTypes and extensions separately.
+    const appFiles = await loadDocTypeDirectory(doctypeDir);
+    const appDoctypes = appFiles.doctypes;
+
+    // Merge core and application base DocTypes.
+    const baseDoctypes = this.mergeDocTypes(coreDoctypes, appDoctypes);
+
+    // Apply application extensions before migration.
+    const doctypes = applyDocTypeExtensions(
+      baseDoctypes,
+      appFiles.extensions,
+    ).map(injectStandardFields);
+
+    const extensionCount = appFiles.extensions.length;
 
     console.log(
       `Found ${doctypes.length} DocTypes ` +
-        `(${coreDoctypes.length} core, ${appDoctypes.length} app)`,
+        `(${coreDoctypes.length} core, ${appDoctypes.length} app, ` +
+        `${extensionCount} extension(s))`,
     );
+
+    // Display applied extensions.
+    for (const extension of appFiles.extensions) {
+      console.log(
+        `Applied extension: ${extension.doctype} ` +
+          `(${extension.fields.length} field(s))`,
+      );
+    }
 
     if (doctypes.length === 0) {
       console.log("No DocTypes found. Nothing to migrate.");
@@ -204,6 +232,7 @@ export class MigrateCommand implements Command {
     // Temporary development setting: process every DocType.
     const force = true;
 
+    // Migration counters.
     let metadataCount = 0;
     let createCount = 0;
     let alterCount = 0;
@@ -240,8 +269,7 @@ export class MigrateCommand implements Command {
       await this.metadataSync.sync(doctype);
       metadataCount++;
 
-      // Step 6.3–6.6: Sync the physical table and indexes.
-      // Virtual DocTypes only need metadata; they have no physical table.
+      // Virtual DocTypes sync metadata only.
       if (doctype.is_virtual) {
         if (options.verbose) {
           console.log(
@@ -249,11 +277,11 @@ export class MigrateCommand implements Command {
           );
         }
       } else {
-        // Step 6.3: Check whether the physical table exists
+        // Check whether the physical table exists.
         const exists = await this.tableExists(tableName);
 
         if (!exists) {
-          // Step 6.4: Create a new physical table
+          // Create a new physical table.
           if (options.verbose) {
             console.log(`Creating table: ${tableName}`);
           }
@@ -265,12 +293,13 @@ export class MigrateCommand implements Command {
             createCount++;
           }
         } else {
-          // Step 6.5: Alter an existing physical table
+          // Alter an existing physical table.
           if (options.verbose) {
             console.log(`Checking table: ${tableName}`);
           }
 
           const existingColumns = await this.getExistingColumns(tableName);
+
           const alterStatements = this.schemaSync.generateAlterTable(
             doctype,
             existingColumns,
@@ -278,7 +307,8 @@ export class MigrateCommand implements Command {
 
           if (alterStatements.length > 0 && options.verbose) {
             console.log(
-              `Altering table: ${tableName} (${alterStatements.length} columns)`,
+              `Altering table: ${tableName} ` +
+                `(${alterStatements.length} columns)`,
             );
           }
 
@@ -288,6 +318,7 @@ export class MigrateCommand implements Command {
           }
         }
 
+        // Sync column comments.
         for (const field of doctype.fields) {
           if (!field.description || !isDataField(field.fieldtype)) {
             continue;
@@ -300,20 +331,21 @@ export class MigrateCommand implements Command {
           );
         }
 
-        // Step 6.6: Ensure indexes exist
+        // Ensure indexes exist.
         for (const indexSql of this.schemaSync.generateIndexes(doctype)) {
           await this.pool.query(indexSql);
           indexCount++;
         }
       }
 
-      // Step 6.7: Record successful migration.
-      // Virtual DocTypes also need migration history.
+      // Record successful migration.
       await this.history.record(doctype.name, definitionHash);
     }
 
+    // Migration summary.
     console.log("\nMigration complete:");
     console.log(`  - DocTypes synced: ${metadataCount}`);
+    console.log(`  - Extensions applied: ${extensionCount}`);
     console.log(`  - Tables created: ${createCount}`);
     console.log(`  - Columns added: ${alterCount}`);
     console.log(`  - Indexes created: ${indexCount}`);

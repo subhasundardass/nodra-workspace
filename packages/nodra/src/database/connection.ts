@@ -1,33 +1,78 @@
 /**
  * Nodra Framework - Database Connection Manager
  *
- * Wraps pg.Pool to provide a managed connection pool with health checks,
- * parameterized queries, and proper error wrapping.
+ * Wraps pg.Pool to provide a managed connection pool, health checks,
+ * parameterized queries, query-performance monitoring, and error handling.
  */
 
 import pg from "pg";
+import { performance } from "node:perf_hooks";
+
 import type { Pool, PoolConfig } from "pg";
 import type { DatabaseConfig } from "../core/config";
+
 import { DatabaseError } from "../core/errors";
+
+/**
+ * Database query performance statistics.
+ */
+export interface QueryStats {
+  queryCount: number;
+  totalDurationMs: number;
+  averageDurationMs: number;
+  maxDurationMs: number;
+  slowQueryCount: number;
+  recentSlowQueries: Array<{
+    sql: string;
+    durationMs: number;
+  }>;
+}
+
 /**
  * Database connection manager.
  *
  * Manages a pg.Pool connection pool and provides convenience methods
- * for running parameterized queries, single-row lookups, and DML execution.
+ * for parameterized queries, single-row lookups, and DML execution.
+ *
+ * Also tracks query execution time to help identify database bottlenecks.
  */
 export class Database {
   private readonly config: DatabaseConfig;
+
   private pool: Pool | null = null;
   private connected = false;
+
+  /**
+   * Query monitoring configuration.
+   */
+  private readonly slowQueryThresholdMs = 500;
+  private readonly maxRecentSlowQueries = 20;
+
+  /**
+   * Query performance statistics.
+   */
+  private queryStats = {
+    queryCount: 0,
+    totalDurationMs: 0,
+    maxDurationMs: 0,
+    slowQueryCount: 0,
+    recentSlowQueries: [] as Array<{
+      sql: string;
+      durationMs: number;
+    }>,
+  };
 
   constructor(config: DatabaseConfig) {
     this.config = config;
   }
 
-  /**
-   * Create the connection pool and verify connectivity with a health check.
-   */
+  // ---------------------------------------------------------------------------
+  // Connection management
+  // ---------------------------------------------------------------------------
 
+  /**
+   * Create the connection pool and verify database connectivity.
+   */
   async connect(): Promise<void> {
     if (this.pool && this.connected) {
       return;
@@ -56,7 +101,6 @@ export class Database {
       this.pool = null;
       this.connected = false;
 
-      // Release resources belonging to the failed pool.
       await pool.end().catch(() => {});
 
       throw new DatabaseError("Failed to connect to database", {
@@ -66,74 +110,23 @@ export class Database {
   }
 
   /**
-   * Drain and end the connection pool.
+   * Drain and close the connection pool.
    */
   async disconnect(): Promise<void> {
-    if (this.pool) {
-      await this.pool.end();
-      this.pool = null;
-      this.connected = false;
+    if (!this.pool) {
+      return;
     }
+
+    const pool = this.pool;
+
+    this.pool = null;
+    this.connected = false;
+
+    await pool.end();
   }
 
   /**
-   * Run a parameterized query and return all rows.
-   *
-   * @throws {DatabaseError} If the database is not connected or the query fails.
-   */
-  async query<T = Record<string, unknown>>(
-    sql: string,
-    params?: unknown[],
-  ): Promise<T[]> {
-    const pool = this.ensureConnected();
-
-    try {
-      const result = await pool.query(sql, params);
-      return result.rows as T[];
-    } catch (error) {
-      throw new DatabaseError(
-        error instanceof Error ? error.message : String(error),
-        { cause: error instanceof Error ? error : undefined },
-      );
-    }
-  }
-
-  /**
-   * Run a parameterized query and return the first row, or null if no rows.
-   *
-   * @throws {DatabaseError} If the database is not connected or the query fails.
-   */
-  async queryOne<T = Record<string, unknown>>(
-    sql: string,
-    params?: unknown[],
-  ): Promise<T | null> {
-    const rows = await this.query<T>(sql, params);
-    return rows[0] ?? null;
-  }
-
-  /**
-   * Run a parameterized DML statement and return the affected row count.
-   *
-   * @throws {DatabaseError} If the database is not connected or the statement fails.
-   */
-  async execute(sql: string, params?: unknown[]): Promise<number> {
-    const pool = this.ensureConnected();
-
-    try {
-      const result = await pool.query(sql, params);
-      return result.rowCount ?? 0;
-    } catch (error) {
-      throw new DatabaseError(
-        error instanceof Error ? error.message : String(error),
-        { cause: error instanceof Error ? error : undefined },
-      );
-    }
-  }
-
-  /**
-   * Run a SELECT 1 health check against the database.
-   *
-   * @returns true if healthy, false otherwise.
+   * Check whether the database is reachable.
    */
   async healthCheck(): Promise<boolean> {
     if (!this.pool || !this.connected) {
@@ -149,27 +142,163 @@ export class Database {
   }
 
   /**
-   * Returns whether the database pool is currently connected.
+   * Returns whether the database is currently connected.
    */
   isConnected(): boolean {
     return this.connected;
   }
 
   /**
-   * Returns the underlying pg.Pool instance, or null if not connected.
+   * Returns the underlying pg.Pool instance.
    */
   getPool(): Pool | null {
     return this.pool;
   }
 
   // ---------------------------------------------------------------------------
+  // Query execution
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Execute a parameterized query and return all rows.
+   */
+  async query<T = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[],
+  ): Promise<T[]> {
+    const pool = this.ensureConnected();
+    const startedAt = performance.now();
+
+    try {
+      const result = await pool.query(sql, params);
+      return result.rows as T[];
+    } catch (error) {
+      throw this.wrapQueryError(error);
+    } finally {
+      this.recordQuery(sql, performance.now() - startedAt);
+    }
+  }
+
+  /**
+   * Execute a parameterized query and return the first row.
+   *
+   * Returns null when no rows are found.
+   */
+  async queryOne<T = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[],
+  ): Promise<T | null> {
+    const rows = await this.query<T>(sql, params);
+    return rows[0] ?? null;
+  }
+
+  /**
+   * Execute a parameterized DML statement.
+   *
+   * Returns the number of affected rows.
+   */
+  async execute(sql: string, params?: unknown[]): Promise<number> {
+    const pool = this.ensureConnected();
+    const startedAt = performance.now();
+
+    try {
+      const result = await pool.query(sql, params);
+      return result.rowCount ?? 0;
+    } catch (error) {
+      throw this.wrapQueryError(error);
+    } finally {
+      this.recordQuery(sql, performance.now() - startedAt);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Query performance monitoring
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Record query execution statistics.
+   */
+  private recordQuery(sql: string, durationMs: number): void {
+    this.queryStats.queryCount++;
+    this.queryStats.totalDurationMs += durationMs;
+
+    this.queryStats.maxDurationMs = Math.max(
+      this.queryStats.maxDurationMs,
+      durationMs,
+    );
+
+    if (durationMs < this.slowQueryThresholdMs) {
+      return;
+    }
+
+    this.queryStats.slowQueryCount++;
+
+    this.queryStats.recentSlowQueries.push({
+      sql: sql.slice(0, 500),
+      durationMs,
+    });
+
+    if (this.queryStats.recentSlowQueries.length > this.maxRecentSlowQueries) {
+      this.queryStats.recentSlowQueries.shift();
+    }
+
+    console.warn(`[Nodra Slow Query] ${durationMs.toFixed(2)}ms\n${sql}`);
+  }
+
+  /**
+   * Get current query performance statistics.
+   */
+  getQueryStats(): QueryStats {
+    const stats = this.queryStats;
+
+    return {
+      queryCount: stats.queryCount,
+      totalDurationMs: stats.totalDurationMs,
+      averageDurationMs:
+        stats.queryCount > 0 ? stats.totalDurationMs / stats.queryCount : 0,
+      maxDurationMs: stats.maxDurationMs,
+      slowQueryCount: stats.slowQueryCount,
+      recentSlowQueries: [...stats.recentSlowQueries],
+    };
+  }
+
+  /**
+   * Reset query performance statistics.
+   */
+  resetQueryStats(): void {
+    this.queryStats = {
+      queryCount: 0,
+      totalDurationMs: 0,
+      maxDurationMs: 0,
+      slowQueryCount: 0,
+      recentSlowQueries: [],
+    };
+  }
+
+  // ---------------------------------------------------------------------------
   // Private helpers
   // ---------------------------------------------------------------------------
 
+  /**
+   * Ensure the database is connected before executing a query.
+   */
   private ensureConnected(): Pool {
     if (!this.pool || !this.connected) {
       throw new DatabaseError("Database is not connected");
     }
+
     return this.pool;
+  }
+
+  /**
+   * Wrap database errors consistently.
+   */
+  private wrapQueryError(error: unknown): DatabaseError {
+    return new DatabaseError(
+      error instanceof Error ? error.message : String(error),
+      {
+        cause: error instanceof Error ? error : undefined,
+      },
+    );
   }
 }

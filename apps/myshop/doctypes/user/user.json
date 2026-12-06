@@ -1,0 +1,12 @@
+{
+  "doctype": "User",
+  "extension": true,
+  "fields": [
+    {
+      "fieldname": "default_factory",
+      "fieldtype": "Link",
+      "label": "Default Factory",
+      "options": "Factory"
+    }
+  ]
+}
