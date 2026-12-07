@@ -12,6 +12,7 @@ export interface TableColumns {
   roles: {
     role: string;
   }[];
+  default_factory?: string | null;
 }
 
 const displayValue = (value: unknown) =>
@@ -66,6 +67,18 @@ export function createColumns(
               .filter(Boolean)
               .join(", ") || "-"
           : roles || "-";
+      },
+    },
+
+    {
+      accessorKey: "default_factory",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Factory" />
+      ),
+      enableSorting: false,
+      cell: ({ row }) => {
+        console.log("USER ROW:", row.original);
+        return row.original.default_factory || "-";
       },
     },
 
