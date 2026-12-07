@@ -12,9 +12,10 @@ import type { MethodRegistry } from "nodra";
 import type { Filters } from "nodra/orm/crud";
 import { company } from "@/config/company";
 import { getNodra } from "../nodra-app";
-import { serialise } from "../http";
+
 import type { Document } from "nodra";
 import { SalesInvoice } from "../../../doctypes/sales-invoice/sales-invoice";
+import { serialise } from "../http";
 
 type DocumentData = Record<string, unknown>;
 
@@ -1306,15 +1307,33 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       const sortOrder =
         getText(ctx.args.sort_order).toLowerCase() === "asc" ? "asc" : "desc";
 
-      const records = await app.orm.getList("SalesInvoice", {
+      const records = await app.orm.getAll("SalesInvoice", {
         limit,
         offset,
         orderBy: `invoice_date ${sortOrder}`,
+        withRelations: {
+          buyer_details: {
+            doctype: "Party",
+            linkField: "buyer",
+            type: "one",
+            direction: "forward",
+            fields: ["name", "title"],
+          },
+          broker_details: {
+            doctype: "Broker",
+            linkField: "broker",
+            type: "one",
+            direction: "forward",
+            fields: ["name", "title"],
+          },
+        },
       });
 
       const documents = records.map(
         (record) => serialise(record) as DocumentData,
       );
+
+      console.log(documents);
 
       return {
         documents,
