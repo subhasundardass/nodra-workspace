@@ -21,6 +21,16 @@ type SalesInvoiceRecord = {
   name: string;
   buyer: string;
   broker: string;
+
+  buyer_details?: {
+    name: string;
+    title?: string;
+  } | null;
+
+  broker_details?: {
+    name: string;
+    title?: string;
+  } | null;
   invoice_date: string | null;
   total_bags: number;
   total_kgs: number;
@@ -57,14 +67,18 @@ function createColumns(): ColumnDef<SalesInvoiceRecord>[] {
       ),
     },
     {
+      id: "invoice_date",
       accessorKey: "invoice_date",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Invoice Date" />
       ),
+      cell: ({ getValue }) => {
+        const value = getValue<string | null>();
+        return value ? formatDate(value) : "—";
+      },
       enableSorting: true,
       size: 115,
-      cell: ({ getValue }) =>
-        displayValue(formatDate(getValue<string | null>())),
+      minSize: 115,
     },
     {
       accessorKey: "buyer",
@@ -73,17 +87,17 @@ function createColumns(): ColumnDef<SalesInvoiceRecord>[] {
       ),
       enableSorting: true,
       size: 180,
-      cell: ({ getValue }) => displayValue(getValue()),
+      cell: ({ row }) => displayValue(row.original.buyer_details?.title),
     },
-    // {
-    //   accessorKey: "broker",
-    //   header: ({ column }) => (
-    //     <DataTableColumnHeader column={column} title="Broker" />
-    //   ),
-    //   enableSorting: true,
-    //   size: 150,
-    //   cell: ({ getValue }) => displayValue(getValue()),
-    // },
+    {
+      accessorKey: "broker",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Broker" />
+      ),
+      enableSorting: true,
+      size: 150,
+      cell: ({ row }) => displayValue(row.original.broker_details?.title),
+    },
     {
       accessorKey: "total_bags",
       header: ({ column }) => (
@@ -236,6 +250,8 @@ function RouteComponent() {
     //   to: "/dashboard/billing/sales-invoice/new",
     // });
   };
+
+  // console.log("RECORDS ", records);
 
   const { table } = useDataTable({
     data: records,
