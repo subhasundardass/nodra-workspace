@@ -173,6 +173,9 @@ export interface RelationOptions {
 
   /** Fields returned for each related record. */
   fields?: string[];
+
+  /** Relationship direction. Defaults to reverse for backward compatibility. */
+  direction?: "forward" | "reverse";
 }
 
 /** Options for getAll(), including optional reverse relations. */
@@ -1052,7 +1055,6 @@ export class ORM {
       );
     }
 
-    // Clone parent rows so the original query results are not modified.
     const result = parents.map((parent) => ({ ...parent }));
 
     for (const [relationName, relation] of Object.entries(relations)) {
@@ -1072,30 +1074,43 @@ export class ORM {
         );
       }
 
-      // Validate that the related DocType has a Link field
-      // pointing to the parent DocType.
-      const relatedMeta = this.registry.get(relation.doctype);
+      const direction = relation.direction ?? "reverse";
 
+      const relatedMeta = this.registry.get(relation.doctype);
       this.assertNotVirtual(relatedMeta, "load relation from");
 
-      const linkMeta = relatedMeta.fields.find(
-        (field) => field.fieldname === relation.linkField,
-      );
+      const linkMeta =
+        direction === "forward"
+          ? this.registry
+              .get(parentDoctype)
+              .fields.find((field) => field.fieldname === relation.linkField)
+          : relatedMeta.fields.find(
+              (field) => field.fieldname === relation.linkField,
+            );
+
+      const linkOwner =
+        direction === "forward" ? parentDoctype : relation.doctype;
 
       if (!linkMeta || ftype(linkMeta) !== "Link") {
         throw new Error(
-          `${relation.doctype}.${relation.linkField} must be a Link field.`,
+          `${linkOwner}.${relation.linkField} must be a Link field.`,
         );
       }
 
-      if (opts(linkMeta) !== parentDoctype) {
+      const expectedDoctype =
+        direction === "forward" ? relation.doctype : parentDoctype;
+
+      if (opts(linkMeta) !== expectedDoctype) {
         throw new Error(
-          `${relation.doctype}.${relation.linkField} links to ` +
-            `"${opts(linkMeta)}", not "${parentDoctype}".`,
+          `${linkOwner}.${relation.linkField} links to ` +
+            `"${opts(linkMeta)}", not "${expectedDoctype}".`,
         );
       }
 
-      // Preserve the caller's related filters and add the parent-name filter.
+      const relatedFields = relation.fields?.length
+        ? [...relation.fields]
+        : undefined;
+
       const relatedFilters: FilterTuple[] = normalize(relation.filters).map(
         (condition): FilterTuple =>
           condition.doctype
@@ -1108,58 +1123,67 @@ export class ORM {
             : [condition.field, condition.op, condition.value],
       );
 
-      relatedFilters.push([relation.linkField, "in", parentNames]);
+      if (direction === "forward") {
+        const linkValues = [
+          ...new Set(
+            result
+              .map((parent) => parent[relation.linkField])
+              .filter(
+                (value): value is string =>
+                  typeof value === "string" && value.length > 0,
+              ),
+          ),
+        ];
 
-      // The Link field must be selected so we can group the rows.
-      const relatedFields = relation.fields?.length
-        ? [...relation.fields]
-        : undefined;
+        if (linkValues.length === 0) {
+          for (const parent of result) {
+            parent[relationName] = relation.type === "one" ? null : [];
+          }
+          continue;
+        }
 
-      const addLinkField =
-        !!relatedFields &&
-        !relatedFields.includes("*") &&
-        !relatedFields.includes(relation.linkField);
+        relatedFilters.push(["name", "in", linkValues]);
+      } else {
+        relatedFilters.push([relation.linkField, "in", parentNames]);
 
-      if (addLinkField) {
-        relatedFields!.push(relation.linkField);
+        if (
+          relatedFields &&
+          !relatedFields.includes("*") &&
+          !relatedFields.includes(relation.linkField)
+        ) {
+          relatedFields.push(relation.linkField);
+        }
       }
 
-      // Fetch all related records in one query for this relation.
       const relatedRows = await this.queryRows(relation.doctype, {
         filters: relatedFilters,
         fields: relatedFields,
         orderBy: relation.orderBy,
       });
 
-      // Group related rows by their parent Link value.
-      const rowsByParent = new Map<string, Row[]>();
+      const rowsByKey = new Map<string, Row[]>();
 
       for (const relatedRow of relatedRows) {
-        const parentName = relatedRow[relation.linkField];
+        const key =
+          direction === "forward"
+            ? relatedRow.name
+            : relatedRow[relation.linkField];
 
-        if (typeof parentName !== "string" || !parentName) {
+        if (typeof key !== "string" || !key) {
           continue;
         }
 
-        const rows = rowsByParent.get(parentName) ?? [];
-
-        // Do not expose an internally selected Link field when
-        // the caller did not request it.
-        if (addLinkField) {
-          const { [relation.linkField]: _linkValue, ...cleanRow } = relatedRow;
-
-          rows.push(cleanRow);
-        } else {
-          rows.push(relatedRow);
-        }
-
-        rowsByParent.set(parentName, rows);
+        const rows = rowsByKey.get(key) ?? [];
+        rows.push(relatedRow);
+        rowsByKey.set(key, rows);
       }
 
-      // Attach the relation to each parent.
       for (const parent of result) {
-        const parentName = String(parent.name);
-        const related = rowsByParent.get(parentName) ?? [];
+        const key =
+          direction === "forward" ? parent[relation.linkField] : parent.name;
+
+        const related =
+          typeof key === "string" ? (rowsByKey.get(key) ?? []) : [];
 
         parent[relationName] =
           relation.type === "one" ? (related[0] ?? null) : related;
