@@ -87,18 +87,17 @@ function getListFields(doctype: DocTypeDefinition) {
 }
 
 function formatTotal(item: DocTypeListTotal, total: number): string {
-  if (item.currency) {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(total);
-  }
+  const decimals = item.decimals ?? (item.currency ? 2 : 0);
 
   return new Intl.NumberFormat("en-IN", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: item.decimals ?? 2,
+    ...(item.currency
+      ? {
+          style: "currency",
+          currency: "INR",
+        }
+      : {}),
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   }).format(total);
 }
 
