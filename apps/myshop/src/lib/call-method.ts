@@ -31,6 +31,11 @@ function toJsonValue(value: unknown): JsonValue {
     return Number.isFinite(value) ? value : null;
   }
 
+  // Handle Date before generic objects
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString();
+  }
+
   if (Array.isArray(value)) {
     return value.map(toJsonValue);
   }
