@@ -13,9 +13,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
 import { callMethod } from "@/lib/call-method";
 
 type Role = {
+  name: string;
+};
+
+type Factory = {
   name: string;
 };
 
@@ -23,24 +28,47 @@ type RolesResult = {
   roles: Role[];
 };
 
-type UserType = "System Manager" | "Website User";
+type LoaderResult = {
+  roles: Role[];
+  factories: Factory[];
+};
+
+type FactoriesResult = {
+  documents: Factory[];
+};
+
+type UserType = "System User" | "Website User";
 
 export const Route = createFileRoute("/dashboard/user/new")({
-  loader: async (): Promise<RolesResult> => {
-    return callMethod<RolesResult>("roles.list", { limit: 200 });
+  loader: async (): Promise<LoaderResult> => {
+    const [rolesResult, factoriesResult] = await Promise.all([
+      callMethod<RolesResult>("roles.list", { limit: 200 }),
+
+      callMethod<FactoriesResult>("document.list", {
+        doctype: "Factory",
+        limit: 200,
+        offset: 0,
+      }),
+    ]);
+
+    return {
+      roles: rolesResult.roles,
+      factories: factoriesResult.documents,
+    };
   },
   component: RouteComponent,
 });
 
 function RouteComponent() {
   const navigate = useNavigate();
-  const { roles } = Route.useLoaderData();
+  const { roles, factories } = Route.useLoaderData();
 
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [password, setPassword] = useState("");
-  const [userType, setUserType] = useState<UserType>("System Manager");
+  const [userType, setUserType] = useState<UserType>("System User");
+  const [defaultFactory, setDefaultFactory] = useState("");
   const [enabled, setEnabled] = useState(true);
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -75,6 +103,7 @@ function RouteComponent() {
         last_name: lastName.trim(),
         password,
         user_type: userType,
+        default_factory: defaultFactory || null,
         enabled,
         roles: selectedRoles,
       });
@@ -100,6 +129,7 @@ function RouteComponent() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Basic Information */}
         <section className="space-y-4 rounded-lg border p-5">
           <h2 className="font-medium">Basic Information</h2>
 
@@ -139,23 +169,48 @@ function RouteComponent() {
           </div>
         </section>
 
+        {/* Account Settings */}
         <section className="space-y-4 rounded-lg border p-5">
           <h2 className="font-medium">Account Settings</h2>
 
-          <div className="space-y-2">
-            <Label>User Type</Label>
-            <Select
-              value={userType}
-              onValueChange={(value) => setUserType(value as UserType)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select user type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="System User">System User</SelectItem>
-                <SelectItem value="Website User">Website User</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>User Type</Label>
+              <Select
+                value={userType}
+                onValueChange={(value) => setUserType(value as UserType)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select user type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="System User">System User</SelectItem>
+                  <SelectItem value="Website User">Website User</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Default Factory</Label>
+              <Select value={defaultFactory} onValueChange={setDefaultFactory}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select default factory" />
+                </SelectTrigger>
+                <SelectContent>
+                  {factories.map((factory) => (
+                    <SelectItem key={factory.name} value={factory.name}>
+                      {factory.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {factories.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  No factories available.
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -184,6 +239,7 @@ function RouteComponent() {
           </div>
         </section>
 
+        {/* Roles */}
         <section className="space-y-4 rounded-lg border p-5">
           <div>
             <h2 className="font-medium">Roles</h2>
@@ -214,6 +270,7 @@ function RouteComponent() {
           )}
         </section>
 
+        {/* Actions */}
         <div className="flex justify-end gap-3">
           <Button
             type="button"

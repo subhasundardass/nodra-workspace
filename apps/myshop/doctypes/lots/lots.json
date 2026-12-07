@@ -191,7 +191,7 @@
       "cancel": true
     },
     {
-      "role": "Operator",
+      "role": "Factory Manager",
       "read": true,
       "write": true,
       "create": true,

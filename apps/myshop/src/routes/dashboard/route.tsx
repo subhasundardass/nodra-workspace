@@ -12,21 +12,31 @@ import { nodraCallMethod } from "nodra/client";
 
 type AuthMeResult = {
   authenticated: boolean;
+  user?: {
+    email: string;
+    fullName?: string;
+    userType?: string;
+    defaultFactory?: string | null;
+    roles: string[];
+  };
 };
 
 export const Route = createFileRoute("/dashboard")({
   beforeLoad: async ({ location }) => {
-    let authenticated = false;
+    let auth: AuthMeResult;
 
     try {
-      const result = await checkDashboardAuth();
-      authenticated = result.authenticated === true;
+      auth = await checkDashboardAuth();
     } catch (error) {
       console.error("Dashboard authentication failed:", error);
-      authenticated = false;
+
+      throw redirect({
+        to: "/auth/sign-in",
+        search: { redirect: location.href },
+      });
     }
 
-    if (!authenticated) {
+    if (!auth.authenticated) {
       throw redirect({
         to: "/auth/sign-in",
         search: { redirect: location.href },
@@ -36,6 +46,10 @@ export const Route = createFileRoute("/dashboard")({
     if (location.pathname === "/dashboard") {
       throw redirect({ to: "/dashboard/overview" });
     }
+
+    return {
+      authUser: auth.user,
+    };
   },
   component: DashboardLayout,
 });
@@ -47,18 +61,18 @@ const checkDashboardAuth = createServerFn({
   const cookie = headers.get("cookie");
 
   if (!cookie) {
-    return { authenticated: false };
+    return { authenticated: false } as AuthMeResult;
   }
 
-  return nodraCallMethod<AuthMeResult>(
-    "auth.me",
+  const result = await nodraCallMethod<AuthMeResult>(
+    "app.auth.me",
     {},
     {
-      headers: {
-        cookie,
-      },
+      headers: { cookie },
     },
   );
+
+  return result;
 });
 
 function DashboardLayout() {
