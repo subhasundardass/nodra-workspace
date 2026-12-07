@@ -9,9 +9,9 @@
 export function serialise(doc: unknown): Record<string, unknown> {
   if (
     doc &&
-    typeof doc === 'object' &&
-    'getData' in doc &&
-    typeof (doc as { getData: unknown }).getData === 'function'
+    typeof doc === "object" &&
+    "getData" in doc &&
+    typeof (doc as { getData: unknown }).getData === "function"
   ) {
     return (doc as { getData(): Record<string, unknown> }).getData();
   }
