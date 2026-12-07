@@ -32,6 +32,7 @@ export const Route = createFileRoute("/dashboard/user/")({
           "last_login",
           "last_ip",
           "user_type",
+          "default_factory",
         ],
       }),
     ]);
