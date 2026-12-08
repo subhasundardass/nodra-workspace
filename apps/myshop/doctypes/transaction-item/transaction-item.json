@@ -1,0 +1,55 @@
+{
+  "name": "TransactionItem",
+  "module": "Accounting",
+  "is_submittable": false,
+  "is_child": true,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "fields": [
+    {
+      "fieldname": "account",
+      "fieldtype": "Link",
+      "label": "Account",
+      "options": "Account",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "party_type",
+      "fieldtype": "Select",
+      "label": "Party Type",
+      "options": [
+        "Buyer",
+        "Broker",
+        "Supplier",
+        "Employee"
+      ]
+    },
+    {
+      "fieldname": "party",
+      "fieldtype": "DynamicLink",
+      "label": "Party",
+      "options": "party_type"
+    },
+    {
+      "fieldname": "debit",
+      "fieldtype": "Currency",
+      "label": "Debit",
+      "default": 0,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "credit",
+      "fieldtype": "Currency",
+      "label": "Credit",
+      "default": 0,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "description",
+      "fieldtype": "SmallText",
+      "label": "Description"
+    }
+  ]
+}

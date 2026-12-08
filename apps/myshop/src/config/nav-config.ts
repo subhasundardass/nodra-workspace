@@ -156,7 +156,7 @@ export const navGroups: NavGroup[] = [
           },
           {
             title: "Payment Receipts",
-            url: "/dashboard/billing/payment-receipts",
+            url: "/dashboard/accounting/receipt-entry",
             icon: "product",
             isActive: false,
             items: [],
@@ -227,24 +227,24 @@ export const navGroups: NavGroup[] = [
               },
             ],
           },
-          {
-            title: "Payables",
-            url: "#",
-            items: [
-              {
-                title: "Supplier Payment",
-                url: "/dashboard/supplier-payment",
-              },
-              {
-                title: "Supplier Outstanding",
-                url: "/dashboard/supplier-outstanding",
-              },
-              {
-                title: "Supplier Ledger",
-                url: "/dashboard/supplier-ledger",
-              },
-            ],
-          },
+          // {
+          //   title: "Payables",
+          //   url: "#",
+          //   items: [
+          //     {
+          //       title: "Supplier Payment",
+          //       url: "/dashboard/supplier-payment",
+          //     },
+          //     {
+          //       title: "Supplier Outstanding",
+          //       url: "/dashboard/supplier-outstanding",
+          //     },
+          //     {
+          //       title: "Supplier Ledger",
+          //       url: "/dashboard/supplier-ledger",
+          //     },
+          //   ],
+          // },
           {
             title: "Broker Settlements",
             url: "#",
@@ -253,10 +253,10 @@ export const navGroups: NavGroup[] = [
                 title: "Broker Commission",
                 url: "/dashboard/broker-commission",
               },
-              {
-                title: "Broker Payment",
-                url: "/dashboard/broker-payment",
-              },
+              // {
+              //   title: "Broker Payment",
+              //   url: "/dashboard/broker-payment",
+              // },
               {
                 title: "Broker Ledger",
                 url: "/dashboard/broker-ledger",
@@ -281,18 +281,18 @@ export const navGroups: NavGroup[] = [
             title: "Cash & Bank",
             url: "#",
             items: [
-              {
-                title: "Payment Entry",
-                url: "/dashboard/payment-entry",
-              },
+              // {
+              //   title: "Payment Entry",
+              //   url: "/dashboard/payment-entry",
+              // },
               {
                 title: "Receipt Entry",
-                url: "/dashboard/receipt-entry",
+                url: "/dashboard/accounting/receipt-entry",
               },
-              {
-                title: "Bank Accounts",
-                url: "/dashboard/bank-accounts",
-              },
+              // {
+              //   title: "Bank Accounts",
+              //   url: "/dashboard/bank-accounts",
+              // },
             ],
           },
           {
@@ -311,10 +311,10 @@ export const navGroups: NavGroup[] = [
                 title: "Daily Collection",
                 url: "/dashboard/reports/daily-collection",
               },
-              {
-                title: "Broker Commission Report",
-                url: "/dashboard/reports/broker-commission",
-              },
+              // {
+              //   title: "Broker Commission Report",
+              //   url: "/dashboard/reports/broker-commission",
+              // },
             ],
           },
         ],
