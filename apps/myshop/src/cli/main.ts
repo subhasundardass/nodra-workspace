@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { registerAppCommands } from "nodra/cli/app-commands.js";
 import { seedRoles } from "./seed-roles.js";
 import { seedStates } from "./seed-states.js";
+import { seedAccounts } from "./seed-account.js";
 
 const program = new Command();
 
@@ -41,6 +42,11 @@ program
     "Create built-in system roles and assign System Manager to admin",
   )
   .action(() => runSeed("roles", seedRoles));
+
+program
+  .command("seed:accounts")
+  .description("Create default Chart of Accounts")
+  .action(() => runSeed("accounts", seedAccounts));
 
 program
   .command("seed:states")
