@@ -58,6 +58,7 @@ type DocTypeFormTemplateProps = {
   error?: string | null;
   documentStatus?: string;
   toolbarActions?: GlobalToolbarAction[];
+  onWorkflowAction?: (action: string) => void | Promise<void>;
   children: (form: NodraForm) => ReactNode;
   onSubmit: (values: FormValues) => Promise<void>;
   onCancel: () => void;
@@ -156,6 +157,7 @@ export function DocTypeFormTemplate({
   error = null,
   documentStatus,
   toolbarActions,
+  onWorkflowAction,
   children,
   onSubmit,
   onCancel,
@@ -346,13 +348,24 @@ export function DocTypeFormTemplate({
         setDocumentValues(nextValues);
         form.reset(nextValues);
         await form.validateAllFields("change");
+
+        // Run page-specific callback after successful transition.
+        await onWorkflowAction?.(action);
       } catch (err) {
         setTransitionError(getErrorMessage(err));
       } finally {
         setTransitioning(false);
       }
     },
-    [documentValues.name, doctype, form, loading, saving, transitioning],
+    [
+      documentValues.name,
+      doctype,
+      form,
+      loading,
+      saving,
+      transitioning,
+      onWorkflowAction,
+    ],
   );
 
   // Filter actions by both current state and the logged-in user's roles.
