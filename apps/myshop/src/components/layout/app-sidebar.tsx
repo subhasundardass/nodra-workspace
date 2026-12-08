@@ -1,23 +1,17 @@
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import * as React from "react";
+
+import { Link } from "@tanstack/react-router";
+
+import { navGroups } from "@/config/nav-config";
+import { useFilteredNavGroups } from "@/hooks/use-nav";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { navGroups } from "@/config/nav-config";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { useFilteredNavGroups } from "@/hooks/use-nav";
-import { Link } from "@tanstack/react-router";
-import { useLocation, useRouter } from "@tanstack/react-router";
-import * as React from "react";
-import { Icons } from "../icons";
+
 import {
   Sidebar,
   SidebarContent,
@@ -28,27 +22,23 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+
 import { callMethod } from "@/lib/call-method";
 import { getQueryClient } from "@/lib/query-client";
+
+import { Icons } from "../icons";
+import AppSidebarTree from "./app-sidebar-tree";
+
 import { Leaf } from "lucide-react";
 
 export default function AppSidebar() {
-  const { pathname } = useLocation();
-  const { isOpen } = useMediaQuery();
-  const router = useRouter();
   const filteredGroups = useFilteredNavGroups(navGroups);
-
-  React.useEffect(() => {
-    // Side effects based on sidebar state changes
-  }, [isOpen]);
 
   return (
     <Sidebar variant="inset" collapsible="icon">
+      {/* Header */}
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -57,8 +47,10 @@ export default function AppSidebar() {
                 <div className="bg-primary text-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center rounded-md">
                   <Leaf className="size-4" />
                 </div>
+
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">TeaFlow</span>
+
                   <span className="text-muted-foreground truncate text-xs">
                     Version 1.0.0
                   </span>
@@ -68,73 +60,21 @@ export default function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
+
+      {/* Navigation Tree */}
       <SidebarContent className="overflow-x-hidden">
         {filteredGroups.map((group) => (
           <SidebarGroup key={group.label || "ungrouped"} className="py-0">
             {group.label && (
               <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             )}
-            <SidebarMenu>
-              {group.items.map((item) => {
-                const Icon = item.icon ? Icons[item.icon] : Icons.logo;
-                return item?.items && item?.items?.length > 0 ? (
-                  <Collapsible
-                    key={item.title}
-                    defaultOpen={item.isActive}
-                    asChild
-                  >
-                    <SidebarMenuItem>
-                      <CollapsibleTrigger asChild>
-                        <SidebarMenuButton
-                          tooltip={item.title}
-                          isActive={pathname === item.url}
-                          className="group/collapsible"
-                        >
-                          {item.icon && <Icon />}
-                          <span>{item.title}</span>
-                          <Icons.chevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                        </SidebarMenuButton>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <SidebarMenuSub>
-                          {item.items?.map((subItem) => (
-                            <SidebarMenuSubItem key={subItem.title}>
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={pathname === subItem.url}
-                              >
-                                <Link
-                                  to={subItem.url}
-                                  aria-label={subItem.title}
-                                >
-                                  <span>{subItem.title}</span>
-                                </Link>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          ))}
-                        </SidebarMenuSub>
-                      </CollapsibleContent>
-                    </SidebarMenuItem>
-                  </Collapsible>
-                ) : (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      tooltip={item.title}
-                      isActive={pathname === item.url}
-                    >
-                      <Link to={item.url} aria-label={item.title}>
-                        <Icon />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
+
+            <AppSidebarTree items={group.items} />
           </SidebarGroup>
         ))}
       </SidebarContent>
+
+      {/* Footer */}
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -147,15 +87,19 @@ export default function AppSidebar() {
                   <div className="bg-muted flex aspect-square size-8 shrink-0 items-center justify-center rounded-full">
                     <Icons.account className="size-4" />
                   </div>
+
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">User</span>
+
                     <span className="text-muted-foreground truncate text-xs">
                       user@example.com
                     </span>
                   </div>
+
                   <Icons.chevronsDown className="ml-auto size-4" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
+
               <DropdownMenuContent
                 className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
                 side="bottom"
@@ -174,7 +118,7 @@ export default function AppSidebar() {
                     }
                   }}
                 >
-                  <Icons.logout className="mr-2 h-4 w-4" />
+                  <Icons.logout className="mr-2 size-4" />
                   Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -182,6 +126,7 @@ export default function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+
       <SidebarRail />
     </Sidebar>
   );

@@ -75,6 +75,7 @@ import {
   IconStack2,
   IconStar,
   IconSun,
+  IconPackage,
   IconTrash,
   IconTrendingDown,
   IconTrendingUp,
@@ -89,12 +90,16 @@ import {
   IconVideo,
   IconCrown,
   IconScale,
+  IconCalculator,
   IconX,
 } from "@tabler/icons-react";
 
 export type Icon = React.ComponentType<IconProps>;
 
 export const Icons = {
+  // nodra
+  package: IconPackage,
+  calculator: IconCalculator,
   // General
   alertCircle: IconAlertCircle,
   warning: IconAlertTriangle,
