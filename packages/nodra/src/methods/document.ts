@@ -283,9 +283,15 @@ export function registerDocumentMethods(
         ? Math.max(0, Math.trunc(requestedOffset))
         : 0;
 
-      const orderBy = meta.sort_field
-        ? `${meta.sort_field} ${meta.sort_order ?? "asc"}`
-        : "modified desc";
+      // Order
+      const requestedOrderBy =
+        typeof ctx.args.orderBy === "string" ? ctx.args.orderBy.trim() : "";
+
+      const orderBy =
+        requestedOrderBy ||
+        (meta.sort_field
+          ? `${meta.sort_field} ${meta.sort_order ?? "asc"}`
+          : "modified desc");
 
       //--Linked Field
       const fields = Array.isArray(ctx.args.fields)
