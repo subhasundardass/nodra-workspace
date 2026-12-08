@@ -16,7 +16,6 @@ export interface TableColumns {
   "original_brand.title"?: string;
   bags?: number;
   net_kg_per_bag?: number;
-  workflow_state?: string;
 
   // Tea Testing
   test_name?: string;
@@ -38,8 +37,7 @@ export interface TableColumns {
   test_remarks?: string;
   tested_by?: string;
 
-  testing_status?: string;
-  testing_docstatus?: number;
+  docstatus?: number;
 }
 
 const displayValue = (value: unknown) =>
@@ -72,7 +70,7 @@ export function createColumns(
       cell: ({ row }) => (
         <button
           type="button"
-          className="font-medium text-primary hover:underline"
+          className="font-bold hover:underline"
           onClick={() => onOpen(row.original)}
         >
           {displayValue(row.original.lot_no)}
@@ -181,52 +179,53 @@ export function createColumns(
     {
       accessorKey: "test_remarks",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Testing Remarks" />
+        <DataTableColumnHeader column={column} title="Remarks" />
       ),
       cell: ({ getValue }) => displayValue(getValue()),
     },
+
     {
-      accessorKey: "tested_by",
+      id: "docstatus",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Tested By" />
+        <DataTableColumnHeader column={column} title="Status" />
       ),
-      cell: ({ getValue }) => displayValue(getValue()),
+      accessorFn: (row) => {
+        const status = Number(row.docstatus);
+
+        return status === 51
+          ? "Confirmed"
+          : status === 98
+            ? "Cancelled"
+            : "Draft";
+      },
+      enableSorting: true,
+      size: 110,
+      cell: ({ getValue }) => {
+        const status = getValue<string>();
+
+        const styles =
+          status === "Confirmed"
+            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
+            : status === "Cancelled"
+              ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400"
+              : "bg-muted text-muted-foreground";
+
+        const dotStyles =
+          status === "Confirmed"
+            ? "bg-emerald-500"
+            : status === "Cancelled"
+              ? "bg-red-500"
+              : "bg-muted-foreground";
+
+        return (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium ${styles}`}
+          >
+            <span className={`size-1.5 rounded-full ${dotStyles}`} />
+            {status}
+          </span>
+        );
+      },
     },
-    {
-      accessorKey: "testing_status",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Testing Status" />
-      ),
-      cell: ({ getValue }) => displayValue(getValue()),
-    },
-
-    // {
-    //   id: "workflow_state",
-    //   accessorKey: "workflow_state",
-    //   header: ({ column }) => (
-    //     <DataTableColumnHeader column={column} title="Status" />
-    //   ),
-    //   cell: ({ getValue }) => {
-    //     const status = String(getValue() ?? "—");
-
-    //     const styles =
-    //       status === "Confirmed"
-    //         ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
-    //         : status === "Draft"
-    //           ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400"
-    //           : "bg-muted text-muted-foreground";
-
-    //     return (
-    //       <span
-    //         className={`rounded-md px-2 py-1 text-xs font-medium ${styles}`}
-    //       >
-    //         {status}
-    //       </span>
-    //     );
-    //   },
-    //   enableSorting: true,
-    //   size: 110,
-    //   minSize: 110,
-    // },
   ];
 }

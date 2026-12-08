@@ -137,7 +137,7 @@
         "is_initial": true
       },
       {
-        "state": "Completed",
+        "state": "Confirmed",
         "doc_status": 51,
         "is_final": false
       },
@@ -149,10 +149,20 @@
     ],
     "transitions": [
       {
-        "action": "Complete Testing",
+        "action": "Confirm",
         "from": "Draft",
-        "to": "Completed",
+        "to": "Confirmed",
         "roles": [
+          "System Manager",
+          "Administrator"
+        ]
+      },
+      {
+        "action": "Reopen",
+        "from": "Confirmed",
+        "to": "Draft",
+        "roles": [
+          "Administrator",
           "System Manager"
         ]
       },
@@ -161,15 +171,8 @@
         "from": "Draft",
         "to": "Cancelled",
         "roles": [
-          "System Manager"
-        ]
-      },
-      {
-        "action": "Cancel",
-        "from": "Completed",
-        "to": "Cancelled",
-        "roles": [
-          "System Manager"
+          "System Manager",
+          "Administrator"
         ]
       }
     ]
@@ -181,10 +184,15 @@
       "write": true,
       "create": true,
       "delete": true,
-      "submit": false,
-      "cancel": false,
-      "amend": false,
-      "if_owner": false
+      "cancel": true
+    },
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": true,
+      "cancel": true
     }
   ]
 }

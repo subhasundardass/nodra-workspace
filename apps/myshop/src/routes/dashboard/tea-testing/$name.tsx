@@ -128,31 +128,33 @@ function TeaTestingRoute() {
       incoming_brand: lot.brand ?? "",
     };
 
-    // console.log("TeaTesting save payload:", doc);
-
     setSaving(true);
 
     try {
-      if (document?.name) {
+      const isUpdate = Boolean(document?.name);
+
+      if (isUpdate) {
         await callMethod("document.update", {
           doctype: "TeaTesting",
-          name: String(document.name),
+          name: String(document!.name),
           doc,
         });
-
-        toast.success("Testing record updated.");
       } else {
         await callMethod("document.create", {
           doctype: "TeaTesting",
           doc,
         });
-
-        toast.success("Testing record created.");
       }
 
+      toast.success(
+        isUpdate ? "Testing record updated." : "Testing record created.",
+      );
+
+      await navigate({ to: "/dashboard/tea-testing" });
       await router.invalidate();
     } catch (error) {
       console.error("TeaTesting save failed:", error);
+
       toast.error(
         error instanceof Error
           ? error.message
@@ -172,15 +174,13 @@ function TeaTestingRoute() {
       saving={saving}
       onSubmit={handleSubmit}
       onCancel={() => navigate({ to: "/dashboard/tea-testing" })}
-      // onWorkflowAction={(action) => {
-      //   if (action === "Complete Testing") {
-      //     // Handle this action here.
-      //     console.log("Clicked workflow action:", action);
-      //     return true;
-      //   }
 
-      //   return false;
-      // }}
+      onWorkflowAction={async (action) => {
+        if (action === "Confirm") {
+          await navigate({ to: "/dashboard/tea-testing" });
+          await router.invalidate();
+        }
+      }}
     >
       {(form) => <TeaTestingForm form={form} lot={lot} />}
     </DocTypeFormTemplate>

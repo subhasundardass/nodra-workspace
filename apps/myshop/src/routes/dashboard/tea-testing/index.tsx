@@ -118,8 +118,7 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
         test_remarks: test?.test_remarks as string | undefined,
         tested_by: test?.tested_by as string | undefined,
 
-        testing_status: test?.workflow_state as string | undefined,
-        testing_docstatus: test?.docstatus as number | undefined,
+        docstatus: test?.docstatus as number | undefined,
       };
     });
 

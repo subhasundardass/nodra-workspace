@@ -1,21 +1,7 @@
 import type { WorkflowActionHooks } from "nodra/orm/workflow-hooks.js";
 
 export const testingHooks: WorkflowActionHooks = {
-  "TeaTesting.Start Testing": async ({ orm, doc }) => {
-    const lotName = doc.get("lot");
-
-    if (typeof lotName !== "string" || !lotName) {
-      throw new Error("A Lot must be selected before testing can start.");
-    }
-
-    const lot = await orm.getDoc("Lots", lotName);
-
-    if (lot.get("workflow_state") !== "Confirmed") {
-      throw new Error("Testing can only start for a confirmed Lot.");
-    }
-  },
-
-  "TeaTesting.Complete Testing": async ({ orm, doc }) => {
+  "TeaTesting.Confirm": async ({ orm, doc }) => {
     const lotName = doc.get("lot");
 
     if (typeof lotName !== "string" || !lotName) {
@@ -26,7 +12,7 @@ export const testingHooks: WorkflowActionHooks = {
 
     const lot = await orm.getDoc("Lots", lotName);
 
-    if (lot.get("workflow_state") !== "Confirmed") {
+    if (lot.get("docstatus") !== 51) {
       throw new Error(
         "Testing cannot be completed because the linked Lot is not Confirmed.",
       );
