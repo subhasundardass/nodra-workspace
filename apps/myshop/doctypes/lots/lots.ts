@@ -19,7 +19,10 @@ export class Lots extends Document {
   async beforeInsert(): Promise<void> {
     const session = getSession();
 
-    if (session?.roles?.includes("System Manager")) {
+    if (
+      session?.roles?.includes("System Manager") ||
+      session?.roles?.includes("Administrator")
+    ) {
       this.set("docstatus", 51);
       this.set("workflow_state", "Confirmed");
     }

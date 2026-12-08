@@ -80,6 +80,12 @@ function EditLotRoute() {
       saving={saving}
       onSubmit={handleSubmit}
       onCancel={() => navigate({ to: "/dashboard/lot" })}
+      onWorkflowAction={async (action) => {
+        if (action === "Confirm") {
+          await navigate({ to: "/dashboard/lot" });
+          await router.invalidate();
+        }
+      }}
     >
       {(form) => <LotForm form={form} />}
     </DocTypeFormTemplate>

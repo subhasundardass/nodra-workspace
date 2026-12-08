@@ -24,24 +24,36 @@ export const Route = createFileRoute("/dashboard/lot/")({
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
         name: "Lots",
       }),
+
       callMethod<{ documents: DocumentRecord[] }>("document.list", {
         doctype: "Lots",
         limit: 100,
         offset: 0,
+        orderBy: "lot_no asc",
         fields: [
           "name",
           "id",
           "lot_no",
+
+          // Factory relation
           "factory",
           "factory.factory_name",
+
           "entry_date",
           "arrival_date",
+
+          // Grade relation
           "grade",
           "grade.grade_code",
+
+          // Brand relation
           "original_brand",
           "original_brand.title",
+
+          // Warehouse relation
           "warehouse",
           "warehouse.title",
+
           "bags",
           "net_kg_per_bag",
           "docstatus",

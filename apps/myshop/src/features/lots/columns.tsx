@@ -210,7 +210,7 @@ export function createColumns(
 
         return (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium ${styles}`}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium ${styles}`}
           >
             <span className={`size-1.5 rounded-full ${dotStyles}`} />
             {status}
