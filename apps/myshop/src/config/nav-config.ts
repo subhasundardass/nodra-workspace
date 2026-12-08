@@ -168,7 +168,7 @@ export const navGroups: NavGroup[] = [
       {
         title: "Stock & Inventory",
         url: "#",
-        icon: "kanban",
+        icon: "package",
         isActive: false,
         items: [
           {
@@ -202,11 +202,128 @@ export const navGroups: NavGroup[] = [
         ],
       },
 
+      // 4.3. Accounts & Financials
+      {
+        title: "Accounts & Financials",
+        url: "#",
+        icon: "calculator",
+        isActive: false,
+        items: [
+          {
+            title: "Receivables",
+            url: "#",
+            items: [
+              {
+                title: "Buyer Payment Receive",
+                url: "/dashboard/buyer-payment",
+              },
+              {
+                title: "Buyer Outstanding",
+                url: "/dashboard/buyer-outstanding",
+              },
+              {
+                title: "Buyer Ledger",
+                url: "/dashboard/buyer-ledger",
+              },
+            ],
+          },
+          {
+            title: "Payables",
+            url: "#",
+            items: [
+              {
+                title: "Supplier Payment",
+                url: "/dashboard/supplier-payment",
+              },
+              {
+                title: "Supplier Outstanding",
+                url: "/dashboard/supplier-outstanding",
+              },
+              {
+                title: "Supplier Ledger",
+                url: "/dashboard/supplier-ledger",
+              },
+            ],
+          },
+          {
+            title: "Broker Settlements",
+            url: "#",
+            items: [
+              {
+                title: "Broker Commission",
+                url: "/dashboard/broker-commission",
+              },
+              {
+                title: "Broker Payment",
+                url: "/dashboard/broker-payment",
+              },
+              {
+                title: "Broker Ledger",
+                url: "/dashboard/broker-ledger",
+              },
+            ],
+          },
+          {
+            title: "Debit & Credit Notes",
+            url: "#",
+            items: [
+              {
+                title: "Debit Note",
+                url: "/dashboard/debit-note",
+              },
+              {
+                title: "Credit Note",
+                url: "/dashboard/credit-note",
+              },
+            ],
+          },
+          {
+            title: "Cash & Bank",
+            url: "#",
+            items: [
+              {
+                title: "Payment Entry",
+                url: "/dashboard/payment-entry",
+              },
+              {
+                title: "Receipt Entry",
+                url: "/dashboard/receipt-entry",
+              },
+              {
+                title: "Bank Accounts",
+                url: "/dashboard/bank-accounts",
+              },
+            ],
+          },
+          {
+            title: "Reports",
+            url: "#",
+            items: [
+              {
+                title: "Receivable Ageing",
+                url: "/dashboard/reports/receivable-ageing",
+              },
+              {
+                title: "Payable Ageing",
+                url: "/dashboard/reports/payable-ageing",
+              },
+              {
+                title: "Daily Collection",
+                url: "/dashboard/reports/daily-collection",
+              },
+              {
+                title: "Broker Commission Report",
+                url: "/dashboard/reports/broker-commission",
+              },
+            ],
+          },
+        ],
+      },
       // 5. Reports
       {
         title: "Reports",
         url: "#",
-        icon: "trendingUp",
+        icon: "page",
         isActive: false,
         items: [
           // Lot Reports
