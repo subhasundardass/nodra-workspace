@@ -65,20 +65,6 @@
 - [x] Type validation
 - [x] Link existence validation
 
-### Phase 5: REST API (Basic) ✅
-
-- [x] Fastify instance with TypeScript
-- [x] Error handler plugin
-- [x] JWT token generation and verification
-- [x] argon2 password hashing
-- [x] Session management
-- [x] Login/logout endpoints
-- [x] GET `/api/resource/:doctype` - list with filters, pagination, sorting
-- [x] GET `/api/resource/:doctype/:name` - get single document
-- [x] POST `/api/resource/:doctype` - create document
-- [x] PUT `/api/resource/:doctype/:name` - update document
-- [x] DELETE `/api/resource/:doctype/:name` - delete document
-
 ### Phase 6: Permission System (Basic) ✅
 
 - [x] User DocType definition

@@ -10,13 +10,6 @@ A two-package monorepo:
   `packages/nodra`'s ORM from **server functions** (`createServerFn`), with
   a React UI on top via TanStack Router/Query.
 
-Nodra was originally built on Fastify with a REST API. Both were dropped:
-the Fastify server was replaced by TanStack Start, and the REST API layer
-was replaced by server functions calling `app.orm`/`app.registry` directly
-— no HTTP round-trip from the app's own UI to its own API. See
-[Architecture](#architecture) below for why, and what still exists if you
-need a public REST surface later.
-
 Everything in this README has been **verified against a real install,
 `tsc --noEmit` on both packages, and an actual `vite build` + booted
 production server** — not just written and assumed correct. See

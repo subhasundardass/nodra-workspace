@@ -11,6 +11,7 @@ interface ReceiptEntryFormProps {
   buyerBalance: number | null;
   balanceLoading?: boolean;
   buyerTitleField: string;
+  onBuyerChange: (buyer: string) => void;
 }
 
 function FieldRow({
@@ -75,6 +76,7 @@ export function ReceiptEntryForm({
   buyerBalance,
   balanceLoading = false,
   buyerTitleField,
+  onBuyerChange,
 }: ReceiptEntryFormProps) {
   return (
     <div className="space-y-2">
@@ -104,7 +106,11 @@ export function ReceiptEntryForm({
                 doctype="Party"
                 titleField={buyerTitleField}
                 value={String(field.state.value ?? "")}
-                onChange={(value) => field.handleChange(String(value ?? ""))}
+                onChange={(value) => {
+                  const buyer = String(value ?? "");
+                  field.handleChange(buyer);
+                  onBuyerChange(buyer);
+                }}
                 required
                 placeholder="Select Buyer"
               />

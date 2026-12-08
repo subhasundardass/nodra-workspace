@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -24,8 +24,47 @@ function RouteComponent() {
 
   const [buyerBalance, setBuyerBalance] = useState<number | null>(null);
   const [balanceLoading, setBalanceLoading] = useState(false);
+  const [selectedBuyer, setSelectedBuyer] = useState("");
 
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!selectedBuyer) {
+      setBuyerBalance(null);
+      setBalanceLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setBuyerBalance(null);
+    setBalanceLoading(true);
+
+    void callMethod<{ balance: number }>("accounting.get_buyer_balance", {
+      buyer: selectedBuyer,
+    })
+      .then(({ balance }) => {
+        if (active) setBuyerBalance(balance);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Failed to load buyer balance",
+        );
+      })
+      .finally(() => {
+        if (active) setBalanceLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedBuyer]);
 
   const handleSubmit = async (values: Record<string, unknown>) => {
     try {
@@ -82,6 +121,7 @@ function RouteComponent() {
           buyerBalance={buyerBalance}
           balanceLoading={balanceLoading}
           buyerTitleField="title"
+          onBuyerChange={setSelectedBuyer}
         />
       )}
     </DocTypeFormTemplate>
