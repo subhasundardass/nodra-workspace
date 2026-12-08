@@ -19,17 +19,10 @@ export class Lots extends Document {
   async beforeInsert(): Promise<void> {
     const session = getSession();
 
-    // console.log("[OfferSheet.beforeInsert] Session:", session);
-
     if (session?.roles?.includes("System Manager")) {
       this.set("docstatus", 51);
       this.set("workflow_state", "Confirmed");
     }
-
-    // console.log("[Lots.beforeInsert] Updated:", {
-    //   docstatus: this.docstatus,
-    //   workflow_state: this.get("workflow_state"),
-    // });
   }
 
   // async beforeSave(): Promise<void> {}
