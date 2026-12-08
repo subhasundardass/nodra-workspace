@@ -1,0 +1,94 @@
+{
+  "name": "Account",
+  "module": "Accounting",
+  "naming_rule": "field",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": true,
+  "is_virtual": false,
+  "title_field": "account_name",
+  "search_fields": [
+    "account_name",
+    "account_type",
+    "parent_account"
+  ],
+  "fields": [
+    {
+      "fieldname": "account_name",
+      "fieldtype": "Data",
+      "label": "Account Name",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "account_type",
+      "fieldtype": "Select",
+      "label": "Account Type",
+      "options": [
+        "Asset",
+        "Liability",
+        "Equity",
+        "Income",
+        "Expense"
+      ],
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "parent_account",
+      "fieldtype": "Link",
+      "label": "Parent Account",
+      "options": "Account"
+    },
+    {
+      "fieldname": "is_group",
+      "fieldtype": "Check",
+      "label": "Is Group",
+      "default": false,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "account_currency",
+      "fieldtype": "Link",
+      "label": "Account Currency",
+      "options": "Currency"
+    },
+    {
+      "fieldname": "is_active",
+      "fieldtype": "Check",
+      "label": "Is Active",
+      "default": false,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "remarks",
+      "fieldtype": "SmallText",
+      "label": "Remarks"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": true
+    },
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": true
+    },
+    {
+      "role": "Operator",
+      "read": true,
+      "write": false,
+      "create": false,
+      "delete": false
+    }
+  ]
+}
