@@ -29,6 +29,7 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
 
       callMethod<{ documents: DocumentRecord[] }>("document.list", {
         doctype: "Lots",
+        orderBy: "lot_no asc",
         filters: { docstatus: 51 },
         fields: [
           "name",
