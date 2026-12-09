@@ -215,15 +215,15 @@ export const navGroups: NavGroup[] = [
             items: [
               {
                 title: "Buyer Payment Receive",
-                url: "/dashboard/buyer-payment",
+                url: "/dashboard/accounting/buyer-payment",
               },
               {
                 title: "Buyer Outstanding",
-                url: "/dashboard/buyer-outstanding",
+                url: "/dashboard/accounting/buyer-outstanding",
               },
               {
                 title: "Buyer Ledger",
-                url: "/dashboard/buyer-ledger",
+                url: "/dashboard/accounting/buyer-ledger",
               },
             ],
           },
@@ -263,20 +263,20 @@ export const navGroups: NavGroup[] = [
               },
             ],
           },
-          {
-            title: "Debit & Credit Notes",
-            url: "#",
-            items: [
-              {
-                title: "Debit Note",
-                url: "/dashboard/debit-note",
-              },
-              {
-                title: "Credit Note",
-                url: "/dashboard/credit-note",
-              },
-            ],
-          },
+          // {
+          //   title: "Debit & Credit Notes",
+          //   url: "#",
+          //   items: [
+          //     {
+          //       title: "Debit Note",
+          //       url: "/dashboard/debit-note",
+          //     },
+          //     {
+          //       title: "Credit Note",
+          //       url: "/dashboard/credit-note",
+          //     },
+          //   ],
+          // },
           {
             title: "Cash & Bank",
             url: "#",
@@ -303,10 +303,10 @@ export const navGroups: NavGroup[] = [
                 title: "Receivable Ageing",
                 url: "/dashboard/reports/receivable-ageing",
               },
-              {
-                title: "Payable Ageing",
-                url: "/dashboard/reports/payable-ageing",
-              },
+              // {
+              //   title: "Payable Ageing",
+              //   url: "/dashboard/reports/payable-ageing",
+              // },
               {
                 title: "Daily Collection",
                 url: "/dashboard/reports/daily-collection",

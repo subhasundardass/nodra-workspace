@@ -7,6 +7,94 @@ import { transactionService } from "../services/accounting/transaction.service";
 
 export function registerAccountingMethods(registry: MethodRegistry): void {
   registry.register(
+    "accounting.get_buyer_payment_report",
+    async (ctx) => {
+      const fromDate = String(ctx.args.from_date ?? "").trim();
+      const toDate = String(ctx.args.to_date ?? "").trim();
+      const buyer = String(ctx.args.buyer ?? "All").trim();
+      const transactionType = String(ctx.args.transaction_type ?? "All").trim();
+      const typeMap: Record<string, string> = {
+        Invoiced: "Sales Invoice",
+        Receipt: "Receipt Entry",
+        "Debit Note": "Debit Note",
+        "Credit Note": "Credit Note",
+      };
+      if (transactionType !== "All" && !typeMap[transactionType]) {
+        throw new Error("Invalid transaction type.");
+      }
+
+      const app = await getNodra();
+      const transactionTable = toTableName("Transaction");
+      const itemTable = toTableName("TransactionItem");
+      const partyTable = toTableName("Party");
+      const params: unknown[] = [];
+      const conditions = [
+        "txn.docstatus = 51",
+        "item.party_type = 'Buyer'",
+        "item.party IS NOT NULL",
+        "item.party <> ''",
+      ];
+      if (fromDate) {
+        params.push(fromDate);
+        conditions.push(`txn.transaction_date >= $${params.length}`);
+      }
+      if (toDate) {
+        params.push(toDate);
+        conditions.push(`txn.transaction_date <= $${params.length}`);
+      }
+      if (buyer && buyer !== "All") {
+        params.push(buyer);
+        conditions.push(`item.party = $${params.length}`);
+      }
+      if (transactionType !== "All") {
+        params.push(typeMap[transactionType]);
+        conditions.push(`txn.transaction_type = $${params.length}`);
+      }
+
+      const [rows, buyerRows] = await Promise.all([
+        app.db.query<Record<string, unknown>>(
+          `SELECT txn.name AS transaction, txn.transaction_date, txn.transaction_type,
+                  txn.reference_name, txn.description, item.party AS buyer,
+                  party.title AS buyer_title, item.debit, item.credit
+           FROM ${transactionTable} AS txn
+           INNER JOIN ${itemTable} AS item
+             ON item.parent = txn.name
+            AND item.parenttype = 'Transaction'
+            AND item.parentfield = 'items'
+           LEFT JOIN ${partyTable} AS party ON party.name = item.party
+           WHERE ${conditions.join(" AND ")}
+           ORDER BY txn.transaction_date DESC, txn.creation DESC, item.idx ASC`,
+          params,
+        ),
+        app.db.query<{ buyer: string; buyer_title: string }>(
+          `SELECT DISTINCT item.party AS buyer, party.title AS buyer_title
+           FROM ${transactionTable} AS txn
+           INNER JOIN ${itemTable} AS item
+             ON item.parent = txn.name
+            AND item.parenttype = 'Transaction'
+            AND item.parentfield = 'items'
+           LEFT JOIN ${partyTable} AS party ON party.name = item.party
+           WHERE txn.docstatus = 51
+             AND item.party_type = 'Buyer'
+             AND item.party IS NOT NULL
+             AND item.party <> ''
+           ORDER BY party.title ASC`,
+        ),
+      ]);
+
+      return {
+        records: rows.map((row) => ({
+          ...row,
+          debit: Number(row.debit ?? 0),
+          credit: Number(row.credit ?? 0),
+        })),
+        buyers: buyerRows,
+      };
+    },
+    { requireAuth: true },
+  );
+
+  registry.register(
     "accounting.create_receipt_entry",
     async (ctx) => {
       const buyer = String(ctx.args.buyer ?? "").trim();
