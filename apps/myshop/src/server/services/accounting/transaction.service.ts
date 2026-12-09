@@ -1,117 +1,87 @@
-/**
- * Transaction Service
- *
- * Handles accounting transactions and their lifecycle.
- *
- * API:
- *
- * create(data)
- *   Creates a new draft transaction.
- *
- * get(name)
- *   Retrieves a transaction by name.
- *
- * confirm(name)
- *   Validates and confirms a transaction.
- *
- * cancel(name)
- *   Cancels a transaction.
- *
- * validate(data)
- *   Validates transaction items and debit/credit totals.
- *
- * Rules:
- * - At least two transaction items are required.
- * - Each item must have either debit or credit.
- * - Debit and credit cannot both be positive.
- * - Total debit must equal total credit before confirmation.
- */
+import { Transaction } from "../../../../doctypes/transaction/transaction";
+import type { DocTypeDefinition } from "nodra/core/doctype/schema";
+import type { ORM } from "nodra/orm/crud";
+
+type TransactionData = Record<string, unknown> & {
+  items?: Array<Record<string, unknown>>;
+};
 
 export class TransactionService {
-  /**
-   * Create a draft transaction.
-   */
-  async create(data: any) {
-    this.validate(data);
+  async create(orm: ORM, meta: DocTypeDefinition, data: TransactionData) {
+    const totals = this.validate(data);
+    if (Math.abs(totals.difference) > 0.01) {
+      throw new Error(
+        `Transaction is not balanced. Difference: ${totals.difference.toFixed(2)}.`,
+      );
+    }
 
-    // TODO: Create Transaction document using Nodra ORM.
-    return {
+    const transaction = new Transaction(meta, {
       ...data,
+      total_debit: totals.total_debit,
+      total_credit: totals.total_credit,
+      difference: 0,
       workflow_state: "Draft",
-    };
+      docstatus: 0,
+    });
+
+    return orm.transaction(async (tx) => {
+      const inserted = await tx.insert(transaction);
+      return tx.transition(inserted, "Confirm");
+    });
   }
 
-  /**
-   * Get transaction by document name.
-   */
-  async get(name: string) {
-    // TODO: Retrieve Transaction using Nodra ORM.
-    return {
-      name,
-    };
+  async get(orm: ORM, name: string) {
+    const transaction = await orm.getDoc("Transaction", name);
+    if (!transaction) throw new Error(`Transaction ${name} not found.`);
+    return transaction;
   }
 
-  /**
-   * Validate transaction data.
-   */
-  validate(data: any) {
+  validate(data: TransactionData) {
     const items = data.items ?? [];
-
     if (items.length < 2) {
       throw new Error("At least two transaction items are required.");
     }
 
-    let totalDebit = 0;
-    let totalCredit = 0;
-
+    let total_debit = 0;
+    let total_credit = 0;
     for (const item of items) {
       const debit = Number(item.debit ?? 0);
       const credit = Number(item.credit ?? 0);
-
-      if (debit < 0 || credit < 0) {
-        throw new Error("Debit and credit cannot be negative.");
+      if (
+        !Number.isFinite(debit) ||
+        !Number.isFinite(credit) ||
+        debit < 0 ||
+        credit < 0
+      ) {
+        throw new Error("Debit and credit must be valid non-negative amounts.");
       }
-
       if ((debit > 0 && credit > 0) || (debit === 0 && credit === 0)) {
         throw new Error(
           "Each transaction item must have either debit or credit.",
         );
       }
-
-      totalDebit += debit;
-      totalCredit += credit;
+      if (!String(item.account ?? "").trim()) {
+        throw new Error("Each transaction item must have an account.");
+      }
+      total_debit += debit;
+      total_credit += credit;
     }
 
     return {
-      total_debit: totalDebit,
-      total_credit: totalCredit,
-      difference: totalDebit - totalCredit,
+      total_debit,
+      total_credit,
+      difference: total_debit - total_credit,
     };
   }
 
-  /**
-   * Confirm a draft transaction.
-   */
-  async confirm(name: string) {
-    // TODO:
-    // 1. Load transaction.
-    // 2. Ensure it is Draft.
-    // 3. Validate items.
-    // 4. Check debit equals credit.
-    // 5. Update workflow state to Confirmed.
-    throw new Error("Not implemented.");
+  async confirm(orm: ORM, name: string) {
+    const transaction = await this.get(orm, name);
+    return orm.transition(transaction, "Confirm");
   }
 
-  /**
-   * Cancel a transaction.
-   */
-  async cancel(name: string) {
-    // TODO:
-    // 1. Load transaction.
-    // 2. Ensure it is not already Cancelled.
-    // 3. Apply cancellation/reversal accounting rules.
-    // 4. Update workflow state to Cancelled.
-    throw new Error("Not implemented.");
+  async cancel(orm: ORM, name: string) {
+    const transaction = await this.get(orm, name);
+    return orm.transition(transaction, "Cancel");
   }
 }
 

@@ -70,13 +70,7 @@ function RouteComponent() {
     try {
       setSaving(true);
 
-      await callMethod("document.create", {
-        doctype: "Transaction",
-        doc: {
-          ...values,
-          transaction_type: "Receipt Entry",
-        },
-      });
+      await callMethod("accounting.create_receipt_entry", values);
 
       toast.success("Receipt Entry created successfully");
 

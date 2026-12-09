@@ -157,7 +157,8 @@
         "to": "Confirmed",
         "roles": [
           "System Manager",
-          "Administrator"
+          "Administrator",
+          "Operator"
         ]
       },
       {
