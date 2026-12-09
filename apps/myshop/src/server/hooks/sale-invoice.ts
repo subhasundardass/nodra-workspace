@@ -1,4 +1,6 @@
 import type { WorkflowActionHooks } from "nodra/orm/workflow-hooks.js";
+import { Transaction } from "../../../doctypes/transaction/transaction";
+import { getNodra } from "../nodra-app";
 import { StockService, type StockLocation } from "../services/stock.service";
 
 const EPSILON = 0.000001;
@@ -97,6 +99,95 @@ function getInvoiceItems(value: unknown): InvoiceItem[] {
   }
 
   return value as InvoiceItem[];
+}
+
+async function createSalesInvoiceTransaction(
+  orm: any,
+  doc: any,
+): Promise<void> {
+  const invoice = getText(doc.name);
+  const existing = await orm.getList("Transaction", {
+    filters: { reference_doctype: "SalesInvoice", reference_name: invoice },
+    limit: 1,
+  });
+
+  // Workflow hooks may be retried; keep invoice posting idempotent.
+  if (existing.length > 0) return;
+
+  const app = await getNodra();
+  const meta = app.registry.get("Transaction");
+  if (!meta) throw new Error("Transaction DocType is not registered.");
+
+  const buyer = getText(doc.get("buyer"));
+  const invoiceDate = getText(doc.get("invoice_date"));
+  const subtotal = Number(doc.get("subtotal"));
+  const cgst = Number(doc.get("cgst_amount") ?? 0);
+  const sgst = Number(doc.get("sgst_amount") ?? 0);
+  const igst = Number(doc.get("igst_amount") ?? 0);
+  const grandTotal = Number(doc.get("grand_total"));
+
+  if (
+    !buyer ||
+    !invoiceDate ||
+    !Number.isFinite(grandTotal) ||
+    grandTotal <= 0
+  ) {
+    throw new Error("Sales Invoice accounting details are incomplete.");
+  }
+
+  const items = [
+    {
+      account: "Buyer Receivable",
+      party_type: "Buyer",
+      party: buyer,
+      debit: grandTotal,
+      credit: 0,
+      description: `Receivable for Sales Invoice ${invoice}`,
+    },
+    {
+      account: "Sales Income",
+      debit: 0,
+      credit: subtotal,
+      description: `Sales income for Sales Invoice ${invoice}`,
+    },
+    ...[
+      { label: "CGST", amount: cgst },
+      { label: "SGST", amount: sgst },
+      { label: "IGST", amount: igst },
+    ]
+      .filter((tax) => tax.amount > 0)
+      .map(({ label, amount }) => ({
+        account: "Duties and Taxes",
+        debit: 0,
+        credit: amount,
+        description: `${label} on Sales Invoice ${invoice}`,
+      })),
+  ];
+
+  const debit = items.reduce((sum, item) => sum + item.debit, 0);
+  const credit = items.reduce((sum, item) => sum + item.credit, 0);
+  if (Math.abs(debit - credit) > 0.01) {
+    throw new Error(
+      `Sales Invoice ${invoice} accounting entries do not balance. Debit ${debit}; credit ${credit}.`,
+    );
+  }
+
+  const transaction = new Transaction(meta, {
+    transaction_date: invoiceDate,
+    transaction_type: "Sales Invoice",
+    reference_doctype: "SalesInvoice",
+    reference_name: invoice,
+    description: `Sales Invoice ${invoice}`,
+    remarks: getText(doc.get("remarks")),
+    items,
+    total_debit: debit,
+    total_credit: credit,
+    difference: 0,
+    workflow_state: "Confirmed",
+    docstatus: 51,
+  });
+
+  await orm.insert(transaction);
 }
 
 export const salesInvoiceHooks: WorkflowActionHooks = {
@@ -219,6 +310,8 @@ export const salesInvoiceHooks: WorkflowActionHooks = {
         remarks: `Stock deducted against Sales Invoice ${invoice}.`,
       });
     }
+
+    await createSalesInvoiceTransaction(orm, doc);
   },
 
   "SalesInvoice.Cancel": async ({ orm, doc }) => {
