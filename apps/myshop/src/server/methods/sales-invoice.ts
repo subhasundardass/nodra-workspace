@@ -472,6 +472,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
 
       const buyer = getText(ctx.args.buyer);
       const broker = getText(ctx.args.broker);
+      const invoiceName = getText(ctx.args.invoice_name);
 
       if (!buyer || !broker) {
         throw new Error("Buyer and Broker are required.");
@@ -609,6 +610,12 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       for (const invoiceRecord of invoiceRecords) {
         const invoice = serialise(invoiceRecord) as DocumentData;
 
+        // Ignore the invoice currently being edited.
+        if (invoiceName && getText(invoice.name) === invoiceName) {
+          continue;
+        }
+
+        // Cancelled invoices do not reserve dispatches.
         if (isCancelled(invoice)) continue;
 
         const items = Array.isArray(invoice.items) ? invoice.items : [];
@@ -1333,13 +1340,133 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         (record) => serialise(record) as DocumentData,
       );
 
-      console.log(documents);
-
       return {
         documents,
         limit,
         offset,
         total_count: documents.length,
+      };
+    },
+    { requireAuth: true },
+  );
+
+  /**
+   * Sales Invoice Report.
+   *
+   * Returns saved SalesInvoice records with pagination,
+   * filtering and calculated numeric totals.
+   */
+  registry.register(
+    "salesinvoice.report.index",
+    async (ctx) => {
+      const app = await getNodra();
+
+      const args = ctx.args ?? {};
+
+      const requestedLimit = Number(args.limit);
+      const requestedOffset = Number(args.offset);
+
+      const limit = Number.isFinite(requestedLimit)
+        ? Math.min(1000, Math.max(1, Math.trunc(requestedLimit)))
+        : 100;
+
+      const offset = Number.isFinite(requestedOffset)
+        ? Math.max(0, Math.trunc(requestedOffset))
+        : 0;
+
+      const sortOrder =
+        getText(args.sort_order).toLowerCase() === "asc" ? "asc" : "desc";
+
+      const filters: Filters = {};
+
+      if (args.buyer) {
+        filters.buyer = getText(args.buyer);
+      }
+
+      if (args.broker) {
+        filters.broker = getText(args.broker);
+      }
+
+      if (args.workflow_state) {
+        filters.workflow_state = getText(args.workflow_state);
+      }
+
+      const records = await app.orm.getList("SalesInvoice", {
+        limit,
+        offset,
+        orderBy: `invoice_date ${sortOrder}`,
+        filters,
+      });
+
+      const totalCount = await app.orm.getCount("SalesInvoice", filters);
+
+      // Load Party and Broker records for title resolution.
+      const getAllRecords = async (doctype: string) => {
+        const pageSize = 500;
+        const allRecords: Document[] = [];
+
+        let pageOffset = 0;
+
+        while (true) {
+          const page = await app.orm.getList(doctype, {
+            limit: pageSize,
+            offset: pageOffset,
+          });
+
+          allRecords.push(...page);
+
+          if (page.length < pageSize) break;
+
+          pageOffset += pageSize;
+        }
+
+        return allRecords;
+      };
+
+      const [partyRecords, brokerRecords] = await Promise.all([
+        getAllRecords("Party"),
+        getAllRecords("Broker"),
+      ]);
+
+      const partyMap = buildMap(partyRecords);
+      const brokerMap = buildMap(brokerRecords);
+
+      const documents = records.map((record) => {
+        const invoice = serialise(record) as DocumentData;
+
+        const buyerId = getText(invoice.buyer);
+        const brokerId = getText(invoice.broker);
+
+        const party = partyMap.get(buyerId);
+        const broker = brokerMap.get(brokerId);
+
+        return {
+          ...invoice,
+
+          // Display titles.
+          buyer_title: getText(party?.title || buyerId),
+          broker_title: getText(broker?.title || brokerId),
+
+          // Numeric values.
+          total_bags: toNumber(invoice.total_bags),
+          total_kgs: toNumber(invoice.total_kgs),
+
+          subtotal: toNumber(invoice.subtotal),
+
+          cgst_amount: toNumber(invoice.cgst_amount),
+          sgst_amount: toNumber(invoice.sgst_amount),
+          igst_amount: toNumber(invoice.igst_amount),
+
+          total_tax: toNumber(invoice.total_tax),
+          grand_total: toNumber(invoice.grand_total),
+        };
+      });
+
+      return {
+        documents,
+        total_count: totalCount,
+        limit,
+        offset,
       };
     },
     { requireAuth: true },

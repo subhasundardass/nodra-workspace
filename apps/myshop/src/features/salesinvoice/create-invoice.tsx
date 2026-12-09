@@ -92,6 +92,7 @@ interface SalesInvoiceFormProps {
   form: NodraForm;
   buyer: string;
   broker: string;
+  invoiceName?: string;
 }
 
 // --------------------------------------------------
@@ -175,10 +176,27 @@ export function SalesInvoiceForm({
   form,
   buyer,
   broker,
+  invoiceName = "",
 }: SalesInvoiceFormProps) {
   const [dispatches, setDispatches] = React.useState<InvoiceDispatch[]>([]);
+  // const [selectedDispatches, setSelectedDispatches] = React.useState<string[]>(
+  //   [],
+  // );
+  const [dispatchesLoaded, setDispatchesLoaded] = React.useState(false);
   const [selectedDispatches, setSelectedDispatches] = React.useState<string[]>(
-    [],
+    () => {
+      const items = form.state.values.items;
+
+      if (!Array.isArray(items)) return [];
+
+      return items
+        .map((item) =>
+          item && typeof item === "object"
+            ? String((item as Record<string, unknown>).dispatch ?? "")
+            : "",
+        )
+        .filter(Boolean);
+    },
   );
 
   const [buyerDetails, setBuyerDetails] = React.useState<BuyerDetails | null>(
@@ -208,10 +226,16 @@ export function SalesInvoiceForm({
 
   const resetPreview = React.useCallback(() => {
     setDispatches([]);
-    setSelectedDispatches([]);
+
+    // Only clear selections and child rows for a new invoice.
+    if (!invoiceName) {
+      setSelectedDispatches([]);
+      form.setFieldValue("items", []);
+    }
 
     setBuyerDetails(null);
     setSellerDetails(null);
+    setDispatchesLoaded(false);
 
     setGstType("");
     setGstRate(0);
@@ -221,13 +245,15 @@ export function SalesInvoiceForm({
       brokerName: "",
     });
 
-    form.setFieldValue("buyer_gstin", "");
-    form.setFieldValue("buyer_pan", "");
-    form.setFieldValue("place_of_supply", "");
-    form.setFieldValue("billing_address", "");
-    form.setFieldValue("shipping_address", "");
-    form.setFieldValue("items", []);
-  }, [form]);
+    // Preserve existing invoice values while editing.
+    if (!invoiceName) {
+      form.setFieldValue("buyer_gstin", "");
+      form.setFieldValue("buyer_pan", "");
+      form.setFieldValue("place_of_supply", "");
+      form.setFieldValue("billing_address", "");
+      form.setFieldValue("shipping_address", "");
+    }
+  }, [form, invoiceName]);
 
   // --------------------------------------------------
   // Load eligible Dispatches
@@ -239,6 +265,7 @@ export function SalesInvoiceForm({
     async function loadDispatches() {
       resetPreview();
       setError(null);
+      setDispatchesLoaded(false);
 
       if (!buyer || !broker) {
         setLoading(false);
@@ -253,8 +280,15 @@ export function SalesInvoiceForm({
           {
             buyer,
             broker,
+            invoice_name: invoiceName,
           },
         );
+
+        console.log("Invoice Name:", invoiceName);
+        console.log("Buyer:", buyer);
+        console.log("Broker:", broker);
+        console.log("Preview Response:", result);
+        console.log("Dispatches:", result.dispatches);
 
         if (cancelled) return;
 
@@ -274,19 +308,23 @@ export function SalesInvoiceForm({
           brokerName: result.broker_name ?? "",
         });
 
-        form.setFieldValue("buyer_gstin", loadedBuyer?.gstin ?? "");
-        form.setFieldValue("buyer_pan", loadedBuyer?.pan ?? "");
-        form.setFieldValue("place_of_supply", loadedBuyer?.state ?? "");
+        if (!invoiceName) {
+          form.setFieldValue("buyer_gstin", loadedBuyer?.gstin ?? "");
+          form.setFieldValue("buyer_pan", loadedBuyer?.pan ?? "");
+          form.setFieldValue("place_of_supply", loadedBuyer?.state ?? "");
 
-        form.setFieldValue(
-          "billing_address",
-          loadedBuyer?.billing_address || loadedBuyer?.address || "",
-        );
+          form.setFieldValue(
+            "billing_address",
+            loadedBuyer?.billing_address || loadedBuyer?.address || "",
+          );
 
-        form.setFieldValue(
-          "shipping_address",
-          loadedBuyer?.shipping_address || loadedBuyer?.address || "",
-        );
+          form.setFieldValue(
+            "shipping_address",
+            loadedBuyer?.shipping_address || loadedBuyer?.address || "",
+          );
+        }
+
+        setDispatchesLoaded(true);
       } catch (err) {
         if (cancelled) return;
 
@@ -309,8 +347,7 @@ export function SalesInvoiceForm({
     return () => {
       cancelled = true;
     };
-  }, [buyer, broker, form, resetPreview]);
-
+  }, [buyer, broker, invoiceName, form, resetPreview]);
   // --------------------------------------------------
   // Selected Dispatches -> SalesInvoiceItem rows
   // --------------------------------------------------

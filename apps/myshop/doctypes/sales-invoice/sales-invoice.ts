@@ -5,7 +5,8 @@
  * ORM operations (app.orm.insert/update/deleteDoc) call these automatically
  * — see the ORM's insert()/update() for the exact order they run in.
  */
-import { Document } from 'nodra/core/document/document';
+import { Document } from "nodra/core/document/document";
+import { getSession } from "nodra/orm/crud";
 
 export class SalesInvoice extends Document {
   title!: string;
@@ -15,7 +16,16 @@ export class SalesInvoice extends Document {
   // }
 
   // async beforeInsert(): Promise<void> {}
-  // async afterInsert(): Promise<void> {}
-  // async beforeSave(): Promise<void> {}
-  // async afterSave(): Promise<void> {}
+  async beforeInsert(): Promise<void> {
+    const session = getSession();
+
+    // console.log("[OfferSheet.beforeInsert] Session:", session);
+
+    if (session?.roles?.includes("System Manager")) {
+      this.set("docstatus", 51);
+      this.set("workflow_state", "Confirmed");
+    }
+  }
+  async beforeSave(): Promise<void> {}
+  async afterSave(): Promise<void> {}
 }

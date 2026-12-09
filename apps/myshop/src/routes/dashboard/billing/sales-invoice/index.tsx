@@ -1,5 +1,6 @@
 import {
   createFileRoute,
+  Link,
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
@@ -60,10 +61,14 @@ function createColumns(): ColumnDef<SalesInvoiceRecord>[] {
       ),
       enableSorting: true,
       size: 140,
-      cell: ({ getValue }) => (
-        <span className="font-semibold text-primary">
-          {displayValue(getValue())}
-        </span>
+      cell: ({ row }) => (
+        <Link
+          to="/dashboard/billing/sales-invoice/$name"
+          params={{ name: row.original.name }}
+          className="font-semibold text-primary hover:underline"
+        >
+          {displayValue(row.original.name)}
+        </Link>
       ),
     },
     {

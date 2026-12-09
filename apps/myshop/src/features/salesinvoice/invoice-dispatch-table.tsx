@@ -79,7 +79,8 @@ export function InvoiceDispatchTable({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {dispatches.length} eligible dispatches
+          {dispatches.length} eligible dispatches · {selectedDispatches.length}{" "}
+          selected
         </p>
 
         <button
@@ -103,7 +104,8 @@ export function InvoiceDispatchTable({
                 />
               </TableHead>
               <TableHead>Dispatch / Date</TableHead>
-              <TableHead>Lot / Mark</TableHead>
+              <TableHead>Lot</TableHead>
+              <TableHead>Mark/Brand</TableHead>
               <TableHead>Grade</TableHead>
               <TableHead className="text-right">Bags</TableHead>
               <TableHead className="text-right">Kgs</TableHead>
@@ -140,10 +142,9 @@ export function InvoiceDispatchTable({
 
                   <TableCell>
                     <div className="font-medium">{item.lot_no}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {item.mark_brand || "-"}
-                    </div>
                   </TableCell>
+
+                  <TableCell>{item.mark_brand || "-"}</TableCell>
 
                   <TableCell>{item.grade || "-"}</TableCell>
 

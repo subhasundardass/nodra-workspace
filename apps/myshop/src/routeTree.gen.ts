@@ -52,6 +52,7 @@ import { Route as DashboardPartyNewRouteImport } from './routes/dashboard/party/
 import { Route as DashboardPaymentReceiptsIndexRouteImport } from './routes/dashboard/payment-receipts/index'
 import { Route as DashboardPaymentReceiptsNameRouteImport } from './routes/dashboard/payment-receipts/$name'
 import { Route as DashboardPaymentReceiptsNewRouteImport } from './routes/dashboard/payment-receipts/new'
+import { Route as DashboardReportsInvoiceRouteRouteImport } from './routes/dashboard/reports/invoice/route'
 import { Route as DashboardReportsLotRouteRouteImport } from './routes/dashboard/reports/lot/route'
 import { Route as DashboardReportsOfferRouteRouteImport } from './routes/dashboard/reports/offer/route'
 import { Route as DashboardReportsSaleRouteRouteImport } from './routes/dashboard/reports/sale/route'
@@ -78,6 +79,7 @@ import { Route as DashboardInventoryStockTransferNewRouteImport } from './routes
 import { Route as DashboardMasterDiscountIndexRouteImport } from './routes/dashboard/master/discount/index'
 import { Route as DashboardMasterDiscountNameRouteImport } from './routes/dashboard/master/discount/$name'
 import { Route as DashboardMasterDiscountNewRouteImport } from './routes/dashboard/master/discount/new'
+import { Route as DashboardReportsInvoiceIndexRouteImport } from './routes/dashboard/reports/invoice/index'
 import { Route as DashboardReportsLotIndexRouteImport } from './routes/dashboard/reports/lot/index'
 import { Route as DashboardReportsOfferIndexRouteImport } from './routes/dashboard/reports/offer/index'
 import { Route as DashboardReportsSaleIndexRouteImport } from './routes/dashboard/reports/sale/index'
@@ -309,6 +311,12 @@ const DashboardPaymentReceiptsNewRoute =
     path: '/payment-receipts/new',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const DashboardReportsInvoiceRouteRoute =
+  DashboardReportsInvoiceRouteRouteImport.update({
+    id: '/reports/invoice',
+    path: '/reports/invoice',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardReportsLotRouteRoute =
   DashboardReportsLotRouteRouteImport.update({
     id: '/reports/lot',
@@ -458,6 +466,12 @@ const DashboardMasterDiscountNewRoute =
     path: '/master/discount/new',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const DashboardReportsInvoiceIndexRoute =
+  DashboardReportsInvoiceIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardReportsInvoiceRouteRoute,
+  } as any)
 const DashboardReportsLotIndexRoute =
   DashboardReportsLotIndexRouteImport.update({
     id: '/',
@@ -494,6 +508,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/billing': typeof DashboardBillingRouteRouteWithChildren
   '/dashboard/overview': typeof DashboardOverviewRoute
   '/auth/': typeof AuthIndexRoute
+  '/dashboard/reports/invoice': typeof DashboardReportsInvoiceRouteRouteWithChildren
   '/dashboard/reports/lot': typeof DashboardReportsLotRouteRouteWithChildren
   '/dashboard/reports/offer': typeof DashboardReportsOfferRouteRouteWithChildren
   '/dashboard/reports/sale': typeof DashboardReportsSaleRouteRouteWithChildren
@@ -553,6 +568,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/billing/sales-invoice/': typeof DashboardBillingSalesInvoiceIndexRoute
   '/dashboard/inventory/stock-transfer/': typeof DashboardInventoryStockTransferIndexRoute
   '/dashboard/master/discount/': typeof DashboardMasterDiscountIndexRoute
+  '/dashboard/reports/invoice/': typeof DashboardReportsInvoiceIndexRoute
   '/dashboard/reports/lot/': typeof DashboardReportsLotIndexRoute
   '/dashboard/reports/offer/': typeof DashboardReportsOfferIndexRoute
   '/dashboard/reports/sale/': typeof DashboardReportsSaleIndexRoute
@@ -622,6 +638,7 @@ export interface FileRoutesByTo {
   '/dashboard/billing/sales-invoice': typeof DashboardBillingSalesInvoiceIndexRoute
   '/dashboard/inventory/stock-transfer': typeof DashboardInventoryStockTransferIndexRoute
   '/dashboard/master/discount': typeof DashboardMasterDiscountIndexRoute
+  '/dashboard/reports/invoice': typeof DashboardReportsInvoiceIndexRoute
   '/dashboard/reports/lot': typeof DashboardReportsLotIndexRoute
   '/dashboard/reports/offer': typeof DashboardReportsOfferIndexRoute
   '/dashboard/reports/sale': typeof DashboardReportsSaleIndexRoute
@@ -639,6 +656,7 @@ export interface FileRoutesById {
   '/dashboard/billing': typeof DashboardBillingRouteRouteWithChildren
   '/dashboard/overview': typeof DashboardOverviewRoute
   '/auth/': typeof AuthIndexRoute
+  '/dashboard/reports/invoice': typeof DashboardReportsInvoiceRouteRouteWithChildren
   '/dashboard/reports/lot': typeof DashboardReportsLotRouteRouteWithChildren
   '/dashboard/reports/offer': typeof DashboardReportsOfferRouteRouteWithChildren
   '/dashboard/reports/sale': typeof DashboardReportsSaleRouteRouteWithChildren
@@ -698,6 +716,7 @@ export interface FileRoutesById {
   '/dashboard/billing/sales-invoice/': typeof DashboardBillingSalesInvoiceIndexRoute
   '/dashboard/inventory/stock-transfer/': typeof DashboardInventoryStockTransferIndexRoute
   '/dashboard/master/discount/': typeof DashboardMasterDiscountIndexRoute
+  '/dashboard/reports/invoice/': typeof DashboardReportsInvoiceIndexRoute
   '/dashboard/reports/lot/': typeof DashboardReportsLotIndexRoute
   '/dashboard/reports/offer/': typeof DashboardReportsOfferIndexRoute
   '/dashboard/reports/sale/': typeof DashboardReportsSaleIndexRoute
@@ -716,6 +735,7 @@ export interface FileRouteTypes {
     | '/dashboard/billing'
     | '/dashboard/overview'
     | '/auth/'
+    | '/dashboard/reports/invoice'
     | '/dashboard/reports/lot'
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
@@ -775,6 +795,7 @@ export interface FileRouteTypes {
     | '/dashboard/billing/sales-invoice/'
     | '/dashboard/inventory/stock-transfer/'
     | '/dashboard/master/discount/'
+    | '/dashboard/reports/invoice/'
     | '/dashboard/reports/lot/'
     | '/dashboard/reports/offer/'
     | '/dashboard/reports/sale/'
@@ -844,6 +865,7 @@ export interface FileRouteTypes {
     | '/dashboard/billing/sales-invoice'
     | '/dashboard/inventory/stock-transfer'
     | '/dashboard/master/discount'
+    | '/dashboard/reports/invoice'
     | '/dashboard/reports/lot'
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
@@ -860,6 +882,7 @@ export interface FileRouteTypes {
     | '/dashboard/billing'
     | '/dashboard/overview'
     | '/auth/'
+    | '/dashboard/reports/invoice'
     | '/dashboard/reports/lot'
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
@@ -919,6 +942,7 @@ export interface FileRouteTypes {
     | '/dashboard/billing/sales-invoice/'
     | '/dashboard/inventory/stock-transfer/'
     | '/dashboard/master/discount/'
+    | '/dashboard/reports/invoice/'
     | '/dashboard/reports/lot/'
     | '/dashboard/reports/offer/'
     | '/dashboard/reports/sale/'
@@ -1239,6 +1263,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardPaymentReceiptsNewRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/reports/invoice': {
+      id: '/dashboard/reports/invoice'
+      path: '/reports/invoice'
+      fullPath: '/dashboard/reports/invoice'
+      preLoaderRoute: typeof DashboardReportsInvoiceRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/reports/lot': {
       id: '/dashboard/reports/lot'
       path: '/reports/lot'
@@ -1421,6 +1452,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMasterDiscountNewRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/reports/invoice/': {
+      id: '/dashboard/reports/invoice/'
+      path: '/'
+      fullPath: '/dashboard/reports/invoice/'
+      preLoaderRoute: typeof DashboardReportsInvoiceIndexRouteImport
+      parentRoute: typeof DashboardReportsInvoiceRouteRoute
+    }
     '/dashboard/reports/lot/': {
       id: '/dashboard/reports/lot/'
       path: '/'
@@ -1473,6 +1511,20 @@ const DashboardBillingRouteRouteChildren: DashboardBillingRouteRouteChildren = {
 const DashboardBillingRouteRouteWithChildren =
   DashboardBillingRouteRoute._addFileChildren(
     DashboardBillingRouteRouteChildren,
+  )
+
+interface DashboardReportsInvoiceRouteRouteChildren {
+  DashboardReportsInvoiceIndexRoute: typeof DashboardReportsInvoiceIndexRoute
+}
+
+const DashboardReportsInvoiceRouteRouteChildren: DashboardReportsInvoiceRouteRouteChildren =
+  {
+    DashboardReportsInvoiceIndexRoute: DashboardReportsInvoiceIndexRoute,
+  }
+
+const DashboardReportsInvoiceRouteRouteWithChildren =
+  DashboardReportsInvoiceRouteRoute._addFileChildren(
+    DashboardReportsInvoiceRouteRouteChildren,
   )
 
 interface DashboardReportsLotRouteRouteChildren {
@@ -1534,6 +1586,7 @@ const DashboardReportsStockRouteRouteWithChildren =
 interface DashboardRouteRouteChildren {
   DashboardBillingRouteRoute: typeof DashboardBillingRouteRouteWithChildren
   DashboardOverviewRoute: typeof DashboardOverviewRoute
+  DashboardReportsInvoiceRouteRoute: typeof DashboardReportsInvoiceRouteRouteWithChildren
   DashboardReportsLotRouteRoute: typeof DashboardReportsLotRouteRouteWithChildren
   DashboardReportsOfferRouteRoute: typeof DashboardReportsOfferRouteRouteWithChildren
   DashboardReportsSaleRouteRoute: typeof DashboardReportsSaleRouteRouteWithChildren
@@ -1590,6 +1643,8 @@ interface DashboardRouteRouteChildren {
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardBillingRouteRoute: DashboardBillingRouteRouteWithChildren,
   DashboardOverviewRoute: DashboardOverviewRoute,
+  DashboardReportsInvoiceRouteRoute:
+    DashboardReportsInvoiceRouteRouteWithChildren,
   DashboardReportsLotRouteRoute: DashboardReportsLotRouteRouteWithChildren,
   DashboardReportsOfferRouteRoute: DashboardReportsOfferRouteRouteWithChildren,
   DashboardReportsSaleRouteRoute: DashboardReportsSaleRouteRouteWithChildren,
