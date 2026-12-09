@@ -1,33 +1,19 @@
 import { useMemo, useState } from "react";
-import {
-  createFileRoute,
-  useNavigate,
-  useRouter,
-} from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
 import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 
-import { Printer, Plus } from "lucide-react";
+import { Printer } from "lucide-react";
 import { createSalesInvoiceReportColumns } from "@/features/reports/invoice/sales-invoice-report-columns";
 import { SalesInvoiceReportFilter } from "@/features/reports/invoice/sales-invoice-report-filter";
 
-type SalesInvoiceRecord = {
-  name: string;
-  invoice_date: string;
-  buyer: string;
-  buyer_title: string;
-  broker: string;
-  broker_title: string;
-  total_kgs: number;
-  grand_total: number;
-  workflow_state: "Draft" | "Confirmed" | "Cancelled";
-};
+import type { SalesInvoiceReportRecord } from "@/features/reports/invoice/sales-invoice-report-columns";
 
 type SalesInvoiceReportResponse = {
-  documents: SalesInvoiceRecord[];
+  documents: SalesInvoiceReportRecord[];
   total_count?: number;
 };
 
@@ -43,11 +29,17 @@ export const Route = createFileRoute("/dashboard/reports/invoice/")({
     );
 
     return {
-      records: (result.documents ?? []).map((invoice) => ({
-        ...invoice,
-        total_kgs: Number(invoice.total_kgs ?? 0),
-        grand_total: Number(invoice.grand_total ?? 0),
-      })),
+      records: (result.documents ?? [])
+        .filter((invoice) => invoice.docstatus === 51)
+        .map((invoice) => ({
+          ...invoice,
+          no_of_lots: Number(invoice.no_of_lots ?? 0),
+          total_bags: Number(invoice.total_bags ?? 0),
+          total_kgs: Number(invoice.total_kgs ?? 0),
+          taxable_amount: Number(invoice.taxable_amount ?? 0),
+          total_tax: Number(invoice.total_tax ?? 0),
+          grand_total: Number(invoice.grand_total ?? 0),
+        })),
     };
   },
 
@@ -57,23 +49,20 @@ export const Route = createFileRoute("/dashboard/reports/invoice/")({
 function RouteComponent() {
   const { records } = Route.useLoaderData();
 
-  const navigate = useNavigate();
   const router = useRouter();
 
   const today = new Date().toLocaleDateString("en-CA");
 
-  const [fromDate, setFromDate] = useState(today);
-  const [toDate, setToDate] = useState(today);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [buyer, setBuyer] = useState("All");
   const [broker, setBroker] = useState("All");
-  const [status, setStatus] = useState("All");
 
   const [appliedFilters, setAppliedFilters] = useState({
-    fromDate: today,
-    toDate: today,
+    fromDate: "",
+    toDate: "",
     buyer: "All",
     broker: "All",
-    status: "All",
   });
 
   const buyers = useMemo<[string, string][]>(
@@ -142,13 +131,6 @@ function RouteComponent() {
         return false;
       }
 
-      if (
-        appliedFilters.status !== "All" &&
-        invoice.workflow_state !== appliedFilters.status
-      ) {
-        return false;
-      }
-
       return true;
     });
   }, [records, appliedFilters]);
@@ -173,25 +155,22 @@ function RouteComponent() {
       toDate,
       buyer,
       broker,
-      status,
     });
 
     table.setPageIndex(0);
   };
 
   const resetFilters = () => {
-    setFromDate(today);
-    setToDate(today);
+    setFromDate("");
+    setToDate("");
     setBuyer("All");
     setBroker("All");
-    setStatus("All");
 
     setAppliedFilters({
-      fromDate: today,
-      toDate: today,
+      fromDate: "",
+      toDate: "",
       buyer: "All",
       broker: "All",
-      status: "All",
     });
 
     table.setPageIndex(0);
@@ -210,7 +189,7 @@ function RouteComponent() {
   return (
     <DocTypeListTemplate
       title="Sales Invoice Report"
-      description={`${filteredRecords.length} invoices`}
+      description={`${filteredRecords.length} confirmed invoices`}
       records={filteredRecords}
       table={table}
       showCreateButton={false}
@@ -219,8 +198,26 @@ function RouteComponent() {
       pageSize={20}
       totals={[
         {
+          fieldname: "total_bags",
+          label: "Total Bags",
+          decimals: 0,
+          align: "right",
+        },
+        {
           fieldname: "total_kgs",
           label: "Total Kgs",
+          decimals: 2,
+          align: "right",
+        },
+        {
+          fieldname: "taxable_amount",
+          label: "Taxable Amount",
+          decimals: 2,
+          align: "right",
+        },
+        {
+          fieldname: "total_tax",
+          label: "Total Tax",
           decimals: 2,
           align: "right",
         },
@@ -237,14 +234,12 @@ function RouteComponent() {
           toDate={toDate}
           buyer={buyer}
           broker={broker}
-          status={status}
           buyers={buyers}
           brokers={brokers}
           onFromDateChange={setFromDate}
           onToDateChange={setToDate}
           onBuyerChange={setBuyer}
           onBrokerChange={setBroker}
-          onStatusChange={setStatus}
           onApply={applyFilters}
           onReset={resetFilters}
         />

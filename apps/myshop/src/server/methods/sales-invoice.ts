@@ -36,6 +36,21 @@ function getText(value: unknown): string {
   return String(value ?? "").trim();
 }
 
+async function getInvoiceLotCount(
+  app: Awaited<ReturnType<typeof getNodra>>,
+  invoiceName: string,
+): Promise<number> {
+  const invoice = await app.orm.getDoc("SalesInvoice", invoiceName);
+
+  if (!invoice) return 0;
+
+  const items = invoice.get("items");
+
+  if (!Array.isArray(items)) return 0;
+
+  return new Set(items.map((item) => getText(item.lot)).filter(Boolean)).size;
+}
+
 function buildMap(records: unknown[]): Map<string, DocumentData> {
   const map = new Map<string, DocumentData>();
 
@@ -1360,7 +1375,6 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
     "salesinvoice.report.index",
     async (ctx) => {
       const app = await getNodra();
-
       const args = ctx.args ?? {};
 
       const requestedLimit = Number(args.limit);
@@ -1377,7 +1391,10 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       const sortOrder =
         getText(args.sort_order).toLowerCase() === "asc" ? "asc" : "desc";
 
-      const filters: Filters = {};
+      // This report displays confirmed invoices only.
+      const filters: Filters = {
+        workflow_state: "Confirmed",
+      };
 
       if (args.buyer) {
         filters.buyer = getText(args.buyer);
@@ -1387,8 +1404,12 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         filters.broker = getText(args.broker);
       }
 
-      if (args.workflow_state) {
-        filters.workflow_state = getText(args.workflow_state);
+      if (args.from_date) {
+        filters.invoice_date = [">=", getText(args.from_date)];
+      }
+
+      if (args.to_date) {
+        filters.invoice_date = ["<=", getText(args.to_date)];
       }
 
       const records = await app.orm.getList("SalesInvoice", {
@@ -1404,7 +1425,6 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       const getAllRecords = async (doctype: string) => {
         const pageSize = 500;
         const allRecords: Document[] = [];
-
         let pageOffset = 0;
 
         while (true) {
@@ -1431,36 +1451,57 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       const partyMap = buildMap(partyRecords);
       const brokerMap = buildMap(brokerRecords);
 
-      const documents = records.map((record) => {
-        const invoice = serialise(record) as DocumentData;
+      // Count distinct lots in an invoice.
+      const getInvoiceLotCount = async (
+        invoiceName: string,
+      ): Promise<number> => {
+        const invoice = await app.orm.getDoc("SalesInvoice", invoiceName);
 
-        const buyerId = getText(invoice.buyer);
-        const brokerId = getText(invoice.broker);
+        if (!invoice) return 0;
 
-        const party = partyMap.get(buyerId);
-        const broker = brokerMap.get(brokerId);
+        const items = invoice.get("items");
 
-        return {
-          ...invoice,
+        if (!Array.isArray(items)) return 0;
 
-          // Display titles.
-          buyer_title: getText(party?.title || buyerId),
-          broker_title: getText(broker?.title || brokerId),
+        const lots = items.map((item) => getText(item.lot)).filter(Boolean);
 
-          // Numeric values.
-          total_bags: toNumber(invoice.total_bags),
-          total_kgs: toNumber(invoice.total_kgs),
+        return new Set(lots).size;
+      };
 
-          subtotal: toNumber(invoice.subtotal),
+      const documents = await Promise.all(
+        records.map(async (record) => {
+          const invoice = serialise(record) as DocumentData;
 
-          cgst_amount: toNumber(invoice.cgst_amount),
-          sgst_amount: toNumber(invoice.sgst_amount),
-          igst_amount: toNumber(invoice.igst_amount),
+          const buyerId = getText(invoice.buyer);
+          const brokerId = getText(invoice.broker);
 
-          total_tax: toNumber(invoice.total_tax),
-          grand_total: toNumber(invoice.grand_total),
-        };
-      });
+          const party = partyMap.get(buyerId);
+          const broker = brokerMap.get(brokerId);
+
+          const noOfLots = await getInvoiceLotCount(getText(invoice.name));
+
+          return {
+            ...invoice,
+
+            buyer_title: getText(party?.title || buyerId),
+            broker_title: getText(broker?.title || brokerId),
+
+            no_of_lots: noOfLots,
+
+            total_bags: toNumber(invoice.total_bags),
+            total_kgs: toNumber(invoice.total_kgs),
+
+            taxable_amount: toNumber(invoice.subtotal),
+
+            cgst_amount: toNumber(invoice.cgst_amount),
+            sgst_amount: toNumber(invoice.sgst_amount),
+            igst_amount: toNumber(invoice.igst_amount),
+
+            total_tax: toNumber(invoice.total_tax),
+            grand_total: toNumber(invoice.grand_total),
+          };
+        }),
+      );
 
       return {
         documents,
