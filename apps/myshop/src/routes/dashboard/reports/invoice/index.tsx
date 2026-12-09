@@ -18,9 +18,9 @@ type SalesInvoiceRecord = {
   name: string;
   invoice_date: string;
   buyer: string;
-  buyer_name: string;
+  buyer_title: string;
   broker: string;
-  broker_name: string;
+  broker_title: string;
   total_kgs: number;
   grand_total: number;
   workflow_state: "Draft" | "Confirmed" | "Cancelled";
@@ -84,7 +84,7 @@ function RouteComponent() {
             .filter((invoice) => invoice.buyer)
             .map(
               (invoice) =>
-                [invoice.buyer, invoice.buyer_name || invoice.buyer] as [
+                [invoice.buyer, invoice.buyer_title || invoice.buyer] as [
                   string,
                   string,
                 ],
@@ -102,7 +102,7 @@ function RouteComponent() {
             .filter((invoice) => invoice.broker)
             .map(
               (invoice) =>
-                [invoice.broker, invoice.broker_name || invoice.broker] as [
+                [invoice.broker, invoice.broker_title || invoice.broker] as [
                   string,
                   string,
                 ],

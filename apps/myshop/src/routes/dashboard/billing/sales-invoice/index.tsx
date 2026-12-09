@@ -39,6 +39,7 @@ type SalesInvoiceRecord = {
   total_tax: number;
   grand_total: number;
   workflow_state: string;
+  docstatus: number;
 };
 
 function formatNumber(value: number, decimals = 0) {
@@ -189,33 +190,45 @@ function createColumns(): ColumnDef<SalesInvoiceRecord>[] {
       ),
     },
     {
-      accessorKey: "workflow_state",
+      id: "status",
       header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          title="Status"
-          className="ml-auto flex w-full justify-end text-right [&>span:first-child]:ml-0"
-        />
+        <DataTableColumnHeader column={column} title="Status" />
       ),
+      accessorFn: (row) => {
+        const status = Number(row.docstatus);
+
+        return status === 51
+          ? "Confirmed"
+          : status === 98
+            ? "Cancelled"
+            : "Draft";
+      },
       enableSorting: true,
       size: 110,
       cell: ({ getValue }) => {
-        const status = getValue<string>() || "Draft";
+        const status = getValue<string>();
+
+        const styles =
+          status === "Confirmed"
+            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
+            : status === "Cancelled"
+              ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400"
+              : "bg-muted text-muted-foreground";
+
+        const dotStyles =
+          status === "Confirmed"
+            ? "bg-emerald-500"
+            : status === "Cancelled"
+              ? "bg-red-500"
+              : "bg-muted-foreground";
 
         return (
-          <div className="flex w-full justify-end">
-            <Badge
-              variant={
-                status === "Confirmed"
-                  ? "default"
-                  : status === "Cancelled"
-                    ? "destructive"
-                    : "secondary"
-              }
-            >
-              {status}
-            </Badge>
-          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium ${styles}`}
+          >
+            <span className={`size-1.5 rounded-full ${dotStyles}`} />
+            {status}
+          </span>
         );
       },
     },

@@ -284,12 +284,6 @@ export function SalesInvoiceForm({
           },
         );
 
-        console.log("Invoice Name:", invoiceName);
-        console.log("Buyer:", buyer);
-        console.log("Broker:", broker);
-        console.log("Preview Response:", result);
-        console.log("Dispatches:", result.dispatches);
-
         if (cancelled) return;
 
         const loadedDispatches = result.dispatches ?? [];

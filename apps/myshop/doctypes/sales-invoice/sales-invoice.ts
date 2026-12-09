@@ -16,16 +16,18 @@ export class SalesInvoice extends Document {
   // }
 
   // async beforeInsert(): Promise<void> {}
+
   async beforeInsert(): Promise<void> {
     const session = getSession();
-
-    // console.log("[OfferSheet.beforeInsert] Session:", session);
 
     if (session?.roles?.includes("System Manager")) {
       this.set("docstatus", 51);
       this.set("workflow_state", "Confirmed");
     }
+
+    // Add Transaction here
   }
+
   async beforeSave(): Promise<void> {}
   async afterSave(): Promise<void> {}
 }

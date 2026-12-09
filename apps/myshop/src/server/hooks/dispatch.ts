@@ -90,17 +90,17 @@ export const dispatchHooks: WorkflowActionHooks = {
     }
 
     // 7. Create outgoing StockLedger movement
-    await stockService.moveStock({
-      lot,
-      movement_type: "Dispatch",
-      bags,
-      quantity,
-      source,
-      voucher_type: "Dispatch",
-      voucher_no: dispatch,
-      voucher_detail_no: saleBookName,
-      posting_date: postingDate,
-      remarks: `Stock dispatched against Sale ${saleBookName}.`,
-    });
+    // await stockService.moveStock({
+    //   lot,
+    //   movement_type: "Dispatch",
+    //   bags,
+    //   quantity,
+    //   source,
+    //   voucher_type: "Dispatch",
+    //   voucher_no: dispatch,
+    //   voucher_detail_no: saleBookName,
+    //   posting_date: postingDate,
+    //   remarks: `Stock dispatched against Sale ${saleBookName}.`,
+    // });
   },
 };
