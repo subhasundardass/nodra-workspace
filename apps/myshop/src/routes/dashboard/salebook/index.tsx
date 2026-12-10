@@ -16,20 +16,45 @@ import {
 } from "@/features/salebook/columns";
 
 export const Route = createFileRoute("/dashboard/salebook/")({
-  loader: async () => {
+  validateSearch: (search: Record<string, unknown>) => {
+    const page = Number(search.page);
+    const pageSize = Number(search.pageSize);
+
+    return {
+      page: Number.isInteger(page) && page > 0 ? page : 1,
+      pageSize:
+        Number.isInteger(pageSize) && pageSize > 0
+          ? Math.min(pageSize, 100)
+          : 20,
+    };
+  },
+
+  loaderDeps: ({ search }) => ({
+    page: search.page,
+    pageSize: search.pageSize,
+  }),
+
+  loader: async ({ deps }) => {
+    const { page, pageSize } = deps;
     const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
         name: "SaleBook",
       }),
-      callMethod<{ documents: SaleBookRecord[] }>("salebook.get_list", {
-        limit: 1000,
-        offset: 0,
+      callMethod<{
+        documents: SaleBookRecord[];
+        total_count: number;
+      }>("salebook.get_list", {
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
       }),
     ]);
 
     return {
       doctype: doctypeResult.doctype,
       records: listResult.documents ?? [],
+      totalCount: listResult.total_count ?? 0,
+      page,
+      pageSize,
     };
   },
 
@@ -37,7 +62,8 @@ export const Route = createFileRoute("/dashboard/salebook/")({
 });
 
 function RouteComponent() {
-  const { doctype, records } = Route.useLoaderData();
+  const { doctype, records, totalCount, page, pageSize } =
+    Route.useLoaderData();
 
   const navigate = useNavigate();
   const router = useRouter();
@@ -56,11 +82,13 @@ function RouteComponent() {
   const { table } = useDataTable({
     data: records,
     columns: createColumns(openSaleBook),
-    pageCount: Math.max(1, Math.ceil(records.length / 20)),
+    pageCount: Math.max(1, Math.ceil(totalCount / pageSize)),
+    rowCount: totalCount,
+    manualPagination: true,
     initialState: {
       pagination: {
-        pageIndex: 0,
-        pageSize: 20,
+        pageIndex: page - 1,
+        pageSize,
       },
     },
   });
@@ -72,11 +100,12 @@ function RouteComponent() {
       createButtonLabel="Create Sale Entry"
       doctype={doctype}
       records={records}
+      totalCount={totalCount}
       table={table}
       onCreate={createSaleBook}
       onOpen={openSaleBook}
       onRefresh={() => router.invalidate()}
-      pageSize={20}
+      pageSize={pageSize}
       totals={[
         { fieldname: "bags", label: "Total Bags" },
         { fieldname: "total_kg", label: "Total Kgs", decimals: 2 },

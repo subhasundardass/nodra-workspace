@@ -18,16 +18,41 @@ type DocumentRecord = Record<string, unknown>;
 type ListData = {
   doctype: DocTypeDefinition;
   lots: TableColumns[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
 };
 
 export const Route = createFileRoute("/dashboard/tea-testing/")({
-  loader: async (): Promise<ListData> => {
+  validateSearch: (search: Record<string, unknown>) => {
+    const page = Number(search.page);
+    const pageSize = Number(search.pageSize);
+
+    return {
+      page: Number.isInteger(page) && page > 0 ? page : 1,
+      pageSize:
+        Number.isInteger(pageSize) && pageSize > 0
+          ? Math.min(pageSize, 100)
+          : 20,
+    };
+  },
+
+  loaderDeps: ({ search }) => ({
+    page: search.page,
+    pageSize: search.pageSize,
+  }),
+
+  loader: async ({ deps }): Promise<ListData> => {
+    const { page, pageSize } = deps;
     const [doctypeResult, lotsResult, testingResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
         name: "Lots",
       }),
 
-      callMethod<{ documents: DocumentRecord[] }>("document.list", {
+      callMethod<{
+        documents: DocumentRecord[];
+        total_count: number;
+      }>("document.list", {
         doctype: "Lots",
         orderBy: "lot_no asc",
         filters: { docstatus: 51 },
@@ -46,8 +71,8 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
           "net_kg_per_bag",
           "workflow_state",
         ],
-        limit: 100,
-        offset: 0,
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
       }),
 
       callMethod<{ documents: DocumentRecord[] }>("document.list", {
@@ -126,6 +151,9 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
     return {
       doctype: doctypeResult.doctype,
       lots,
+      totalCount: lotsResult.total_count ?? 0,
+      page,
+      pageSize,
     };
   },
 
@@ -133,7 +161,8 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
 });
 
 function TeaTestingIndex() {
-  const { doctype, lots } = Route.useLoaderData();
+  const { doctype, lots, totalCount, page, pageSize } =
+    Route.useLoaderData();
   const router = useRouter();
   const navigate = useNavigate();
 
@@ -157,10 +186,13 @@ function TeaTestingIndex() {
   const { table } = useDataTable({
     data: lots,
     columns: createColumns(handleOpen),
+    pageCount: Math.max(1, Math.ceil(totalCount / pageSize)),
+    rowCount: totalCount,
+    manualPagination: true,
     initialState: {
       pagination: {
-        pageIndex: 0,
-        pageSize: 20,
+        pageIndex: page - 1,
+        pageSize,
       },
     },
   });
@@ -169,11 +201,12 @@ function TeaTestingIndex() {
     <DocTypeListTemplate
       doctype={doctype}
       records={lots}
+      totalCount={totalCount}
       table={table}
       title="Tea Testing"
-      description={`${lots.length} confirmed lots`}
+      description={`${totalCount} confirmed lots`}
       onRefresh={() => router.invalidate()}
-      pageSize={20}
+      pageSize={pageSize}
       onOpen={handleOpenByName}
     />
   );

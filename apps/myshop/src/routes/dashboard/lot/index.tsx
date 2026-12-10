@@ -13,47 +13,65 @@ import { callMethod } from "@/lib/call-method";
 
 type DocumentRecord = Record<string, unknown>;
 
-type ListData = {
+interface ListData {
   doctype: DocTypeDefinition;
   records: DocumentRecord[];
-};
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
 
 export const Route = createFileRoute("/dashboard/lot/")({
-  loader: async (): Promise<ListData> => {
+  validateSearch: (search: Record<string, unknown>) => {
+    const page = Number(search.page);
+    const pageSize = Number(search.pageSize);
+
+    return {
+      page: Number.isInteger(page) && page > 0 ? page : 1,
+      pageSize:
+        Number.isInteger(pageSize) && pageSize > 0
+          ? Math.min(pageSize, 100)
+          : 20,
+    };
+  },
+
+  loaderDeps: ({ search }) => ({
+    page: search.page,
+    pageSize: search.pageSize,
+  }),
+
+  loader: async ({ deps }): Promise<ListData> => {
+    const { page, pageSize } = deps;
+
     const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
         name: "Lots",
       }),
 
-      callMethod<{ documents: DocumentRecord[] }>("document.list", {
+      callMethod<{
+        documents: DocumentRecord[];
+        total_count: number;
+        limit: number;
+        offset: number;
+      }>("document.list", {
         doctype: "Lots",
-        limit: 100,
-        offset: 0,
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
         orderBy: "lot_no asc",
         fields: [
           "name",
           "id",
           "lot_no",
-
-          // Factory relation
           "factory",
           "factory.factory_name",
-
           "entry_date",
           "arrival_date",
-
-          // Grade relation
           "grade",
           "grade.grade_code",
-
-          // Brand relation
           "original_brand",
           "original_brand.title",
-
-          // Warehouse relation
           "warehouse",
           "warehouse.title",
-
           "bags",
           "net_kg_per_bag",
           "docstatus",
@@ -68,7 +86,10 @@ export const Route = createFileRoute("/dashboard/lot/")({
 
     return {
       doctype: doctypeResult.doctype,
-      records: Array.isArray(listResult.documents) ? listResult.documents : [],
+      records: listResult.documents ?? [],
+      totalCount: listResult.total_count ?? 0,
+      page,
+      pageSize,
     };
   },
 
@@ -76,7 +97,8 @@ export const Route = createFileRoute("/dashboard/lot/")({
 });
 
 function LotListRoute() {
-  const { doctype, records } = Route.useLoaderData();
+  const { doctype, records, totalCount, page, pageSize } =
+    Route.useLoaderData();
   const navigate = useNavigate();
   const router = useRouter();
   const lots = records as unknown as TableColumns[];
@@ -89,9 +111,11 @@ function LotListRoute() {
         params: { name: lot.name },
       }),
     ),
-    // pageCount: Math.max(1, Math.ceil(lots.length / 20)),
+    pageCount: Math.max(1, Math.ceil(totalCount / pageSize)),
+    rowCount: totalCount,
+    manualPagination: true,
     initialState: {
-      pagination: { pageIndex: 0, pageSize: 20 },
+      pagination: { pageIndex: page - 1, pageSize },
     },
   });
 
@@ -100,6 +124,7 @@ function LotListRoute() {
       title="Lot Management"
       doctype={doctype}
       records={lots}
+      totalCount={totalCount}
       table={table}
       onCreate={() => navigate({ to: "/dashboard/lot/new" })}
       onOpen={(name) =>

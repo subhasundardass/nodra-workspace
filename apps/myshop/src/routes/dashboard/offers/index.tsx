@@ -8,8 +8,6 @@ import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
 
 import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
-import { DataTable } from "@/components/ui/table/data-table";
-
 import type { DocTypeDefinition } from "nodra";
 import {
   createColumns,
@@ -17,12 +15,34 @@ import {
 } from "@/features/offers/columns";
 
 export const Route = createFileRoute("/dashboard/offers/")({
-  loader: async () => {
+  validateSearch: (search: Record<string, unknown>) => {
+    const page = Number(search.page);
+    const pageSize = Number(search.pageSize);
+
+    return {
+      page: Number.isInteger(page) && page > 0 ? page : 1,
+      pageSize:
+        Number.isInteger(pageSize) && pageSize > 0
+          ? Math.min(pageSize, 100)
+          : 20,
+    };
+  },
+
+  loaderDeps: ({ search }) => ({
+    page: search.page,
+    pageSize: search.pageSize,
+  }),
+
+  loader: async ({ deps }) => {
+    const { page, pageSize } = deps;
     const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
         name: "OfferSheet",
       }),
-      callMethod<{ documents: OfferSheetRecord[] }>("document.list", {
+      callMethod<{
+        documents: OfferSheetRecord[];
+        total_count: number;
+      }>("document.list", {
         doctype: "OfferSheet",
         fields: [
           "name",
@@ -33,14 +53,17 @@ export const Route = createFileRoute("/dashboard/offers/")({
           "total_kg",
           "workflow_state",
         ],
-        limit: 100,
-        offset: 0,
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
       }),
     ]);
 
     return {
       doctype: doctypeResult.doctype,
       records: listResult.documents ?? [],
+      totalCount: listResult.total_count ?? 0,
+      page,
+      pageSize,
     };
   },
 
@@ -48,7 +71,8 @@ export const Route = createFileRoute("/dashboard/offers/")({
 });
 
 function RouteComponent() {
-  const { doctype, records } = Route.useLoaderData();
+  const { doctype, records, totalCount, page, pageSize } =
+    Route.useLoaderData();
 
   const navigate = useNavigate();
   const router = useRouter();
@@ -62,11 +86,13 @@ function RouteComponent() {
   const { table } = useDataTable({
     data: records,
     columns: createColumns(openOffer),
-    pageCount: 1,
+    pageCount: Math.max(1, Math.ceil(totalCount / pageSize)),
+    rowCount: totalCount,
+    manualPagination: true,
     initialState: {
       pagination: {
-        pageIndex: 0,
-        pageSize: 20,
+        pageIndex: page - 1,
+        pageSize,
       },
     },
   });
@@ -76,12 +102,13 @@ function RouteComponent() {
       title="Offer Sheets"
       doctype={doctype}
       records={records}
+      totalCount={totalCount}
       table={table}
       // actions={offerActions}
       onCreate={() => navigate({ to: "/dashboard/offers/new" })}
       onOpen={openOffer}
       onRefresh={() => router.invalidate()}
-      pageSize={20}
+      pageSize={pageSize}
       totals={[
         { fieldname: "total_bags", label: "Total Bags" },
         { fieldname: "total_kg", label: "Total Kgs", decimals: 2 },

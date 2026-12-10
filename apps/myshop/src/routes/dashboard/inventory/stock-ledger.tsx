@@ -2,7 +2,6 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import type { DocTypeDefinition } from "nodra";
 
 import { callMethod } from "@/lib/call-method";
-import { DataTable } from "@/components/ui/table/data-table";
 import { useDataTable } from "@/hooks/use-data-table";
 import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 import {
@@ -12,13 +11,43 @@ import {
 
 type DocumentRecord = Record<string, unknown>;
 
+type ListData = {
+  doctype: DocTypeDefinition;
+  records: DocumentRecord[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+};
+
 export const Route = createFileRoute("/dashboard/inventory/stock-ledger")({
-  loader: async () => {
+  validateSearch: (search: Record<string, unknown>) => {
+    const page = Number(search.page);
+    const pageSize = Number(search.pageSize);
+
+    return {
+      page: Number.isInteger(page) && page > 0 ? page : 1,
+      pageSize:
+        Number.isInteger(pageSize) && pageSize > 0
+          ? Math.min(pageSize, 100)
+          : 20,
+    };
+  },
+
+  loaderDeps: ({ search }) => ({
+    page: search.page,
+    pageSize: search.pageSize,
+  }),
+
+  loader: async ({ deps }): Promise<ListData> => {
+    const { page, pageSize } = deps;
     const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
         name: "StockLedger",
       }),
-      callMethod<{ documents: DocumentRecord[] }>("document.list", {
+      callMethod<{
+        documents: DocumentRecord[];
+        total_count: number;
+      }>("document.list", {
         doctype: "StockLedger",
         fields: [
           "name",
@@ -37,6 +66,8 @@ export const Route = createFileRoute("/dashboard/inventory/stock-ledger")({
           "voucher_no",
           "remarks",
         ],
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
       }),
     ]);
 
@@ -47,6 +78,9 @@ export const Route = createFileRoute("/dashboard/inventory/stock-ledger")({
     return {
       doctype: doctypeResult.doctype,
       records: Array.isArray(listResult.documents) ? listResult.documents : [],
+      totalCount: listResult.total_count ?? 0,
+      page,
+      pageSize,
     };
   },
 
@@ -55,18 +89,21 @@ export const Route = createFileRoute("/dashboard/inventory/stock-ledger")({
 
 function RouteComponent() {
   const router = useRouter();
-  const { doctype, records } = Route.useLoaderData();
+  const { doctype, records, totalCount, page, pageSize } =
+    Route.useLoaderData();
 
   const movements = records as unknown as TableColumns[];
 
   const { table } = useDataTable({
     data: movements,
     columns: createColumns(),
-    pageCount: 1,
+    pageCount: Math.max(1, Math.ceil(totalCount / pageSize)),
+    rowCount: totalCount,
+    manualPagination: true,
     initialState: {
       pagination: {
-        pageIndex: 0,
-        pageSize: 20,
+        pageIndex: page - 1,
+        pageSize,
       },
     },
   });
@@ -77,10 +114,11 @@ function RouteComponent() {
       showCreateButton={false}
       doctype={doctype}
       records={movements}
+      totalCount={totalCount}
       table={table}
       onCreate={() => null}
       onRefresh={() => router.invalidate()}
-      pageSize={20}
+      pageSize={pageSize}
       totals={[
         { fieldname: "bags_in", label: "Total Bags In", align: "right" },
         { fieldname: "bags_out", label: "Total Bags Out", align: "right" },

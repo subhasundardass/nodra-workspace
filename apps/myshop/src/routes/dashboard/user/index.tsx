@@ -14,15 +14,40 @@ type DocumentRecord = Record<string, unknown>;
 type UserData = {
   doctype: DocTypeDefinition;
   documents: DocumentRecord[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
 };
 
 export const Route = createFileRoute("/dashboard/user/")({
-  loader: async (): Promise<UserData> => {
+  validateSearch: (search: Record<string, unknown>) => {
+    const page = Number(search.page);
+    const pageSize = Number(search.pageSize);
+
+    return {
+      page: Number.isInteger(page) && page > 0 ? page : 1,
+      pageSize:
+        Number.isInteger(pageSize) && pageSize > 0
+          ? Math.min(pageSize, 100)
+          : 20,
+    };
+  },
+
+  loaderDeps: ({ search }) => ({
+    page: search.page,
+    pageSize: search.pageSize,
+  }),
+
+  loader: async ({ deps }): Promise<UserData> => {
+    const { page, pageSize } = deps;
     const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
         name: "User",
       }),
-      callMethod<{ documents: DocumentRecord[] }>("document.list", {
+      callMethod<{
+        documents: DocumentRecord[];
+        total_count: number;
+      }>("document.list", {
         doctype: "User",
         fields: [
           "name",
@@ -34,12 +59,17 @@ export const Route = createFileRoute("/dashboard/user/")({
           "user_type",
           "default_factory",
         ],
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
       }),
     ]);
 
     return {
       doctype: doctypeResult.doctype,
-      documents: listResult.documents,
+      documents: listResult.documents ?? [],
+      totalCount: listResult.total_count ?? 0,
+      page,
+      pageSize,
     };
   },
 
@@ -47,7 +77,8 @@ export const Route = createFileRoute("/dashboard/user/")({
 });
 
 function RouteComponent() {
-  const { doctype, documents } = Route.useLoaderData();
+  const { doctype, documents, totalCount, page, pageSize } =
+    Route.useLoaderData();
   const navigate = useNavigate();
   const router = useRouter();
 
@@ -60,9 +91,11 @@ function RouteComponent() {
         params: { name: user.name },
       }),
     ),
-    pageCount: 1,
+    pageCount: Math.max(1, Math.ceil(totalCount / pageSize)),
+    rowCount: totalCount,
+    manualPagination: true,
     initialState: {
-      pagination: { pageIndex: 0, pageSize: 20 },
+      pagination: { pageIndex: page - 1, pageSize },
     },
   });
 
@@ -70,6 +103,7 @@ function RouteComponent() {
     <DocTypeListTemplate
       doctype={doctype}
       records={users}
+      totalCount={totalCount}
       table={table}
       onCreate={() => navigate({ to: "/dashboard/user/new" })}
       onOpen={(name) =>
@@ -79,6 +113,7 @@ function RouteComponent() {
         })
       }
       onRefresh={() => router.invalidate()}
+      pageSize={pageSize}
     ></DocTypeListTemplate>
   );
 }
