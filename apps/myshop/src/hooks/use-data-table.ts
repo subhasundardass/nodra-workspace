@@ -177,6 +177,7 @@ interface UseDataTableProps<TData> extends Omit<
   | "manualSorting"
 > {
   pageCount?: number;
+  manualPagination?: boolean;
 
   initialState?: Omit<Partial<TableState>, "sorting"> & {
     sorting?: ExtendedColumnSort<TData>[];
@@ -196,6 +197,7 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
   const {
     columns,
     pageCount,
+    manualPagination = false,
     initialState,
     history = "replace",
     debounceMs = DEBOUNCE_MS,
@@ -228,7 +230,9 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
 
   const perPage = Math.max(
     1,
-    Number(search.perPage ?? initialState?.pagination?.pageSize ?? 20) || 20,
+    Number(
+      search.pageSize ?? search.perPage ?? initialState?.pagination?.pageSize ?? 20,
+    ) || 20,
   );
 
   const pagination: PaginationState = React.useMemo(
@@ -250,7 +254,9 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
         search: (prev) => ({
           ...prev,
           page: next.pageIndex + 1,
-          perPage: next.pageSize,
+          ...(prev.pageSize !== undefined
+            ? { pageSize: next.pageSize }
+            : { perPage: next.pageSize }),
         }),
         replace: history === "replace",
       });
@@ -458,7 +464,7 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     getFacetedRowModel: getFacetedRowModel(),
     getFacetedUniqueValues: getFacetedUniqueValues(),
     getFacetedMinMaxValues: getFacetedMinMaxValues(),
-    manualPagination: false,
+    manualPagination,
     manualSorting: false,
     manualFiltering: false,
   });

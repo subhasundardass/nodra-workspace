@@ -38,6 +38,7 @@ type CalculatedTotal = DocTypeListTotal & {
 export type DocTypeListTemplateProps<TRecord extends object> = {
   doctype?: DocTypeDefinition;
   records?: TRecord[];
+  totalCount?: number;
   columns?: DocTypeListColumn[];
   table?: Table<TRecord>;
   children?: ReactNode;
@@ -104,6 +105,7 @@ function formatTotal(item: DocTypeListTotal, total: number): string {
 export function DocTypeListTemplate<TRecord extends object>({
   doctype,
   records = [],
+  totalCount,
   columns: customColumns,
   table: suppliedTable,
   children,
@@ -293,8 +295,8 @@ export function DocTypeListTemplate<TRecord extends object>({
           title={title ?? listName}
           description={
             description ??
-            `${visibleRecordCount} ${
-              visibleRecordCount === 1 ? "record" : "records"
+            `${totalCount ?? visibleRecordCount} ${
+              (totalCount ?? visibleRecordCount) === 1 ? "record" : "records"
             }`
           }
           actions={toolbarActions}
