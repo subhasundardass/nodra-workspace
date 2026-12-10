@@ -68,12 +68,12 @@ function RouteComponent() {
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);
   const [buyer, setBuyer] = useState("All");
-  const [transactionType, setTransactionType] = useState("All");
+  const [transactionType, setTransactionType] = useState("Receipt");
   const [appliedFilters, setAppliedFilters] = useState<Filters>({
     fromDate: today,
     toDate: today,
     buyer: "All",
-    transactionType: "All",
+    transactionType: "Receipt",
   });
   const [records, setRecords] = useState<BuyerPaymentRecord[]>([]);
   const [buyers, setBuyers] = useState<BuyerOption[]>([]);
@@ -177,12 +177,12 @@ function RouteComponent() {
     setFromDate(today);
     setToDate(today);
     setBuyer("All");
-    setTransactionType("All");
+    setTransactionType("Receipt");
     setAppliedFilters({
       fromDate: today,
       toDate: today,
       buyer: "All",
-      transactionType: "All",
+      transactionType: "Receipt",
     });
     table.setPageIndex(0);
   };
