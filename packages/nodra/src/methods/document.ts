@@ -51,6 +51,12 @@ export interface DocumentMethodApp {
       },
     ): Promise<DocumentLike[]>;
 
+    getCount(
+      doctype: string,
+      filters?: Filters,
+      orFilters?: Filters,
+    ): Promise<number>;
+
     transition(doc: DocumentLike, action: string): Promise<DocumentLike>;
   };
 
@@ -270,8 +276,10 @@ export function registerDocumentMethods(
       const app = await getApp();
       const meta = app.registry.get(doctype);
 
+      // Permission
       assertPermission(meta, "read", ctx.user);
 
+      // Pagination
       const requestedLimit = Number(ctx.args.limit ?? 20);
       const requestedOffset = Number(ctx.args.offset ?? 0);
 
@@ -283,7 +291,7 @@ export function registerDocumentMethods(
         ? Math.max(0, Math.trunc(requestedOffset))
         : 0;
 
-      // Order
+      // Sorting
       const requestedOrderBy =
         typeof ctx.args.orderBy === "string" ? ctx.args.orderBy.trim() : "";
 
@@ -293,27 +301,34 @@ export function registerDocumentMethods(
           ? `${meta.sort_field} ${meta.sort_order ?? "asc"}`
           : "modified desc");
 
-      //--Linked Field
+      // Fields (including linked fields)
       const fields = Array.isArray(ctx.args.fields)
         ? ctx.args.fields.filter(
             (field): field is string => typeof field === "string",
           )
         : undefined;
 
+      // Filters
       const filters = getFilters(ctx.args.filters, "filters");
       const orFilters = getFilters(ctx.args.orFilters, "orFilters");
 
-      const docs = await app.orm.getList(doctype, {
-        limit,
-        offset,
-        orderBy,
-        fields,
-        filters,
-        orFilters,
-      });
+      // Fetch documents and count matching records
+      const [docs, total_count] = await Promise.all([
+        app.orm.getList(doctype, {
+          limit,
+          offset,
+          orderBy,
+          fields,
+          filters,
+          orFilters,
+        }),
+
+        app.orm.getCount(doctype, filters, orFilters),
+      ]);
 
       return {
-        documents: docs.map((doc) => doc.getData()),
+        documents: docs.map((doc: DocumentLike) => doc.getData()),
+        total_count,
         limit,
         offset,
       };
