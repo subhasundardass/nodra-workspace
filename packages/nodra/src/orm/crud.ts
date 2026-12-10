@@ -1964,8 +1964,14 @@ export class ORM {
       );
     }
     for (const f of meta.fields) {
-      if (ftype(f) !== "Link") continue;
-      const allowed = up[opts(f)];
+      const type = ftype(f);
+      if (type !== "Link" && type !== "DynamicLink") continue;
+      // A Dynamic Link stores its target DocType in the field named by
+      // `options`; apply the same user-permission rule as a static Link once
+      // that target is known.
+      const target = type === "Link" ? opts(f) : get(opts(f));
+      if (typeof target !== "string" || target.length === 0) continue;
+      const allowed = up[target];
       const v = get(f.fieldname);
       if (
         allowed &&
@@ -1975,7 +1981,7 @@ export class ORM {
         !allowed.includes(String(v))
       ) {
         throw new PermissionError(
-          `${s.user} is not permitted to use ${opts(f)} ${String(v)}`,
+          `${s.user} is not permitted to use ${target} ${String(v)}`,
         );
       }
     }
@@ -1992,11 +1998,31 @@ export class ORM {
     const own = up[meta.name];
     if (own) out.push(`t."name" = ANY(${ctx.p(own)})`);
     for (const f of meta.fields) {
-      if (ftype(f) !== "Link") continue;
-      const allowed = up[opts(f)];
-      if (!allowed) continue;
-      const col = `t.${ident(f.fieldname)}`;
-      out.push(`(${col} = ANY(${ctx.p(allowed)}) OR ${col} IS NULL)`);
+      const type = ftype(f);
+      if (type === "Link") {
+        const allowed = up[opts(f)];
+        if (!allowed) continue;
+        const col = `t.${ident(f.fieldname)}`;
+        out.push(`(${col} = ANY(${ctx.p(allowed)}) OR ${col} IS NULL)`);
+        continue;
+      }
+
+      if (type === "DynamicLink") {
+        const targetField = opts(f);
+        if (!targetField) continue;
+
+        const targetCol = `t.${ident(targetField)}`;
+        const valueCol = `t.${ident(f.fieldname)}`;
+        // A dynamic target can name any DocType. Restrict rows for each
+        // target that has a user-permission list; leave other targets alone,
+        // matching the behavior of static Links without a configured list.
+        for (const [target, allowed] of Object.entries(up)) {
+          out.push(
+            `(${targetCol} IS DISTINCT FROM ${ctx.p(target)} OR ` +
+              `${valueCol} = ANY(${ctx.p(allowed)}) OR ${valueCol} IS NULL)`,
+          );
+        }
+      }
     }
     return out;
   }
