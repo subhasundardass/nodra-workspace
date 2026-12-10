@@ -1,10 +1,13 @@
-import type { DocTypeDefinition, FieldPermissionRule } from '../core/doctype/schema';
-import { PermissionError } from '../core/errors';
-import type { UserContext } from './permission';
+import type {
+  DocTypeDefinition,
+  FieldPermissionRule,
+} from "../core/doctype/schema";
+import { PermissionError } from "../core/errors";
+import type { UserContext } from "./permission";
 
 export type { FieldPermissionRule };
 
-type FieldPermissionAction = 'read' | 'write';
+type FieldPermissionAction = "read" | "write";
 
 function evaluateCondition(
   condition: string,
@@ -34,21 +37,26 @@ export function hasFieldPermission(
 
   if (!field) return false;
 
-  if (action === 'write' && field.read_only) {
+  if (action === "write" && field.read_only) {
     return false;
   }
 
-  if (user.roles.includes('System Manager') || user.roles.includes('Admin')) {
+  if (
+    user.roles.includes("System Manager") ||
+    user.roles.includes("Administrator")
+  ) {
     return true;
   }
 
-  const rule = doctype.field_permissions?.find((r) => user.roles.includes(r.role));
+  const rule = doctype.field_permissions?.find((r) =>
+    user.roles.includes(r.role),
+  );
 
   if (!rule) return false;
 
-  const allowedFields = action === 'read' ? rule.read : rule.write;
+  const allowedFields = action === "read" ? rule.read : rule.write;
 
-  if (allowedFields.includes('*')) return true;
+  if (allowedFields.includes("*")) return true;
 
   const hasAccess = allowedFields.includes(fieldname);
 
@@ -59,24 +67,34 @@ export function hasFieldPermission(
   return hasAccess;
 }
 
-export function getVisibleFields(doctype: DocTypeDefinition, user: UserContext): string[] {
-  const rule = doctype.field_permissions?.find((r) => user.roles.includes(r.role));
+export function getVisibleFields(
+  doctype: DocTypeDefinition,
+  user: UserContext,
+): string[] {
+  const rule = doctype.field_permissions?.find((r) =>
+    user.roles.includes(r.role),
+  );
 
   if (!rule) return [];
 
-  if (rule.read.includes('*')) {
+  if (rule.read.includes("*")) {
     return doctype.fields.map((f) => f.fieldname);
   }
 
   return rule.read;
 }
 
-export function getEditableFields(doctype: DocTypeDefinition, user: UserContext): string[] {
-  const rule = doctype.field_permissions?.find((r) => user.roles.includes(r.role));
+export function getEditableFields(
+  doctype: DocTypeDefinition,
+  user: UserContext,
+): string[] {
+  const rule = doctype.field_permissions?.find((r) =>
+    user.roles.includes(r.role),
+  );
 
   if (!rule) return [];
 
-  if (rule.write.includes('*')) {
+  if (rule.write.includes("*")) {
     return doctype.fields.filter((f) => !f.read_only).map((f) => f.fieldname);
   }
 
