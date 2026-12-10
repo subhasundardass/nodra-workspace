@@ -6,8 +6,13 @@
  * Register this module from the app's method bootstrap.
  */
 import type { MethodRegistry } from "nodra";
+import {
+  hasPermission,
+  NotFoundError,
+  PermissionError,
+  ValidationError,
+} from "nodra";
 import { Filters, ListOptions } from "nodra/orm/crud";
-import { Lots } from "../../../doctypes/lots/lots";
 import { getNodra } from "../nodra-app";
 import { serialise } from "../http";
 
@@ -19,6 +24,163 @@ type LotReportArgs = {
   original_brand?: string;
   workflow_state?: string;
 };
+
+type LookupSearchBy = "any" | "lot_no" | "factory" | "original_brand" | "grade";
+type LookupRow = Record<string, unknown>;
+
+const LOOKUP_FIELDS: Record<LookupSearchBy, string[]> = {
+  any: ["lot_no", "name", "id", "factory", "original_brand", "grade"],
+  lot_no: ["lot_no", "name"],
+  factory: ["factory"],
+  original_brand: ["original_brand"],
+  grade: ["grade"],
+};
+
+function getName(value: unknown): string {
+  return String(value ?? "").trim();
+}
+
+function toRows(documents: Array<{ getData?: () => LookupRow }>): LookupRow[] {
+  return documents.map((document) => serialise(document));
+}
+
+async function getLifecycle(
+  app: Awaited<ReturnType<typeof getNodra>>,
+  lot: LookupRow,
+  user: NonNullable<Parameters<typeof hasPermission>[2]>,
+) {
+  const lotName = getName(lot.name);
+  const readable = (doctype: string) =>
+    hasPermission(app.registry.get(doctype), "read", user);
+  const restricted: string[] = [];
+  const stageReadable: Record<string, boolean> = {};
+
+  for (const doctype of [
+    "TeaTesting",
+    "OfferSheet",
+    "SaleBook",
+    "Dispatch",
+    "SalesInvoice",
+    "StockLedger",
+  ]) {
+    stageReadable[doctype] = readable(doctype);
+    if (!stageReadable[doctype]) restricted.push(doctype);
+  }
+
+  const [testing, sales, stockMovements] = await Promise.all([
+    stageReadable.TeaTesting
+      ? app.orm.getList("TeaTesting", {
+          filters: { lot: lotName },
+          orderBy: "sample_date desc",
+        })
+      : Promise.resolve([]),
+    stageReadable.SaleBook
+      ? app.orm.getList("SaleBook", {
+          filters: { lot: lotName },
+          orderBy: "sale_date desc",
+        })
+      : Promise.resolve([]),
+    stageReadable.StockLedger
+      ? app.orm.getList("StockLedger", {
+          filters: { lot: lotName },
+          orderBy: "posting_date asc",
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const saleRows = toRows(sales);
+  const saleNames = saleRows.map((sale) => getName(sale.name)).filter(Boolean);
+
+  const [offerItems, invoiceItems, dispatches] = await Promise.all([
+    stageReadable.OfferSheet
+      ? app.orm.database.query<LookupRow>(
+          `SELECT * FROM tab_offer_lots
+           WHERE lot = $1 AND parenttype = $2 AND parentfield = $3
+           ORDER BY creation DESC`,
+          [lotName, "OfferSheet", "offer_lots"],
+        )
+      : Promise.resolve([]),
+    stageReadable.SalesInvoice
+      ? app.orm.database.query<LookupRow>(
+          `SELECT * FROM tab_sales_invoice_item
+           WHERE lot = $1 AND parenttype = $2 AND parentfield = $3
+           ORDER BY creation DESC`,
+          [lotName, "SalesInvoice", "items"],
+        )
+      : Promise.resolve([]),
+    stageReadable.Dispatch && stageReadable.SaleBook && saleNames.length > 0
+      ? app.orm.getList("Dispatch", {
+          filters: { sale_book: ["in", saleNames] },
+          orderBy: "dispatch_date desc",
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const offerRows = offerItems as LookupRow[];
+  const invoiceItemRows = invoiceItems as LookupRow[];
+  const offerNames = [...new Set(offerRows.map((row) => getName(row.parent)).filter(Boolean))];
+  const invoiceNames = [...new Set(invoiceItemRows.map((row) => getName(row.parent)).filter(Boolean))];
+
+  const [offers, invoices] = await Promise.all([
+    stageReadable.OfferSheet && offerNames.length > 0
+      ? app.orm.getList("OfferSheet", {
+          filters: { name: ["in", offerNames] },
+          orderBy: "offer_date desc",
+          limit: offerNames.length,
+        })
+      : Promise.resolve([]),
+    stageReadable.SalesInvoice && invoiceNames.length > 0
+      ? app.orm.getList("SalesInvoice", {
+          filters: { name: ["in", invoiceNames] },
+          orderBy: "invoice_date desc",
+          limit: invoiceNames.length,
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const offerDocuments = toRows(offers);
+  const invoiceDocuments = toRows(invoices);
+  const readableOfferNames = new Set(
+    offerDocuments.map((offer) => getName(offer.name)),
+  );
+  const readableInvoiceNames = new Set(
+    invoiceDocuments.map((invoice) => getName(invoice.name)),
+  );
+  const dispatchRows = stageReadable.Dispatch ? toRows(dispatches) : [];
+  const partyNames = [...new Set(dispatchRows.map((row) => getName(row.party)).filter(Boolean))];
+  const partyTitles = new Map<string, string>();
+
+  if (partyNames.length > 0 && readable("Party")) {
+    const parties = await app.orm.getList("Party", {
+      filters: { name: ["in", partyNames] },
+      fields: ["name", "title"],
+      limit: partyNames.length,
+    });
+    for (const party of toRows(parties)) {
+      partyTitles.set(getName(party.name), getName(party.title));
+    }
+  }
+
+  return {
+    lot,
+    testing: stageReadable.TeaTesting ? toRows(testing) : [],
+    offerItems: offerRows.filter((row) =>
+      readableOfferNames.has(getName(row.parent)),
+    ),
+    offers: offerDocuments,
+    sales: saleRows,
+    dispatches: dispatchRows.map((row) => ({
+      ...row,
+      buyer_name: partyTitles.get(getName(row.party)) || getName(row.party),
+    })),
+    invoiceItems: invoiceItemRows.filter((row) =>
+      readableInvoiceNames.has(getName(row.parent)),
+    ),
+    invoices: invoiceDocuments,
+    stockMovements: stageReadable.StockLedger ? toRows(stockMovements) : [],
+    restricted,
+  };
+}
 
 export function registerLotsMethods(registry: MethodRegistry): void {
   registry.register(
@@ -81,5 +243,100 @@ export function registerLotsMethods(registry: MethodRegistry): void {
     {
       requireAuth: true,
     },
+  );
+
+  registry.register(
+    "lots.lifecycle.lookup",
+    async (ctx) => {
+      const app = await getNodra();
+      const user = ctx.user;
+
+      if (!user || !hasPermission(app.registry.get("Lots"), "read", user)) {
+        throw new PermissionError(
+          "Lots",
+          "read",
+          "You do not have permission to look up lots.",
+        );
+      }
+
+      const selectedName = getName(ctx.args.lotName);
+      if (selectedName) {
+        try {
+          const lot = serialise(await app.orm.getDoc("Lots", selectedName));
+          return {
+            matches: [],
+            lifecycle: await getLifecycle(app, lot, user),
+          };
+        } catch (error) {
+          if (error instanceof NotFoundError) {
+            return { matches: [], lifecycle: null };
+          }
+          throw error;
+        }
+      }
+
+      const query = getName(ctx.args.query);
+      if (!query) return { matches: [], lifecycle: null };
+
+      const rawSearchBy = getName(ctx.args.searchBy) || "lot_no";
+      if (!Object.prototype.hasOwnProperty.call(LOOKUP_FIELDS, rawSearchBy)) {
+        throw new ValidationError("Unsupported lot search field.");
+      }
+      const searchBy = rawSearchBy as LookupSearchBy;
+
+      // Prefer an exact lot number match so the common lookup path uses the
+      // unique lot_no index and opens the lifecycle in one round trip.
+      if (searchBy === "lot_no" || searchBy === "any") {
+        const exactLot = await app.orm.getList("Lots", {
+          filters: { lot_no: query },
+          limit: 1,
+        });
+        if (exactLot[0]) {
+          const lot = serialise(exactLot[0]);
+          return {
+            matches: [],
+            lifecycle: await getLifecycle(app, lot, user),
+          };
+        }
+      }
+
+      const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+      const fields = LOOKUP_FIELDS[searchBy];
+      const matches = await app.orm.getList("Lots", {
+        orFilters: fields.map(
+          (field): [string, "like", unknown] => [field, "like", pattern],
+        ),
+        fields: [
+          "name",
+          "lot_no",
+          "factory",
+          "original_brand",
+          "grade",
+          "workflow_state",
+        ],
+        orderBy: "lot_no asc",
+        limit: 10,
+      });
+
+      const matchRows = toRows(matches).map((lot) => ({
+        name: getName(lot.name),
+        lot_no: getName(lot.lot_no),
+        factory: getName(lot.factory),
+        original_brand: getName(lot.original_brand),
+        grade: getName(lot.grade),
+        workflow_state: getName(lot.workflow_state),
+      }));
+
+      if (matchRows.length === 1) {
+        const lot = serialise(await app.orm.getDoc("Lots", matchRows[0]!.name));
+        return {
+          matches: matchRows,
+          lifecycle: await getLifecycle(app, lot, user),
+        };
+      }
+
+      return { matches: matchRows, lifecycle: null };
+    },
+    { requireAuth: true },
   );
 }
