@@ -18,6 +18,8 @@ import { NotFoundError, ValidationError } from "../core/errors";
 import { QueryBuilder } from "../database/query-builder";
 import { withTransaction } from "../database/transaction";
 import { recordAuditLog } from "./audit-log";
+import { hasFieldPermission } from "../permissions/field-permission";
+import type { UserContext } from "../permissions/permission";
 
 import {
   toWorkflowDefinition,
@@ -133,6 +135,8 @@ export interface ORMOptions {
   validateLinks?: boolean;
   /** Enforce doctype `permissions` + session userPermissions. Default: false. */
   enforcePermissions?: boolean;
+  /** Enforce DocType `field_permissions` on ORM reads and writes. Default: false. */
+  enforceFieldPermissions?: boolean;
   /** Reject saves when the row changed since the document was loaded. Default: false. */
   staleCheck?: boolean;
   /** Override where the session comes from (default: runWithSession / AsyncLocalStorage). */
@@ -552,6 +556,14 @@ export class ORM {
     await doc.beforeInsert();
     await doc.beforeSave();
 
+    this.assertFieldWriteAccess(
+      meta,
+      doc,
+      meta.fields
+        .filter((field) => doc.get(field.fieldname) !== undefined)
+        .map((field) => field.fieldname),
+    );
+
     const withChildren = this.hasChildren(meta);
     // Audit logging must share the document's transaction.
     const transactional = withChildren || meta.name !== "Audit Log";
@@ -656,7 +668,10 @@ export class ORM {
     const children = this.hasChildren(meta)
       ? await this.loadChildren(this.q, meta, name)
       : {};
-    return this.rowToDocument(meta, row, children);
+    return this.rowToDocument(
+      meta,
+      this.filterReadableFields(meta, { ...row, ...children }),
+    );
   }
 
   // ===========================================================================
@@ -711,7 +726,11 @@ export class ORM {
     let row: Row | null = null;
 
     // Use the advanced query compiler when required.
-    if (isAdvanced(listOptions) || this.options.enforcePermissions) {
+    if (
+      isAdvanced(listOptions) ||
+      this.options.enforcePermissions ||
+      (this.options.enforceFieldPermissions && !!meta.field_permissions?.length)
+    ) {
       const rows = await this.queryRows(doctype, listOptions);
       row = rows[0] ?? null;
     } else {
@@ -917,7 +936,11 @@ export class ORM {
     };
 
     // New features used, or permissions enforced -> new compiler
-    if (isAdvanced(options) || this.options.enforcePermissions) {
+    if (
+      isAdvanced(options) ||
+      this.options.enforcePermissions ||
+      (this.options.enforceFieldPermissions && !!meta.field_permissions?.length)
+    ) {
       const rows = await this.queryRows(doctype, listOptions ?? {});
       return toDocuments(rows);
     }
@@ -1308,6 +1331,8 @@ export class ORM {
       !!this.options.staleCheck ||
       submittable ||
       !!this.options.enforcePermissions ||
+      (!!this.options.enforceFieldPermissions &&
+        !!meta.field_permissions?.length) ||
       !!workflow;
 
     // True only while orm.transition() is persisting this document.
@@ -1333,6 +1358,20 @@ export class ORM {
         }
 
         this.checkDocAccess(meta, ptype, (key) => stored![key]);
+
+        if (mode !== "cancel") {
+          const changedFields = meta.fields
+            .filter(
+              (field) =>
+                doc.get(field.fieldname) !== undefined &&
+                !this.sameFieldValue(
+                  doc.get(field.fieldname),
+                  stored![field.fieldname],
+                ),
+            )
+            .map((field) => field.fieldname);
+          this.assertFieldWriteAccess(meta, doc, changedFields);
+        }
 
         // ---------------------------------------------------------------
         // WORKFLOW SECURITY GUARDS
@@ -2300,6 +2339,101 @@ export class ORM {
     return doc;
   }
 
+  /** Remove unreadable custom fields from ORM results when enforcement is enabled. */
+  private filterReadableFields(meta: DocTypeDefinition, source: Row): Row {
+    if (
+      !this.options.enforceFieldPermissions ||
+      !meta.field_permissions?.length
+    ) {
+      return source;
+    }
+
+    const user = this.fieldPermissionUser(meta);
+    const result: Row = { ...source };
+    const standardFields = new Set([
+      "name",
+      "owner",
+      "creation",
+      "modified",
+      "modified_by",
+      "docstatus",
+      "idx",
+    ]);
+
+    for (const field of meta.fields) {
+      if (standardFields.has(field.fieldname)) continue;
+      if (
+        Object.prototype.hasOwnProperty.call(result, field.fieldname) &&
+        !hasFieldPermission(meta, field.fieldname, "read", user, result)
+      ) {
+        delete result[field.fieldname];
+        continue;
+      }
+
+      // Child rows are separate DocTypes and use their own field rules.
+      if (isTable(field) && Array.isArray(result[field.fieldname])) {
+        const childMeta = this.registry.get(opts(field));
+        result[field.fieldname] = (result[field.fieldname] as Row[]).map(
+          (child) => this.filterReadableFields(childMeta, child),
+        );
+      }
+    }
+
+    return result;
+  }
+
+  private fieldPermissionUser(meta: DocTypeDefinition): UserContext {
+    const session = this.session();
+    if (!session) {
+      throw new PermissionError(
+        `No session: cannot enforce field permissions for ${meta.name}`,
+      );
+    }
+
+    return {
+      email: session.user,
+      roles:
+        session.user === "Administrator" &&
+        !session.roles.includes("Administrator")
+          ? [...session.roles, "Administrator"]
+          : session.roles,
+    };
+  }
+
+  private assertFieldWriteAccess(
+    meta: DocTypeDefinition,
+    doc: Document,
+    fieldnames: string[],
+  ): void {
+    if (
+      !this.options.enforceFieldPermissions ||
+      !meta.field_permissions?.length ||
+      fieldnames.length === 0
+    ) {
+      return;
+    }
+
+    const user = this.fieldPermissionUser(meta);
+    const values = doc.getData();
+    for (const fieldname of fieldnames) {
+      if (!hasFieldPermission(meta, fieldname, "write", user, values)) {
+        throw new PermissionError(
+          `${user.email} is not permitted to write ${meta.name}.${fieldname}`,
+        );
+      }
+    }
+  }
+
+  private sameFieldValue(left: unknown, right: unknown): boolean {
+    if (Object.is(left, right)) return true;
+    if (left === undefined || right === undefined) return false;
+    try {
+      return JSON.stringify(left) === JSON.stringify(right);
+    } catch {
+      return false;
+    }
+  }
+
   private applyRowToDocument(doc: Document, row: Row): void {
     for (const [key, value] of Object.entries(row)) {
       doc.set(key, value);
@@ -2366,7 +2500,7 @@ export class ORM {
           if (r[k] !== null && r[k] !== undefined) r[k] = Number(r[k]);
       }
     }
-    return rows;
+    return rows.map((row) => this.filterReadableFields(meta, row));
   }
 
   /** "name" | "link.col" | "*" | "sum(amount) as total" | "count(*)" | "count(distinct member)" */

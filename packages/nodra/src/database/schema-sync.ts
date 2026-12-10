@@ -21,6 +21,8 @@ export interface ColumnInfo {
   is_nullable: string; // 'YES' or 'NO'
   column_default: string | null;
   is_unique: boolean;
+  /** True when this column is the table's single-column primary key. */
+  is_primary_key?: boolean;
 }
 
 // --- Reserved words that need quoting ---
@@ -205,7 +207,11 @@ export class SchemaSync {
 
       // Existing column: add UNIQUE index if missing.
       if (existingColumn) {
-        if (field.unique && !existingColumn.is_unique) {
+        if (
+          field.fieldname !== "name" &&
+          field.unique &&
+          !existingColumn.is_unique
+        ) {
           const indexName = `uq_${tableName}_${fieldName}`;
 
           alterStatements.push(
@@ -226,11 +232,13 @@ export class SchemaSync {
 
       let colDef = `${quoteIdent(field.fieldname)} ${pgType}`;
 
-      if (field.reqd) {
+      if (field.fieldname === "name") {
+        colDef += " PRIMARY KEY";
+      } else if (field.reqd) {
         colDef += " NOT NULL";
       }
 
-      if (field.unique) {
+      if (field.fieldname !== "name" && field.unique) {
         colDef += " UNIQUE";
       }
 
@@ -239,6 +247,15 @@ export class SchemaSync {
       }
 
       alterStatements.push(`ALTER TABLE ${tableName} ADD COLUMN ${colDef}`);
+    }
+
+    // Existing `name` columns need the same invariant as newly created
+    // tables. The migrator validates data before executing this statement.
+    const existingName = existingColumnMap.get("name");
+    if (existingName && existingName.is_primary_key !== true) {
+      alterStatements.push(
+        `ALTER TABLE ${tableName} ADD PRIMARY KEY (${quoteIdent("name")})`,
+      );
     }
 
     return alterStatements;
@@ -266,6 +283,12 @@ export class SchemaSync {
     }
 
     let def = `${quoteIdent(field.fieldname)} ${pgType}`;
+
+    // Every DocType record is addressed by `name` throughout the ORM.
+    // Make that identity unique and non-null at the database boundary.
+    if (field.fieldname === "name") {
+      return `${def} PRIMARY KEY`;
+    }
 
     if (field.reqd) {
       def += " NOT NULL";

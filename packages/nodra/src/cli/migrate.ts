@@ -81,6 +81,20 @@ export class MigrateCommand implements Command {
             AND i.indexprs IS NULL
             AND i.indnkeyatts = 1
         ) AS is_unique
+        , EXISTS (
+          SELECT 1
+          FROM pg_index i
+          JOIN pg_class t ON t.oid = i.indrelid
+          JOIN pg_namespace n ON n.oid = t.relnamespace
+          JOIN pg_attribute a ON a.attrelid = t.oid
+            AND a.attnum = i.indkey[0]
+          WHERE n.nspname = c.table_schema
+            AND t.relname = c.table_name
+            AND a.attname = c.column_name
+            AND i.indisprimary
+            AND i.indisvalid
+            AND i.indnkeyatts = 1
+        ) AS is_primary_key
       FROM information_schema.columns c
       WHERE c.table_schema = current_schema()
         AND c.table_name = $1
@@ -90,6 +104,88 @@ export class MigrateCommand implements Command {
     );
 
     return result.rows;
+  }
+
+  private async getPrimaryKeyColumns(tableName: string): Promise<string[]> {
+    const result = await this.pool.query<{ column_name: string }>(
+      `
+        SELECT a.attname AS column_name
+        FROM pg_constraint con
+        JOIN pg_class t ON t.oid = con.conrelid
+        JOIN pg_namespace n ON n.oid = t.relnamespace
+        CROSS JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS key(attnum, ord)
+        JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = key.attnum
+        WHERE con.contype = 'p'
+          AND n.nspname = current_schema()
+          AND t.relname = $1
+        ORDER BY key.ord
+      `,
+      [tableName],
+    );
+
+    return result.rows.map((row) => row.column_name);
+  }
+
+  /** Validate data before upgrading an existing table to name as its primary key. */
+  private async assertNamePrimaryKeyCanBeAdded(
+    tableName: string,
+    existingColumns: ColumnInfo[],
+  ): Promise<void> {
+    const primaryKeyColumns = await this.getPrimaryKeyColumns(tableName);
+
+    if (primaryKeyColumns.length > 0) {
+      if (primaryKeyColumns.length === 1 && primaryKeyColumns[0] === "name") {
+        return;
+      }
+
+      throw new Error(
+        `Cannot migrate ${tableName}: existing primary key is ` +
+          `(${primaryKeyColumns.join(", ")}); expected a single-column primary key on name.`,
+      );
+    }
+
+    const hasNameColumn = existingColumns.some(
+      (column) => column.column_name === "name",
+    );
+
+    if (!hasNameColumn) {
+      const count = await this.pool.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM ${tableName}`,
+      );
+      if (Number(count.rows[0]?.count ?? 0) > 0) {
+        throw new Error(
+          `Cannot migrate ${tableName}: it has rows but no name column. ` +
+            "Add and populate unique, non-null names before retrying.",
+        );
+      }
+      return;
+    }
+
+    const integrity = await this.pool.query<{
+      has_null_name: boolean;
+      has_duplicate_name: boolean;
+    }>(
+      `
+        SELECT
+          EXISTS (SELECT 1 FROM ${tableName} WHERE name IS NULL) AS has_null_name,
+          EXISTS (
+            SELECT name FROM ${tableName}
+            GROUP BY name HAVING COUNT(*) > 1
+          ) AS has_duplicate_name
+      `,
+    );
+    const row = integrity.rows[0];
+
+    if (row?.has_null_name || row?.has_duplicate_name) {
+      const problems = [
+        row.has_null_name ? "NULL names" : undefined,
+        row.has_duplicate_name ? "duplicate names" : undefined,
+      ].filter(Boolean);
+      throw new Error(
+        `Cannot migrate ${tableName}: found ${problems.join(" and ")}. ` +
+          "Resolve these rows and rerun the migration.",
+      );
+    }
   }
 
   private async tableExists(tableName: string): Promise<boolean> {
@@ -299,6 +395,11 @@ export class MigrateCommand implements Command {
           }
 
           const existingColumns = await this.getExistingColumns(tableName);
+
+          await this.assertNamePrimaryKeyCanBeAdded(
+            tableName,
+            existingColumns,
+          );
 
           const alterStatements = this.schemaSync.generateAlterTable(
             doctype,
