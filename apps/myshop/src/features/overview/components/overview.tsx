@@ -1,15 +1,20 @@
 import {
   Boxes,
+  CircleAlert,
   CheckCircle2,
   ChevronRight,
   FileText,
   FlaskConical,
+  HandCoins,
   Package,
   Receipt,
   Truck,
 } from "lucide-react";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { callMethod } from "@/lib/call-method";
 
 import {
   Select,
@@ -36,10 +41,10 @@ import {
   YAxis,
 } from "recharts";
 
-const metrics = [
+const metricDefinitions = [
   {
     title: "Total Lots",
-    value: "—",
+    value: "0",
     description: "Registered lots",
     icon: Package,
     color: "text-blue-600",
@@ -47,7 +52,7 @@ const metrics = [
   },
   {
     title: "Available Stock",
-    value: "—",
+    value: "0 kg",
     description: "Total available Kgs",
     icon: Boxes,
     color: "text-amber-600",
@@ -55,7 +60,7 @@ const metrics = [
   },
   {
     title: "Pending Dispatch",
-    value: "—",
+    value: "0",
     description: "Lots awaiting dispatch",
     icon: Truck,
     color: "text-rose-600",
@@ -63,19 +68,27 @@ const metrics = [
   },
   {
     title: "Total Sales Value",
-    value: "—",
+    value: "₹0",
     description: "Completed sales",
     icon: Receipt,
     color: "text-emerald-600",
     bg: "bg-emerald-50 dark:bg-emerald-950/40",
   },
+  {
+    title: "Outstanding",
+    value: "₹0",
+    description: "Buyer balance due",
+    icon: HandCoins,
+    color: "text-orange-600",
+    bg: "bg-orange-50 dark:bg-orange-950/40",
+  },
 ];
 
-const operations = [
+const operationDefinitions = [
   {
     label: "Pending Testing",
     description: "Lots awaiting testing",
-    count: "—",
+    count: "0",
     icon: FlaskConical,
     color: "text-violet-600",
     bg: "bg-violet-50 dark:bg-violet-950/40",
@@ -83,7 +96,7 @@ const operations = [
   {
     label: "Pending Offers",
     description: "Lots awaiting offers",
-    count: "—",
+    count: "0",
     icon: FileText,
     color: "text-orange-600",
     bg: "bg-orange-50 dark:bg-orange-950/40",
@@ -91,7 +104,7 @@ const operations = [
   {
     label: "Pending Dispatch",
     description: "Lots awaiting dispatch",
-    count: "—",
+    count: "0",
     icon: Truck,
     color: "text-amber-600",
     bg: "bg-amber-50 dark:bg-amber-950/40",
@@ -99,27 +112,76 @@ const operations = [
   {
     label: "Dispatched Today",
     description: "Today's completed dispatches",
-    count: "—",
+    count: "0",
     icon: CheckCircle2,
     color: "text-emerald-600",
     bg: "bg-emerald-50 dark:bg-emerald-950/40",
   },
 ];
 
-const performanceData = [
-  { month: "Apr", lots: 42, dispatched: 28, sales: 420000 },
-  { month: "May", lots: 48, dispatched: 34, sales: 510000 },
-  { month: "Jun", lots: 45, dispatched: 38, sales: 570000 },
-  { month: "Jul", lots: 56, dispatched: 41, sales: 620000 },
-  { month: "Aug", lots: 62, dispatched: 46, sales: 710000 },
-  { month: "Sep", lots: 58, dispatched: 49, sales: 680000 },
-  { month: "Oct", lots: 67, dispatched: 53, sales: 790000 },
-  { month: "Nov", lots: 72, dispatched: 59, sales: 850000 },
-  { month: "Dec", lots: 64, dispatched: 56, sales: 820000 },
-  { month: "Jan", lots: 78, dispatched: 65, sales: 960000 },
-  { month: "Feb", lots: 74, dispatched: 68, sales: 1020000 },
-  { month: "Mar", lots: 86, dispatched: 75, sales: 1180000 },
-];
+type DashboardLot = {
+  name: string;
+  lot_no?: string;
+  entry_date?: string;
+  arrival_date?: string;
+  bags?: number;
+  net_kg_per_bag?: number;
+};
+type DashboardSale = {
+  name: string;
+  sale_book_name?: string;
+  lot_no?: string;
+  party_name?: string;
+  broker_name?: string;
+  sold_quantity?: number;
+  rate?: number;
+  total_amount?: number;
+  sale_date?: string;
+};
+type DashboardStock = {
+  name: string;
+  factory?: string;
+  warehouse?: string;
+  factory_quantity?: number;
+  warehouse_quantity?: number;
+  total_kgs?: number;
+};
+type DashboardDispatch = { documents?: unknown[]; total_count?: number };
+type DashboardDispatchRow = { dispatch_date?: string; sale_date?: string };
+type DashboardList<T> = { documents?: T[]; total_count?: number };
+type BuyerOutstandingResponse = {
+  partyBalances?: { balance: number }[];
+};
+
+function getPeriodRange(
+  period: "this_week" | "this_month" | "last_3_months" | "this_year",
+) {
+  const now = new Date();
+  const start = new Date(now);
+  if (period === "this_week") start.setDate(now.getDate() - now.getDay());
+  if (period === "this_month") start.setDate(1);
+  if (period === "last_3_months") start.setMonth(now.getMonth() - 2, 1);
+  if (period === "this_year") start.setMonth(0, 1);
+  const date = (value: Date) =>
+    `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  return { from: date(start), to: date(now) };
+}
+
+function getPreviousPeriodRange(range: { from: string; to: string }) {
+  const start = new Date(`${range.from}T12:00:00`);
+  const end = new Date(`${range.to}T12:00:00`);
+  const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1);
+  const previousEnd = new Date(start);
+  previousEnd.setDate(previousEnd.getDate() - 1);
+  const previousStart = new Date(previousEnd);
+  previousStart.setDate(previousStart.getDate() - days + 1);
+  const format = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return { from: format(previousStart), to: format(previousEnd) };
+}
+
+const money = (value: number) =>
+  `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
 function SectionHeading({
   title,
@@ -138,7 +200,11 @@ function SectionHeading({
   );
 }
 
-function MetricCard({ metric }: { metric: (typeof metrics)[number] }) {
+function MetricCard({
+  metric,
+}: {
+  metric: (typeof metricDefinitions)[number];
+}) {
   const Icon = metric.icon;
 
   return (
@@ -183,6 +249,261 @@ export default function TeaDashboard() {
     "this_week" | "this_month" | "last_3_months" | "this_year";
 
   const [period, setPeriod] = useState<DashboardPeriod>("this_month");
+  const range = getPeriodRange(period);
+  const previousRange = getPreviousPeriodRange(range);
+  const { data: lotsResult, isPending: lotsLoading } = useQuery({
+    queryKey: ["dashboard", "lots"],
+    queryFn: () =>
+      callMethod<DashboardList<DashboardLot>>("document.list", {
+        doctype: "Lots",
+        limit: 1000,
+        offset: 0,
+        fields: [
+          "name",
+          "lot_no",
+          "entry_date",
+          "arrival_date",
+          "bags",
+          "net_kg_per_bag",
+        ],
+      }),
+  });
+  const { data: salesResult, isPending: salesLoading } = useQuery({
+    queryKey: ["dashboard", "sales"],
+    queryFn: () =>
+      callMethod<DashboardList<DashboardSale>>("salebook.get_list", {
+        limit: 100,
+        offset: 0,
+        sort_order: "desc",
+      }),
+  });
+  const { data: salesReportResult, isPending: salesReportLoading } = useQuery({
+    queryKey: ["dashboard", "sales-period-report"],
+    queryFn: () =>
+      callMethod<DashboardList<DashboardSale>>("sale.report.index", {
+        limit: 1000,
+        offset: 0,
+        sort_order: "desc",
+      }),
+  });
+  const { data: stockResult, isPending: stockLoading } = useQuery({
+    queryKey: ["dashboard", "stock"],
+    queryFn: () =>
+      callMethod<DashboardList<DashboardStock>>("stock.report.index", {
+        limit: 10000,
+        offset: 0,
+      }),
+  });
+  const { data: dispatchResult, isPending: dispatchLoading } = useQuery({
+    queryKey: ["dashboard", "pending-dispatch"],
+    queryFn: () =>
+      callMethod<DashboardDispatch>("dispatch.get_pending_list", {
+        limit: 1,
+        offset: 0,
+      }),
+  });
+  const { data: completedDispatchResult } = useQuery({
+    queryKey: ["dashboard", "completed-dispatches"],
+    queryFn: () =>
+      callMethod<DashboardList<DashboardDispatchRow>>("document.list", {
+        doctype: "Dispatch",
+        limit: 1000,
+        offset: 0,
+        filters: { docstatus: 51 },
+        fields: ["name", "dispatch_date", "sale_date"],
+      }),
+  });
+  const { data: testingResult, isPending: testingLoading } = useQuery({
+    queryKey: ["dashboard", "pending-testing"],
+    queryFn: () =>
+      callMethod<DashboardList<Record<string, unknown>>>("document.list", {
+        doctype: "TeaTesting",
+        limit: 1000,
+        offset: 0,
+        filters: { docstatus: 0 },
+      }),
+  });
+  const { data: offersResult, isPending: offersLoading } = useQuery({
+    queryKey: ["dashboard", "pending-offers"],
+    queryFn: () =>
+      callMethod<DashboardList<Record<string, unknown>>>("document.list", {
+        doctype: "OfferSheet",
+        limit: 1000,
+        offset: 0,
+        filters: { docstatus: 0 },
+      }),
+  });
+  const { data: outstandingResult, isPending: outstandingLoading } = useQuery({
+    queryKey: ["dashboard", "buyer-outstanding", range.to],
+    queryFn: () =>
+      callMethod<BuyerOutstandingResponse>(
+        "accounting.get_buyer_outstanding_report",
+        { as_of_date: range.to, buyer: "All", broker: "All" },
+      ),
+  });
+
+  const lots = lotsResult?.documents ?? [];
+  const sales = salesResult?.documents ?? [];
+  const salesHistory = salesReportResult?.documents ?? [];
+  const stock = stockResult?.documents ?? [];
+  const inPeriod = (value?: string) =>
+    Boolean(value && value >= range.from && value <= range.to);
+  const salesInPeriod = salesHistory.filter((sale) => inPeriod(sale.sale_date));
+  const salesValue = salesInPeriod.reduce(
+    (sum, sale) => sum + Number(sale.total_amount ?? Number(sale.sold_quantity ?? 0) * Number(sale.rate ?? 0)),
+    0,
+  );
+  const previousSales = salesHistory.filter((sale) =>
+    Boolean(sale.sale_date && sale.sale_date >= previousRange.from && sale.sale_date <= previousRange.to),
+  );
+  const previousSalesValue = previousSales.reduce(
+    (sum, sale) => sum + Number(sale.total_amount ?? Number(sale.sold_quantity ?? 0) * Number(sale.rate ?? 0)),
+    0,
+  );
+  const lotsInPeriod = lots.filter((lot) => inPeriod(lot.entry_date ?? lot.arrival_date)).length;
+  const lotsInPreviousPeriod = lots.filter((lot) => {
+    const entryDate = lot.entry_date ?? lot.arrival_date;
+    return Boolean(entryDate && entryDate >= previousRange.from && entryDate <= previousRange.to);
+  }).length;
+  const salesChange = previousSalesValue > 0 ? ((salesValue - previousSalesValue) / previousSalesValue) * 100 : null;
+  const lotsChange = lotsInPreviousPeriod > 0 ? ((lotsInPeriod - lotsInPreviousPeriod) / lotsInPreviousPeriod) * 100 : null;
+  const outstandingValue = (outstandingResult?.partyBalances ?? []).reduce(
+    (sum, party) => sum + Number(party.balance ?? 0),
+    0,
+  );
+  const stockKgs = stock.reduce(
+    (sum, row) => sum + Number(row.total_kgs ?? 0),
+    0,
+  );
+  const completedDispatches = completedDispatchResult?.documents ?? [];
+  const todayString = new Date().toLocaleDateString("en-CA");
+  const dispatchedToday = completedDispatches.filter(
+    (row) => row.dispatch_date === todayString,
+  ).length;
+  const metrics = metricDefinitions.map((metric) => ({
+    ...metric,
+    value:
+      metric.title === "Total Lots"
+        ? lotsLoading
+          ? "…"
+          : (lotsResult?.total_count ?? lots.length).toLocaleString("en-IN")
+        : metric.title === "Available Stock"
+          ? stockLoading
+            ? "…"
+            : `${stockKgs.toLocaleString("en-IN", { maximumFractionDigits: 0 })} kg`
+          : metric.title === "Pending Dispatch"
+            ? dispatchLoading
+              ? "…"
+              : (dispatchResult?.total_count ?? 0).toLocaleString("en-IN")
+            : metric.title === "Outstanding"
+              ? outstandingLoading
+                ? "…"
+                : money(outstandingValue)
+              : salesLoading
+                ? "…"
+                : money(salesValue),
+  }));
+  const operations = operationDefinitions.map((item) => ({
+    ...item,
+    count:
+      item.label === "Pending Testing"
+        ? String(
+            testingResult?.total_count ?? testingResult?.documents?.length ?? 0,
+          )
+        : item.label === "Pending Offers"
+          ? String(
+              offersResult?.total_count ?? offersResult?.documents?.length ?? 0,
+            )
+          : item.label === "Pending Dispatch"
+            ? String(dispatchResult?.total_count ?? 0)
+            : String(dispatchedToday),
+  }));
+  const performanceData = Array.from({ length: 12 }, (_, index) => {
+    const month = (3 + index) % 12;
+    const year =
+      new Date().getFullYear() -
+      (new Date().getMonth() < 3 ? 1 : 0) +
+      (month < 3 ? 1 : 0);
+    const monthStart = `${year}-${String(month + 1).padStart(2, "0")}`;
+    const monthLots = lots.filter(
+      (lot) =>
+        (lot.entry_date ?? lot.arrival_date ?? "").slice(0, 7) === monthStart,
+    ).length;
+    const monthSales = salesHistory.filter(
+      (sale) => sale.sale_date?.slice(0, 7) === monthStart,
+    );
+    return {
+      month: new Intl.DateTimeFormat("en", { month: "short" }).format(
+        new Date(year, month, 1),
+      ),
+      lots: monthLots,
+      dispatched: completedDispatches.filter(
+        (row) => row.dispatch_date?.slice(0, 7) === monthStart,
+      ).length,
+      sales: monthSales.reduce(
+        (sum, sale) =>
+          sum + Number(sale.sold_quantity ?? 0) * Number(sale.rate ?? 0),
+        0,
+      ),
+    };
+  });
+  const recentSales = [...sales]
+    .sort((a, b) => (b.sale_date ?? "").localeCompare(a.sale_date ?? ""))
+    .slice(0, 5);
+  const stockByLocation = new Map<
+    string,
+    { kind: string; location: string; lots: number; kgs: number }
+  >();
+  for (const row of stock) {
+    const balances = [
+      {
+        kind: "Factory",
+        location: row.factory?.trim(),
+        kgs: Number(row.factory_quantity ?? 0),
+      },
+      {
+        kind: "Warehouse",
+        location: row.warehouse?.trim(),
+        kgs: Number(row.warehouse_quantity ?? 0),
+      },
+    ];
+    for (const balance of balances) {
+      if (!balance.location || balance.kgs <= 0) continue;
+      const key = `${balance.kind}:${balance.location}`;
+      const current = stockByLocation.get(key) ?? {
+        kind: balance.kind,
+        location: balance.location,
+        lots: 0,
+        kgs: 0,
+      };
+      current.lots += 1;
+      current.kgs += balance.kgs;
+      stockByLocation.set(key, current);
+    }
+  }
+  const stockRows = [...stockByLocation.values()]
+    .sort((a, b) => b.kgs - a.kgs)
+    .slice(0, 8);
+  const comparisonLoading = lotsLoading || salesReportLoading;
+  const exceptionsLoading = testingLoading || offersLoading || dispatchLoading || outstandingLoading;
+  const salesChangeLabel = salesChange === null
+    ? "No prior sales"
+    : `${salesChange >= 0 ? "+" : ""}${salesChange.toFixed(1)}%`;
+  const lotsChangeLabel = lotsChange === null
+    ? "No prior lots"
+    : `${lotsChange >= 0 ? "+" : ""}${lotsChange.toFixed(1)}%`;
+  const pendingTestingCount = testingResult?.total_count ?? testingResult?.documents?.length ?? 0;
+  const pendingOffersCount = offersResult?.total_count ?? offersResult?.documents?.length ?? 0;
+  const pendingDispatchCount = dispatchResult?.total_count ?? 0;
+  const buyersWithBalance = (outstandingResult?.partyBalances ?? []).filter(
+    (party) => Number(party.balance ?? 0) > 0,
+  ).length;
+  const actionItems = [
+    { label: "Testing records to complete", count: pendingTestingCount, to: "/dashboard/tea-testing/" },
+    { label: "Offers awaiting confirmation", count: pendingOffersCount, to: "/dashboard/offers/" },
+    { label: "Sales awaiting dispatch", count: pendingDispatchCount, to: "/dashboard/dispatch/pending-dispatch" },
+    { label: "Buyers with outstanding balances", count: buyersWithBalance, to: "/dashboard/accounting/buyer-outstanding/" },
+  ].filter((item) => item.count > 0);
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
@@ -214,7 +535,7 @@ export default function TeaDashboard() {
 
       {/* Business Metrics */}
       <section>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {metrics.map((metric) => (
             <MetricCard key={metric.title} metric={metric} />
           ))}
@@ -273,7 +594,7 @@ export default function TeaDashboard() {
             <CardHeader className="px-4">
               <CardTitle className="text-base">Business Performance</CardTitle>
               <CardDescription>
-                April – March · Financial year overview
+                {range.from} to {range.to} · Based on recorded activity
               </CardDescription>
             </CardHeader>
 
@@ -405,6 +726,62 @@ export default function TeaDashboard() {
         </div>
       </section>
 
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Card className="gap-3 rounded-md py-4 shadow-none">
+          <CardHeader className="px-4">
+            <CardTitle className="text-base">Period Comparison</CardTitle>
+            <CardDescription>
+              {range.from} – {range.to} compared with {previousRange.from} – {previousRange.to}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3 px-4 sm:grid-cols-2">
+            <div className="rounded-md border p-3">
+              <p className="text-xs text-muted-foreground">Sales value</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums">{comparisonLoading ? "…" : money(salesValue)}</p>
+              <div className="mt-1 flex items-center justify-between gap-2 text-xs">
+                <span className={salesChange !== null && salesChange >= 0 ? "text-emerald-600" : "text-rose-600"}>{comparisonLoading ? "Loading comparison" : salesChangeLabel}</span>
+                <span className="text-muted-foreground">Previous {comparisonLoading ? "…" : money(previousSalesValue)}</span>
+              </div>
+            </div>
+            <div className="rounded-md border p-3">
+              <p className="text-xs text-muted-foreground">Lots registered</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums">{comparisonLoading ? "…" : lotsInPeriod.toLocaleString("en-IN")}</p>
+              <div className="mt-1 flex items-center justify-between gap-2 text-xs">
+                <span className={lotsChange !== null && lotsChange >= 0 ? "text-emerald-600" : "text-rose-600"}>{comparisonLoading ? "Loading comparison" : lotsChangeLabel}</span>
+                <span className="text-muted-foreground">Previous {comparisonLoading ? "…" : lotsInPreviousPeriod.toLocaleString("en-IN")}</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="gap-3 rounded-md py-4 shadow-none">
+          <CardHeader className="px-4">
+            <div className="flex items-center gap-2">
+              <CircleAlert className="size-4 text-amber-600" />
+              <CardTitle className="text-base">Exceptions Needing Action</CardTitle>
+            </div>
+            <CardDescription>Open work queues and buyer balances that may need follow-up.</CardDescription>
+          </CardHeader>
+          <CardContent className="px-4">
+            {exceptionsLoading ? (
+              <p className="py-3 text-sm text-muted-foreground">Checking open queues…</p>
+            ) : actionItems.length === 0 ? (
+              <p className="py-3 text-sm text-muted-foreground">No open items need attention.</p>
+            ) : (
+              <div className="divide-y">
+                {actionItems.map((item) => (
+                  <Link key={item.label} to={item.to} className="flex items-center gap-3 py-3 text-sm hover:text-primary">
+                    <span className="min-w-0 flex-1">{item.label}</span>
+                    <span className="font-semibold tabular-nums">{item.count.toLocaleString("en-IN")}</span>
+                    <ChevronRight className="size-4 text-muted-foreground" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
       {/* Recent Sales and Stock Levels */}
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {/* Recent Sales */}
@@ -431,7 +808,28 @@ export default function TeaDashboard() {
               </thead>
 
               <tbody>
-                <EmptyTableRow colSpan={5} />
+                {salesLoading ? (
+                  <EmptyTableRow colSpan={5} />
+                ) : recentSales.length === 0 ? (
+                  <EmptyTableRow colSpan={5} />
+                ) : (
+                  recentSales.map((sale) => (
+                    <tr key={sale.name} className="border-b last:border-0">
+                      <td className="py-3 pr-3 font-medium">
+                        {sale.sale_book_name ?? sale.name}
+                      </td>
+                      <td className="py-3 pr-3">{sale.lot_no ?? "—"}</td>
+                      <td className="py-3 pr-3">{sale.party_name ?? "—"}</td>
+                      <td className="py-3 pr-3">{sale.broker_name ?? "—"}</td>
+                      <td className="py-3 text-right tabular-nums">
+                        {money(
+                          Number(sale.sold_quantity ?? 0) *
+                            Number(sale.rate ?? 0),
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </CardContent>
@@ -443,7 +841,7 @@ export default function TeaDashboard() {
             <div className="space-y-1">
               <CardTitle className="text-base">Stock Levels</CardTitle>
               <CardDescription>
-                Available inventory across locations
+                Available lots and kilograms by factory and warehouse
               </CardDescription>
             </div>
 
@@ -454,16 +852,39 @@ export default function TeaDashboard() {
             <table className="w-full min-w-[500px] text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="pb-3 pr-3 font-medium">Lot No</th>
-                  <th className="pb-3 pr-3 font-medium">Brand</th>
-                  <th className="pb-3 pr-3 font-medium">Factory</th>
-                  <th className="pb-3 pr-3 font-medium">Warehouse</th>
+                  <th className="pb-3 pr-3 font-medium">Location Type</th>
+                  <th className="pb-3 pr-3 font-medium">Location</th>
+                  <th className="pb-3 pr-3 text-right font-medium">
+                    Available Lots
+                  </th>
                   <th className="pb-3 text-right font-medium">Available Kgs</th>
                 </tr>
               </thead>
 
               <tbody>
-                <EmptyTableRow colSpan={5} />
+                {stockLoading ? (
+                  <EmptyTableRow colSpan={4} />
+                ) : stockRows.length === 0 ? (
+                  <EmptyTableRow colSpan={4} />
+                ) : (
+                  stockRows.map((row) => (
+                    <tr
+                      key={`${row.kind}:${row.location}`}
+                      className="border-b last:border-0"
+                    >
+                      <td className="py-3 pr-3">{row.kind}</td>
+                      <td className="py-3 pr-3 font-medium">{row.location}</td>
+                      <td className="py-3 pr-3 text-right tabular-nums">
+                        {row.lots.toLocaleString("en-IN")}
+                      </td>
+                      <td className="py-3 text-right tabular-nums">
+                        {row.kgs.toLocaleString("en-IN", {
+                          maximumFractionDigits: 2,
+                        })}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </CardContent>

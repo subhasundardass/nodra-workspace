@@ -7,6 +7,60 @@ import { transactionService } from "../services/accounting/transaction.service";
 
 export function registerAccountingMethods(registry: MethodRegistry): void {
   registry.register(
+    "accounting.get_buyer_ledger_statement",
+    async (ctx) => {
+      const buyer = String(ctx.args.buyer ?? "").trim();
+      const fromDate = String(ctx.args.from_date ?? "").trim();
+      const toDate = String(ctx.args.to_date ?? "").trim();
+      const app = await getNodra();
+      const buyerRows = await app.db.query<{ buyer: string; buyer_title: string }>(
+        `SELECT DISTINCT item.party AS buyer, party.title AS buyer_title
+         FROM ${toTableName("Transaction")} AS txn
+         INNER JOIN ${toTableName("TransactionItem")} AS item
+           ON item.parent = txn.name AND item.parenttype = 'Transaction' AND item.parentfield = 'items'
+         LEFT JOIN ${toTableName("Party")} AS party ON party.name = item.party
+         WHERE txn.docstatus = 51 AND item.party_type = 'Buyer'
+           AND item.party IS NOT NULL AND item.party <> ''
+         ORDER BY party.title ASC`,
+      );
+      if (!buyer) return { records: [], buyers: buyerRows, openingBalance: 0 };
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+        throw new Error("Select a valid From Date and To Date.");
+      }
+      if (fromDate > toDate) throw new Error("From Date cannot be greater than To Date.");
+      const transactionTable = toTableName("Transaction");
+      const itemTable = toTableName("TransactionItem");
+      const [openingRows, rows] = await Promise.all([
+        app.db.query<{ balance: number | string }>(
+          `SELECT COALESCE(SUM(COALESCE(item.debit, 0) - COALESCE(item.credit, 0)), 0) AS balance
+           FROM ${transactionTable} AS txn
+           INNER JOIN ${itemTable} AS item
+             ON item.parent = txn.name AND item.parenttype = 'Transaction' AND item.parentfield = 'items'
+           WHERE txn.docstatus = 51 AND item.party_type = 'Buyer' AND item.party = $1
+             AND txn.transaction_date < $2`, [buyer, fromDate]),
+        app.db.query<Record<string, unknown>>(
+          `SELECT txn.name AS transaction, txn.transaction_date,
+                  COALESCE(NULLIF(txn.reference_name, ''), txn.name) AS reference,
+                  COALESCE(NULLIF(txn.description, ''), item.description, '') AS description,
+                  item.debit, item.credit
+           FROM ${transactionTable} AS txn
+           INNER JOIN ${itemTable} AS item
+             ON item.parent = txn.name AND item.parenttype = 'Transaction' AND item.parentfield = 'items'
+           WHERE txn.docstatus = 51 AND item.party_type = 'Buyer' AND item.party = $1
+             AND txn.transaction_date >= $2 AND txn.transaction_date <= $3
+           ORDER BY txn.transaction_date ASC, txn.creation ASC, item.idx ASC`,
+          [buyer, fromDate, toDate]),
+      ]);
+      return {
+        records: rows.map((row) => ({ ...row, debit: Number(row.debit ?? 0), credit: Number(row.credit ?? 0) })),
+        buyers: buyerRows,
+        openingBalance: Number(openingRows[0]?.balance ?? 0),
+      };
+    },
+    { requireAuth: true },
+  );
+
+  registry.register(
     "accounting.get_buyer_open_invoices",
     async (ctx) => {
       const buyer = String(ctx.args.buyer ?? "").trim();
