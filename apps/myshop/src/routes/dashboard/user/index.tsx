@@ -1,5 +1,5 @@
-import DocTypeListTemplate from "@/components/doctype/templates/doctype-list-template";
-import { createColumns, TableColumns } from "@/features/master/user/columns";
+import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { createColumns, type TableColumns } from "@/features/master/user/columns";
 import { useDataTable } from "@/hooks/use-data-table";
 import { callMethod } from "@/lib/call-method";
 import {
@@ -53,12 +53,14 @@ export const Route = createFileRoute("/dashboard/user/")({
           "name",
           "full_name",
           "email",
+          "user_type",
+          "roles",
           "enabled",
           "last_login",
           "last_ip",
-          "user_type",
           "default_factory",
         ],
+        orderBy: "full_name asc",
         limit: pageSize,
         offset: (page - 1) * pageSize,
       }),
@@ -96,11 +98,14 @@ function RouteComponent() {
     manualPagination: true,
     initialState: {
       pagination: { pageIndex: page - 1, pageSize },
+      sorting: [{ id: "full_name", desc: false }],
     },
   });
 
   return (
     <DocTypeListTemplate
+      title="User Management"
+      description="Manage user accounts, roles, and factory assignments."
       doctype={doctype}
       records={users}
       totalCount={totalCount}
@@ -114,6 +119,6 @@ function RouteComponent() {
       }
       onRefresh={() => router.invalidate()}
       pageSize={pageSize}
-    ></DocTypeListTemplate>
+    />
   );
 }

@@ -30,15 +30,27 @@ export interface UserMethodApp {
       doctype: string,
       data: Record<string, unknown>,
     ): Promise<{ getData(): Record<string, unknown> }>;
+
+    update(
+      doctype: string,
+      name: string,
+      data: Record<string, unknown>,
+    ): Promise<{ getData(): Record<string, unknown> }>;
   };
 }
 
 const USER_FIELDS = [
   "name",
   "email",
+  "first_name",
+  "last_name",
   "full_name",
   "enabled",
   "user_type",
+  "roles",
+  "default_factory",
+  "last_login",
+  "last_ip",
 ] as const;
 
 function sanitizeUser(data: Record<string, unknown>): Record<string, unknown> {
@@ -207,12 +219,71 @@ export function registerUserMethods(
         password: passwordHash,
         user_type: userType,
         enabled,
+        default_factory: ctx.args.default_factory || null,
         roles: assignedRoles.map((role) => ({ role })),
       });
 
       return {
         user: sanitizeUser(user.getData()),
       };
+    },
+    {
+      requireAuth: true,
+      requiredRoles: ["System Manager"],
+    },
+  );
+
+  // Update a user's editable profile and access settings.
+  registry.register(
+    "users.update",
+    async (ctx) => {
+      const name = String(ctx.args.name ?? "").trim();
+      const firstName = String(ctx.args.first_name ?? "").trim();
+      const lastName = String(ctx.args.last_name ?? "").trim();
+      const userType = String(ctx.args.user_type ?? "");
+      const enabled = ctx.args.enabled;
+      const defaultFactory = ctx.args.default_factory;
+
+      if (!name) throw new ValidationError('"name" is required');
+      if (!firstName) throw new ValidationError("First name is required");
+      if (!["System Manager", "Website User"].includes(userType)) {
+        throw new ValidationError("Invalid user type");
+      }
+      if (typeof enabled !== "boolean") {
+        throw new ValidationError("Enabled must be a boolean");
+      }
+      if (defaultFactory !== null && defaultFactory !== undefined && typeof defaultFactory !== "string") {
+        throw new ValidationError("Default factory must be a factory name or empty");
+      }
+
+      const assignedRoles = normalizeRoleNames(ctx.args.roles);
+      const app = await getApp();
+      assertUserDocType(app);
+
+      if (!app.registry.has("Role")) {
+        throw new ValidationError('DocType "Role" is not registered');
+      }
+      const availableRoles = await app.orm.getList("Role", { limit: 200 });
+      const validRoleNames = new Set(
+        availableRoles
+          .map((role) => role.getData().name)
+          .filter((role): role is string => typeof role === "string"),
+      );
+      for (const role of assignedRoles) {
+        if (!validRoleNames.has(role)) throw new ValidationError(`Unknown role: ${role}`);
+      }
+
+      const user = await app.resource.update("User", name, {
+        first_name: firstName,
+        last_name: lastName,
+        full_name: [firstName, lastName].filter(Boolean).join(" "),
+        user_type: userType,
+        enabled,
+        default_factory: defaultFactory || null,
+        roles: assignedRoles.map((role) => ({ role })),
+      });
+
+      return { user: sanitizeUser(user.getData()) };
     },
     {
       requireAuth: true,

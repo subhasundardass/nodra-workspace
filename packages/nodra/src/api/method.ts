@@ -369,5 +369,19 @@ export function formatResult(result: unknown): unknown {
 
 /** HTTP status for a thrown error: NodraError subclasses carry their own, anything else is 500. */
 export function methodErrorStatus(error: unknown): number {
-  return error instanceof NodraError ? error.httpStatus : 500;
+  if (error instanceof NodraError) return error.httpStatus;
+
+  // ORM permission errors are intentionally lightweight Error subclasses and
+  // do not extend NodraError. Preserve their forbidden status across method
+  // transports instead of turning them into generic server errors.
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    (error as { name?: unknown }).name === "PermissionError"
+  ) {
+    return 403;
+  }
+
+  return 500;
 }

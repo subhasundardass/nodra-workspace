@@ -49,10 +49,44 @@ function getErrorMessage(error: unknown): string {
   return String(error);
 }
 
+function getErrorStatus(error: unknown, depth = 0): number | undefined {
+  if (depth > 4 || typeof error !== "object" || error === null) return undefined;
+
+  const value = error as Record<string, unknown>;
+  for (const key of ["status", "statusCode", "httpStatus"]) {
+    const status = Number(value[key]);
+    if (Number.isInteger(status) && status >= 400 && status <= 599) {
+      return status;
+    }
+  }
+
+  return (
+    getErrorStatus(value.cause, depth + 1) ??
+    getErrorStatus(value.data, depth + 1) ??
+    getErrorStatus(value.error, depth + 1)
+  );
+}
+
+function hasPermissionErrorName(error: unknown, depth = 0): boolean {
+  if (depth > 4 || typeof error !== "object" || error === null) return false;
+
+  const value = error as Record<string, unknown>;
+  const name = String(value.name ?? value.type ?? "");
+  if (/permission|forbidden/i.test(name)) return true;
+
+  return (
+    hasPermissionErrorName(value.cause, depth + 1) ||
+    hasPermissionErrorName(value.data, depth + 1) ||
+    hasPermissionErrorName(value.error, depth + 1)
+  );
+}
+
 function isForbiddenError(error: unknown): boolean {
   const message = getErrorMessage(error);
 
   return (
+    getErrorStatus(error) === 403 ||
+    hasPermissionErrorName(error) ||
     /\b403\b/.test(message) ||
     /\bforbidden\b/i.test(message) ||
     /you need one of these roles/i.test(message) ||
@@ -69,7 +103,6 @@ function RootErrorComponent({
   reset: () => void;
 }) {
   const forbidden = isForbiddenError(error);
-  const message = getErrorMessage(error);
 
   return (
     <div
@@ -105,12 +138,6 @@ function RootErrorComponent({
             ? "Your account does not have permission to access this resource. Contact your administrator if you need access."
             : "An unexpected error occurred. You can try again."}
         </p>
-
-        {forbidden && (
-          <p className="mt-4 wrap-break-word rounded-md bg-muted p-3 text-left text-sm">
-            {message}
-          </p>
-        )}
 
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           <button
