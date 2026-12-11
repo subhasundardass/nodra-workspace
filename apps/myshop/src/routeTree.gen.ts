@@ -75,6 +75,7 @@ import { Route as DashboardTeaValuationNameRouteImport } from './routes/dashboar
 import { Route as DashboardUserIndexRouteImport } from './routes/dashboard/user/index'
 import { Route as DashboardUserNameRouteImport } from './routes/dashboard/user/$name'
 import { Route as DashboardUserNewRouteImport } from './routes/dashboard/user/new'
+import { Route as DashboardAccountingBuyerOutstandingIndexRouteImport } from './routes/dashboard/accounting/buyer-outstanding/index'
 import { Route as DashboardAccountingBuyerPaymentIndexRouteImport } from './routes/dashboard/accounting/buyer-payment/index'
 import { Route as DashboardAccountingReceiptEntryIndexRouteImport } from './routes/dashboard/accounting/receipt-entry/index'
 import { Route as DashboardBillingPendingInvoicesIndexRouteImport } from './routes/dashboard/billing/pending-invoices/index'
@@ -450,6 +451,12 @@ const DashboardUserNewRoute = DashboardUserNewRouteImport.update({
   path: '/user/new',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardAccountingBuyerOutstandingIndexRoute =
+  DashboardAccountingBuyerOutstandingIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardAccountingBuyerOutstandingRouteRoute,
+  } as any)
 const DashboardAccountingBuyerPaymentIndexRoute =
   DashboardAccountingBuyerPaymentIndexRouteImport.update({
     id: '/',
@@ -568,7 +575,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/accounting/broker-commission': typeof DashboardAccountingBrokerCommissionRouteRoute
   '/dashboard/accounting/broker-ledger': typeof DashboardAccountingBrokerLedgerRouteRoute
   '/dashboard/accounting/buyer-ledger': typeof DashboardAccountingBuyerLedgerRouteRoute
-  '/dashboard/accounting/buyer-outstanding': typeof DashboardAccountingBuyerOutstandingRouteRoute
+  '/dashboard/accounting/buyer-outstanding': typeof DashboardAccountingBuyerOutstandingRouteRouteWithChildren
   '/dashboard/accounting/buyer-payment': typeof DashboardAccountingBuyerPaymentRouteRouteWithChildren
   '/dashboard/reports/invoice': typeof DashboardReportsInvoiceRouteRouteWithChildren
   '/dashboard/reports/lot': typeof DashboardReportsLotRouteRouteWithChildren
@@ -626,6 +633,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/inventory/stock-transfer/new': typeof DashboardInventoryStockTransferNewRoute
   '/dashboard/master/discount/$name': typeof DashboardMasterDiscountNameRoute
   '/dashboard/master/discount/new': typeof DashboardMasterDiscountNewRoute
+  '/dashboard/accounting/buyer-outstanding/': typeof DashboardAccountingBuyerOutstandingIndexRoute
   '/dashboard/accounting/buyer-payment/': typeof DashboardAccountingBuyerPaymentIndexRoute
   '/dashboard/accounting/receipt-entry/': typeof DashboardAccountingReceiptEntryIndexRoute
   '/dashboard/billing/pending-invoices/': typeof DashboardBillingPendingInvoicesIndexRoute
@@ -651,7 +659,6 @@ export interface FileRoutesByTo {
   '/dashboard/accounting/broker-commission': typeof DashboardAccountingBrokerCommissionRouteRoute
   '/dashboard/accounting/broker-ledger': typeof DashboardAccountingBrokerLedgerRouteRoute
   '/dashboard/accounting/buyer-ledger': typeof DashboardAccountingBuyerLedgerRouteRoute
-  '/dashboard/accounting/buyer-outstanding': typeof DashboardAccountingBuyerOutstandingRouteRoute
   '/api/method/$methodPath': typeof ApiMethodMethodPathRoute
   '/dashboard/broker/$name': typeof DashboardBrokerNameRoute
   '/dashboard/broker/new': typeof DashboardBrokerNewRoute
@@ -703,6 +710,7 @@ export interface FileRoutesByTo {
   '/dashboard/inventory/stock-transfer/new': typeof DashboardInventoryStockTransferNewRoute
   '/dashboard/master/discount/$name': typeof DashboardMasterDiscountNameRoute
   '/dashboard/master/discount/new': typeof DashboardMasterDiscountNewRoute
+  '/dashboard/accounting/buyer-outstanding': typeof DashboardAccountingBuyerOutstandingIndexRoute
   '/dashboard/accounting/buyer-payment': typeof DashboardAccountingBuyerPaymentIndexRoute
   '/dashboard/accounting/receipt-entry': typeof DashboardAccountingReceiptEntryIndexRoute
   '/dashboard/billing/pending-invoices': typeof DashboardBillingPendingInvoicesIndexRoute
@@ -731,7 +739,7 @@ export interface FileRoutesById {
   '/dashboard/accounting/broker-commission': typeof DashboardAccountingBrokerCommissionRouteRoute
   '/dashboard/accounting/broker-ledger': typeof DashboardAccountingBrokerLedgerRouteRoute
   '/dashboard/accounting/buyer-ledger': typeof DashboardAccountingBuyerLedgerRouteRoute
-  '/dashboard/accounting/buyer-outstanding': typeof DashboardAccountingBuyerOutstandingRouteRoute
+  '/dashboard/accounting/buyer-outstanding': typeof DashboardAccountingBuyerOutstandingRouteRouteWithChildren
   '/dashboard/accounting/buyer-payment': typeof DashboardAccountingBuyerPaymentRouteRouteWithChildren
   '/dashboard/reports/invoice': typeof DashboardReportsInvoiceRouteRouteWithChildren
   '/dashboard/reports/lot': typeof DashboardReportsLotRouteRouteWithChildren
@@ -789,6 +797,7 @@ export interface FileRoutesById {
   '/dashboard/inventory/stock-transfer/new': typeof DashboardInventoryStockTransferNewRoute
   '/dashboard/master/discount/$name': typeof DashboardMasterDiscountNameRoute
   '/dashboard/master/discount/new': typeof DashboardMasterDiscountNewRoute
+  '/dashboard/accounting/buyer-outstanding/': typeof DashboardAccountingBuyerOutstandingIndexRoute
   '/dashboard/accounting/buyer-payment/': typeof DashboardAccountingBuyerPaymentIndexRoute
   '/dashboard/accounting/receipt-entry/': typeof DashboardAccountingReceiptEntryIndexRoute
   '/dashboard/billing/pending-invoices/': typeof DashboardBillingPendingInvoicesIndexRoute
@@ -876,6 +885,7 @@ export interface FileRouteTypes {
     | '/dashboard/inventory/stock-transfer/new'
     | '/dashboard/master/discount/$name'
     | '/dashboard/master/discount/new'
+    | '/dashboard/accounting/buyer-outstanding/'
     | '/dashboard/accounting/buyer-payment/'
     | '/dashboard/accounting/receipt-entry/'
     | '/dashboard/billing/pending-invoices/'
@@ -901,7 +911,6 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/broker-commission'
     | '/dashboard/accounting/broker-ledger'
     | '/dashboard/accounting/buyer-ledger'
-    | '/dashboard/accounting/buyer-outstanding'
     | '/api/method/$methodPath'
     | '/dashboard/broker/$name'
     | '/dashboard/broker/new'
@@ -953,6 +962,7 @@ export interface FileRouteTypes {
     | '/dashboard/inventory/stock-transfer/new'
     | '/dashboard/master/discount/$name'
     | '/dashboard/master/discount/new'
+    | '/dashboard/accounting/buyer-outstanding'
     | '/dashboard/accounting/buyer-payment'
     | '/dashboard/accounting/receipt-entry'
     | '/dashboard/billing/pending-invoices'
@@ -1038,6 +1048,7 @@ export interface FileRouteTypes {
     | '/dashboard/inventory/stock-transfer/new'
     | '/dashboard/master/discount/$name'
     | '/dashboard/master/discount/new'
+    | '/dashboard/accounting/buyer-outstanding/'
     | '/dashboard/accounting/buyer-payment/'
     | '/dashboard/accounting/receipt-entry/'
     | '/dashboard/billing/pending-invoices/'
@@ -1526,6 +1537,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardUserNewRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/accounting/buyer-outstanding/': {
+      id: '/dashboard/accounting/buyer-outstanding/'
+      path: '/'
+      fullPath: '/dashboard/accounting/buyer-outstanding/'
+      preLoaderRoute: typeof DashboardAccountingBuyerOutstandingIndexRouteImport
+      parentRoute: typeof DashboardAccountingBuyerOutstandingRouteRoute
+    }
     '/dashboard/accounting/buyer-payment/': {
       id: '/dashboard/accounting/buyer-payment/'
       path: '/'
@@ -1648,6 +1666,21 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DashboardAccountingBuyerOutstandingRouteRouteChildren {
+  DashboardAccountingBuyerOutstandingIndexRoute: typeof DashboardAccountingBuyerOutstandingIndexRoute
+}
+
+const DashboardAccountingBuyerOutstandingRouteRouteChildren: DashboardAccountingBuyerOutstandingRouteRouteChildren =
+  {
+    DashboardAccountingBuyerOutstandingIndexRoute:
+      DashboardAccountingBuyerOutstandingIndexRoute,
+  }
+
+const DashboardAccountingBuyerOutstandingRouteRouteWithChildren =
+  DashboardAccountingBuyerOutstandingRouteRoute._addFileChildren(
+    DashboardAccountingBuyerOutstandingRouteRouteChildren,
+  )
+
 interface DashboardAccountingBuyerPaymentRouteRouteChildren {
   DashboardAccountingBuyerPaymentIndexRoute: typeof DashboardAccountingBuyerPaymentIndexRoute
 }
@@ -1667,7 +1700,7 @@ interface DashboardAccountingRouteRouteChildren {
   DashboardAccountingBrokerCommissionRouteRoute: typeof DashboardAccountingBrokerCommissionRouteRoute
   DashboardAccountingBrokerLedgerRouteRoute: typeof DashboardAccountingBrokerLedgerRouteRoute
   DashboardAccountingBuyerLedgerRouteRoute: typeof DashboardAccountingBuyerLedgerRouteRoute
-  DashboardAccountingBuyerOutstandingRouteRoute: typeof DashboardAccountingBuyerOutstandingRouteRoute
+  DashboardAccountingBuyerOutstandingRouteRoute: typeof DashboardAccountingBuyerOutstandingRouteRouteWithChildren
   DashboardAccountingBuyerPaymentRouteRoute: typeof DashboardAccountingBuyerPaymentRouteRouteWithChildren
   DashboardAccountingReceiptEntryIndexRoute: typeof DashboardAccountingReceiptEntryIndexRoute
 }
@@ -1681,7 +1714,7 @@ const DashboardAccountingRouteRouteChildren: DashboardAccountingRouteRouteChildr
     DashboardAccountingBuyerLedgerRouteRoute:
       DashboardAccountingBuyerLedgerRouteRoute,
     DashboardAccountingBuyerOutstandingRouteRoute:
-      DashboardAccountingBuyerOutstandingRouteRoute,
+      DashboardAccountingBuyerOutstandingRouteRouteWithChildren,
     DashboardAccountingBuyerPaymentRouteRoute:
       DashboardAccountingBuyerPaymentRouteRouteWithChildren,
     DashboardAccountingReceiptEntryIndexRoute:

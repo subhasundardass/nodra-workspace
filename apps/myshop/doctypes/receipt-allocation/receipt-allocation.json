@@ -1,0 +1,28 @@
+{
+  "name": "ReceiptAllocation",
+  "module": "Accounting",
+  "description": "Links buyer receipt amounts to sales invoices",
+  "naming_rule": "field",
+  "is_submittable": false,
+  "is_child": true,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "fields": [
+    {
+      "fieldname": "invoice",
+      "fieldtype": "Link",
+      "label": "Sales Invoice",
+      "options": "SalesInvoice",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "allocated_amount",
+      "fieldtype": "Currency",
+      "label": "Allocated Amount",
+      "reqd": true,
+      "in_list_view": true
+    }
+  ]
+}

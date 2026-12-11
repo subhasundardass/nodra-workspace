@@ -25,6 +25,9 @@ function RouteComponent() {
   const [buyerBalance, setBuyerBalance] = useState<number | null>(null);
   const [balanceLoading, setBalanceLoading] = useState(false);
   const [selectedBuyer, setSelectedBuyer] = useState("");
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10));
+  const [openInvoices, setOpenInvoices] = useState<{ invoice: string; invoice_date: string; outstanding: number }[]>([]);
+  const [allocations, setAllocations] = useState<Record<string, string>>({});
 
   const [saving, setSaving] = useState(false);
 
@@ -66,11 +69,43 @@ function RouteComponent() {
     };
   }, [selectedBuyer]);
 
+  useEffect(() => {
+    let active = true;
+    if (!selectedBuyer || !selectedDate) {
+      setOpenInvoices([]);
+      return () => { active = false; };
+    }
+    setOpenInvoices([]);
+    void callMethod<{ invoices: { invoice: string; invoice_date: string; outstanding: number }[] }>(
+      "accounting.get_buyer_open_invoices",
+      { buyer: selectedBuyer, as_of_date: selectedDate },
+    ).then(({ invoices }) => {
+      if (active) setOpenInvoices(invoices ?? []);
+    }).catch((error: unknown) => {
+      if (active) toast.error(error instanceof Error ? error.message : "Failed to load open invoices.");
+    });
+    return () => { active = false; };
+  }, [selectedBuyer, selectedDate]);
+
   const handleSubmit = async (values: Record<string, unknown>) => {
     try {
       setSaving(true);
 
-      await callMethod("accounting.create_receipt_entry", values);
+      const invoiceAllocations = Object.entries(allocations)
+        .map(([invoice, value]) => ({ invoice, allocated_amount: Number(value) }))
+        .filter((row) => row.allocated_amount > 0);
+      const amountReceived = Number(values.amount_received ?? 0);
+      const totalAllocated = invoiceAllocations.reduce(
+        (total, row) => total + row.allocated_amount,
+        0,
+      );
+      if (Math.abs(totalAllocated - amountReceived) > 0.01) {
+        throw new Error("Invoice allocations must equal the amount received.");
+      }
+      await callMethod("accounting.create_receipt_entry", {
+        ...values,
+        allocations: invoiceAllocations,
+      });
 
       toast.success("Receipt Entry created successfully");
 
@@ -115,7 +150,18 @@ function RouteComponent() {
           buyerBalance={buyerBalance}
           balanceLoading={balanceLoading}
           buyerTitleField="title"
-          onBuyerChange={setSelectedBuyer}
+          onBuyerChange={(buyer) => {
+            setSelectedBuyer(buyer);
+            setAllocations({});
+          }}
+          selectedBuyer={selectedBuyer}
+          onDateChange={(date) => {
+            setSelectedDate(date);
+            setAllocations({});
+          }}
+          openInvoices={openInvoices}
+          allocations={allocations}
+          onAllocationChange={(invoice, amount) => setAllocations((current) => ({ ...current, [invoice]: amount }))}
         />
       )}
     </DocTypeFormTemplate>

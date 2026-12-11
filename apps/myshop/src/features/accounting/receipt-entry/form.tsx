@@ -5,6 +5,7 @@ import { LinkField } from "@/components/doctype/fields/link-field";
 import type { NodraForm } from "@/components/doctype/templates/doctype-form-template";
 import { Textarea } from "@/components/ui/textarea";
 import DateField from "@/components/doctype/fields/date-field";
+import { formatDate } from "@/lib/format";
 
 interface ReceiptEntryFormProps {
   form: NodraForm;
@@ -12,6 +13,15 @@ interface ReceiptEntryFormProps {
   balanceLoading?: boolean;
   buyerTitleField: string;
   onBuyerChange: (buyer: string) => void;
+  selectedBuyer: string;
+  onDateChange: (date: string) => void;
+  openInvoices: {
+    invoice: string;
+    invoice_date: string;
+    outstanding: number;
+  }[];
+  allocations: Record<string, string>;
+  onAllocationChange: (invoice: string, amount: string) => void;
 }
 
 function FieldRow({
@@ -77,6 +87,11 @@ export function ReceiptEntryForm({
   balanceLoading = false,
   buyerTitleField,
   onBuyerChange,
+  selectedBuyer,
+  onDateChange,
+  openInvoices,
+  allocations,
+  onAllocationChange,
 }: ReceiptEntryFormProps) {
   return (
     <div className="space-y-2">
@@ -92,7 +107,10 @@ export function ReceiptEntryForm({
                 id={field.name}
                 name={field.name}
                 value={String(field.state.value ?? "")}
-                onChange={field.handleChange}
+                onChange={(value) => {
+                  field.handleChange(value);
+                  onDateChange(value);
+                }}
                 required
               />
             </FieldRow>
@@ -197,6 +215,105 @@ export function ReceiptEntryForm({
             </FieldRow>
           )}
         </form.Field>
+
+        <div className="md:col-span-2">
+          <form.Subscribe
+            selector={(state) => Number(state.values.amount_received ?? 0)}
+          >
+            {(amountReceived) => {
+              const allocated = Object.values(allocations).reduce(
+                (sum, value) => sum + (Number(value) || 0),
+                0,
+              );
+              const difference = Number(amountReceived || 0) - allocated;
+              const isTally = Math.abs(difference) <= 0.01;
+              return (
+                <section className="space-y-3 rounded-md border p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-semibold">
+                        Payment Allocation
+                      </h4>
+                      <p className="text-xs text-muted-foreground">
+                        Apply this receipt to one or more outstanding invoices.
+                      </p>
+                    </div>
+                    <div className="text-right text-sm">
+                      <div>Allocated {formatCurrency(allocated)}</div>
+                      <div>Received {formatCurrency(amountReceived || 0)}</div>
+                      <div className={isTally ? "font-medium text-green-600" : "font-medium text-destructive"}>
+                        {isTally
+                          ? "Amounts tally"
+                          : difference > 0
+                            ? `Unallocated ${formatCurrency(difference)}`
+                            : `Over allocated ${formatCurrency(-difference)}`}
+                      </div>
+                    </div>
+                  </div>
+                  {!selectedBuyer ? (
+                    <p className="text-sm text-muted-foreground">
+                      Select a buyer to load outstanding invoices.
+                    </p>
+                  ) : openInvoices.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No outstanding invoices for this buyer on the receipt
+                      date.
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[620px] text-sm">
+                        <thead>
+                          <tr className="border-b text-left">
+                            <th className="py-2 pr-3">Invoice Date</th>
+                            <th className="py-2 pr-3">Invoice</th>
+                            <th className="py-2 pr-3 text-right">
+                              Outstanding
+                            </th>
+                            <th className="w-40 py-2 text-right">Allocate</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {openInvoices.map((invoice) => (
+                            <tr
+                              key={invoice.invoice}
+                              className="border-b last:border-0"
+                            >
+                              <td className="py-2 pr-3">
+                                {formatDate(invoice.invoice_date)}
+                              </td>
+                              <td className="py-2 pr-3">{invoice.invoice}</td>
+                              <td className="py-2 pr-3 text-right tabular-nums">
+                                {formatCurrency(invoice.outstanding)}
+                              </td>
+                              <td className="py-2 text-right">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max={invoice.outstanding}
+                                  step="0.01"
+                                  value={allocations[invoice.invoice] ?? ""}
+                                  onChange={(event) =>
+                                    onAllocationChange(
+                                      invoice.invoice,
+                                      event.target.value,
+                                    )
+                                  }
+                                  className="h-9 w-36 rounded-md border border-input bg-background px-3 text-right tabular-nums"
+                                  aria-label={`Allocate amount to invoice ${invoice.invoice}`}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              );
+            }}
+          </form.Subscribe>
+        </div>
+
       </FormSection>
 
       {/* Payment Details */}

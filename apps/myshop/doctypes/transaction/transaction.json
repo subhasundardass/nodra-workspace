@@ -94,6 +94,12 @@
       "reqd": true
     },
     {
+      "fieldname": "allocations",
+      "fieldtype": "Table",
+      "label": "Invoice Allocations",
+      "options": "ReceiptAllocation"
+    },
+    {
       "fieldname": "total_debit",
       "fieldtype": "Currency",
       "label": "Total Debit",
