@@ -22,7 +22,7 @@ interface ListData {
 }
 
 export const Route = createFileRoute("/dashboard/lot/")({
-  pendingMs: 200,
+  pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   validateSearch: (search: Record<string, unknown>) => {
