@@ -115,6 +115,10 @@ export interface MethodRegistry {
   has(path: string): boolean;
   /** Run a method through the full pipeline. */
   execute(path: string, init: MethodCallInit): Promise<unknown>;
+  /** Install an application override resolver; overrides run after access control. */
+  setOverrideResolver?(
+    resolver: (path: string) => ((...args: unknown[]) => unknown) | undefined,
+  ): this;
   /** List all registered method paths. */
   list(): string[];
 }
@@ -124,6 +128,9 @@ const METHOD_PATH_PATTERN = /^[A-Za-z_][\w-]*(\.[A-Za-z_][\w-]*)*$/;
 export class DefaultMethodRegistry implements MethodRegistry {
   private readonly methods = new Map<string, MethodDefinition>();
   private readonly globalMiddleware: MethodMiddleware[] = [];
+  private overrideResolver?: (
+    path: string,
+  ) => ((...args: unknown[]) => unknown) | undefined;
 
   register<TArgs = Record<string, unknown>>(
     path: string,
@@ -147,6 +154,13 @@ export class DefaultMethodRegistry implements MethodRegistry {
 
   use(middleware: MethodMiddleware): this {
     this.globalMiddleware.push(middleware);
+    return this;
+  }
+
+  setOverrideResolver(
+    resolver: (path: string) => ((...args: unknown[]) => unknown) | undefined,
+  ): this {
+    this.overrideResolver = resolver;
     return this;
   }
 
@@ -182,7 +196,10 @@ export class DefaultMethodRegistry implements MethodRegistry {
       ...definition.middleware,
     ];
 
-    return compose(pipeline, (c) => definition.handler(c))(ctx);
+    return compose(pipeline, (c) => {
+      const override = this.overrideResolver?.(path);
+      return override ? override(c) : definition.handler(c);
+    })(ctx);
   }
 
   /** Clear all registered methods and global middleware (for tests). */
