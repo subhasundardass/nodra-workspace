@@ -15,7 +15,7 @@ import {
 } from "@/features/offers/columns";
 
 export const Route = createFileRoute("/dashboard/offers/")({
-  pendingMs: 200,
+  pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   validateSearch: (search: Record<string, unknown>) => {
