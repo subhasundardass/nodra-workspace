@@ -139,7 +139,7 @@ describe("ORM batched Link validation", () => {
         { fieldname: "customer", fieldtype: "Link", label: "Customer", options: "Party" },
         { fieldname: "supplier", fieldtype: "Link", label: "Supplier", options: "Party" },
         { fieldname: "party_type", fieldtype: "Data", label: "Party Type" },
-        { fieldname: "party", fieldtype: "Dynamic Link", label: "Party", options: "party_type" },
+        { fieldname: "party", fieldtype: "DynamicLink", label: "Party", options: "party_type" },
       ],
     };
     const query = vi.fn(async () => [
