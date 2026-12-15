@@ -1630,84 +1630,90 @@ export class ORM {
   async deleteDoc(doctype: string, name: string): Promise<void> {
     const meta = this.registry.get(doctype);
     this.assertNotVirtual(meta, "delete from");
-
-    // Load the document before deletion so its data remains available.
-    const doc = await this.getDoc(doctype, name);
     const tableName = toTableName(doctype);
     const user = this.user();
     const now = new Date();
-
-    this.checkDocAccess(meta, "delete", this.docGetter(doc));
-
-    if (this.isSubmittable(meta) && Number(doc.docstatus) === 1) {
-      throw new DocStatusError(
-        `${doctype} ${name} is submitted. Cancel it before deleting.`,
-      );
-    }
-
-    // Lifecycle: pre-delete
-    await doc.beforeDelete();
-
-    const withChildren = this.hasChildren(meta);
     const shouldAudit = meta.name !== "Audit Log";
 
-    // Build a snapshot before removing the document.
-    const before: Record<string, unknown> = {
-      name: doc.name,
-      owner: doc.owner,
-      creation: doc.creation,
-      modified: doc.modified,
-      modified_by: doc.modified_by,
-      docstatus: doc.docstatus,
-    };
+    // Read, authorize, run hooks, and delete under the same row lock.
+    // This prevents a concurrent submit/update from changing the document
+    // after the delete checks have passed.
+    const doc = await this.run(true, async (db) => {
+      const stored = await db.queryOne<Row>(
+        `SELECT * FROM ${tableName} WHERE name = $1 FOR UPDATE`,
+        [name],
+      );
 
-    for (const field of meta.fields) {
-      if (field.fieldtype === "Table") {
-        const value = doc.get(field.fieldname);
+      if (!stored) {
+        throw new NotFoundError(meta.name, name);
+      }
+
+      this.checkDocAccess(meta, "read", (key) => stored[key]);
+      this.checkDocAccess(meta, "delete", (key) => stored[key]);
+
+      const children = this.hasChildren(meta)
+        ? await this.loadChildren(db, meta, name)
+        : {};
+      const loaded = this.rowToDocument(
+        meta,
+        this.filterReadableFields(meta, { ...stored, ...children }),
+      );
+
+      if (this.isSubmittable(meta) && Number(stored.docstatus ?? 0) === 1) {
+        throw new DocStatusError(
+          `${doctype} ${name} is submitted. Cancel it before deleting.`,
+        );
+      }
+
+      // Lifecycle: pre-delete. The parent row remains locked while the
+      // controller validates deletion and while child/audit rows are removed.
+      await loaded.beforeDelete();
+
+      const before: Record<string, unknown> = {
+        name: loaded.name,
+        owner: loaded.owner,
+        creation: loaded.creation,
+        modified: loaded.modified,
+        modified_by: loaded.modified_by,
+        docstatus: loaded.docstatus,
+      };
+
+      for (const field of meta.fields) {
+        const value = loaded.get(field.fieldname);
         if (value !== undefined) {
           before[field.fieldname] = value;
         }
-        continue;
       }
 
-      const value = doc.get(field.fieldname);
-      if (value !== undefined) {
-        before[field.fieldname] = value;
+      let auditName: string | undefined;
+
+      if (shouldAudit) {
+        const auditMeta = this.registry.get("Audit Log");
+        const auditDoc = new Document(auditMeta, {
+          owner: user ?? DEFAULT_USER,
+          creation: now,
+          modified: now,
+          modified_by: user ?? DEFAULT_USER,
+          docstatus: 0,
+        });
+
+        auditName = await this.generateName(auditMeta, auditDoc, now);
       }
-    }
 
-    // Generate the audit name before entering the deletion transaction.
-    let auditName: string | undefined;
-
-    if (shouldAudit) {
-      const auditMeta = this.registry.get("Audit Log");
-      const auditDoc = new Document(auditMeta, {
-        owner: user ?? DEFAULT_USER,
-        creation: now,
-        modified: now,
-        modified_by: user ?? DEFAULT_USER,
-        docstatus: 0,
-      });
-
-      auditName = await this.generateName(auditMeta, auditDoc, now);
-    }
-
-    // Force a transaction so deletion and its audit entry are atomic.
-    await this.run(true, async (db) => {
-      if (withChildren) {
+      if (this.hasChildren(meta)) {
         for (const field of meta.fields.filter(isTable)) {
           await db.execute(
             `DELETE FROM ${toTableName(opts(field))}
-           WHERE parent = $1
-             AND parenttype = $2
-             AND parentfield = $3`,
+             WHERE parent = $1
+               AND parenttype = $2
+               AND parentfield = $3`,
             [name, meta.name, field.fieldname],
           );
         }
       }
 
       const deleted = await db.query<Row>(
-        `DELETE FROM ${tableName} WHERE name = $1 RETURNING *`,
+        `DELETE FROM ${tableName} WHERE name = $1 RETURNING name`,
         [name],
       );
 
@@ -1725,9 +1731,11 @@ export class ORM {
           before,
         });
       }
+
+      return loaded;
     });
 
-    // Lifecycle: post-delete
+    // Lifecycle: post-delete runs only after the database transaction commits.
     await doc.afterDelete();
   }
 
