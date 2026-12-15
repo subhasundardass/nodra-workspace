@@ -24,7 +24,7 @@ type ListData = {
 };
 
 export const Route = createFileRoute("/dashboard/tea-testing/")({
-  pendingMs: 200,
+  pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   validateSearch: (search: Record<string, unknown>) => {
