@@ -163,7 +163,10 @@ export class ResourceAPI {
   /**
    * Check whether a document matching a name or filters exists.
    */
-  async exists(doctype: string, nameOrFilters: string | Filters): Promise<boolean> {
+  async exists(
+    doctype: string,
+    nameOrFilters: string | Filters,
+  ): Promise<boolean> {
     return this.orm.exists(doctype, nameOrFilters);
   }
 
