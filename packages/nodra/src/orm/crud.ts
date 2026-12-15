@@ -335,8 +335,6 @@ export class ORM {
   /** Where queries run: the pool-backed Database, or one transaction client. */
   private q: Queryable;
   private inTx = false;
-  /** Shared with transaction-scoped copies so the series table is created once. */
-  private seriesState: { ready?: Promise<void> } = {};
   private readonly workflowTransitionDocs = new Set<string>();
 
   constructor(
@@ -366,7 +364,6 @@ export class ORM {
       const scoped = new ORM(this.db, this.registry, this.options);
       scoped.q = client;
       scoped.inTx = true;
-      scoped.seriesState = this.seriesState;
       return fn(scoped);
     });
   }
@@ -2224,13 +2221,12 @@ export class ORM {
       (token) => tokens[token]!,
     );
 
-    this.seriesState.ready ??= this.db
-      .execute(
-        "CREATE TABLE IF NOT EXISTS nodra_series (name TEXT PRIMARY KEY, counter BIGINT NOT NULL DEFAULT 0)",
-      )
-      .then(() => undefined);
-
-    await this.seriesState.ready;
+    // Use the active query connection. Running DDL through this.db here
+    // would acquire a second pool connection and can deadlock when the pool
+    // has only one connection and this method is already inside a transaction.
+    await this.q.execute(
+      "CREATE TABLE IF NOT EXISTS nodra_series (name TEXT PRIMARY KEY, counter BIGINT NOT NULL DEFAULT 0)",
+    );
 
     const rows = await this.q.query<{ counter: string | number }>(
       `INSERT INTO nodra_series (name, counter)
@@ -2296,16 +2292,13 @@ export class ORM {
 
   /**Next Counter */
   private async nextCounter(key: string): Promise<string> {
-    this.seriesState.ready ??= this.db
-      .execute(
-        `CREATE TABLE IF NOT EXISTS nodra_series (
+    // Keep table creation on the current connection for transaction safety.
+    await this.q.execute(
+      `CREATE TABLE IF NOT EXISTS nodra_series (
         name TEXT PRIMARY KEY,
         counter BIGINT NOT NULL DEFAULT 0
       )`,
-      )
-      .then(() => undefined);
-
-    await this.seriesState.ready;
+    );
 
     const rows = await this.q.query<{ counter: string | number }>(
       `INSERT INTO nodra_series (name, counter)
