@@ -35,6 +35,9 @@ import { ResourceAPI } from "../api/resource";
 import { registerAppMethods } from "./identity";
 import { discoverWorkflowHooks } from "../orm/workflow-hook-loader";
 import { injectStandardFields } from "../core/doctype/schema";
+import { EventEmitter } from "../events/emitter";
+import { HookRegistryManager } from "../hooks/registry";
+import type { HookHandlerResolver, HooksConfig } from "../hooks/types";
 
 const require = createRequire(import.meta.url);
 
@@ -54,6 +57,12 @@ export interface NodraAppOptions {
   methodModules?: Modules;
 
   workflowHookModules?: Modules;
+
+  /** Application hook configurations loaded during startup. */
+  applicationHooks?: Array<{ appName: string; config: HooksConfig }>;
+
+  /** Resolves configured hook paths against eagerly imported application modules. */
+  hookHandlerResolver?: HookHandlerResolver;
 
   /**
    * Redis key prefix for sessions.
@@ -110,6 +119,8 @@ export class NodraApp {
   readonly ormOptions: ORMOptions;
   readonly sessions: SessionManager;
   readonly auth: AuthService;
+  readonly events: EventEmitter;
+  readonly hooks: HookRegistryManager;
 
   private constructor(config: NodraConfig, options: NodraAppOptions) {
     this.config = config;
@@ -117,6 +128,11 @@ export class NodraApp {
 
     this.registry = new DocTypeRegistry();
     this.controllers = new DocTypeControllerRegistry();
+    this.events = new EventEmitter();
+    this.hooks = new HookRegistryManager(this.events, options.hookHandlerResolver);
+    for (const applicationHook of options.applicationHooks ?? []) {
+      this.hooks.registerAppHooks(applicationHook.appName, applicationHook.config);
+    }
     const workflowHooks = discoverWorkflowHooks(
       options.workflowHookModules ?? {},
     );
