@@ -359,8 +359,8 @@ export default function StockOverview() {
     (factoryFilter === "All" || location.type !== "factory" || location.id === factoryFilter) &&
     (warehouseFilter === "All" || location.type !== "warehouse" || location.id === warehouseFilter));
   const selectedLotRows = lotRows.filter((lot) => {
-    const matchesFactory = factoryFilter === "All" || !lot.factory || lot.factory === factoryFilter;
-    const matchesWarehouse = warehouseFilter === "All" || !lot.warehouse || lot.warehouse === warehouseFilter;
+    const matchesFactory = factoryFilter === "All" || lot.factory === factoryFilter;
+    const matchesWarehouse = warehouseFilter === "All" || lot.warehouse === warehouseFilter;
     const matchesBrand = brandFilter === "All" || lot.original_brand === brandFilter || lot.final_brand === brandFilter;
     const matchesGrade = gradeFilter === "All" || lot.grade === gradeFilter;
     const term = lotSearch.trim().toLowerCase();
@@ -447,7 +447,7 @@ export default function StockOverview() {
       </section>
 
       <section className="min-w-0 rounded-lg border bg-white p-3 dark:bg-card">
-        <SectionHeader title="Lot-wise Stock" icon={Package} action="View Stock Report" to="/dashboard/inventory/stock-report" />
+        <SectionHeader title="Lot-wise Stock" icon={Package} action="View Stock Report" to="/dashboard/reports/stock/" />
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="relative min-w-[200px] flex-1"><Search className="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" /><input value={lotSearch} onChange={(event) => setLotSearch(event.target.value)} placeholder="Search lot number, brand or grade…" className="h-8 w-full rounded-md border bg-background pl-8 pr-3 text-sm" /></div>
           <select value={brandFilter} onChange={(event) => setBrandFilter(event.target.value)} className="h-8 min-w-[145px] rounded-md border bg-background px-2 text-sm"><option value="All">All Brands</option>{brands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}</select>
