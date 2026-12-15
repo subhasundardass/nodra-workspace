@@ -4,6 +4,7 @@ import { Document } from "../core/document/document";
 import { DocTypeRegistry } from "../core/doctype/registry";
 import type { DocTypeDefinition } from "../core/doctype/schema";
 import { ORM } from "./crud";
+import type { ORMOptions } from "./crud";
 
 function createMeta(): DocTypeDefinition {
   return {
@@ -23,10 +24,13 @@ function createMeta(): DocTypeDefinition {
   };
 }
 
-function createOrm(meta: DocTypeDefinition = createMeta()) {
+function createOrm(
+  meta: DocTypeDefinition = createMeta(),
+  options: ORMOptions = {},
+) {
   const statements: string[] = [];
   const client = {
-    query: vi.fn(async (sql: string) => {
+    query: vi.fn(async (sql: string, _params?: unknown[]) => {
       statements.push(sql);
       return {
         rows: sql.includes("INSERT INTO nodra_series")
@@ -45,7 +49,7 @@ function createOrm(meta: DocTypeDefinition = createMeta()) {
   } as unknown as Database;
   const registry = new DocTypeRegistry();
   registry.register(meta);
-  const orm = new ORM(db, registry);
+  const orm = new ORM(db, registry, options);
 
   return {
     orm,
@@ -77,6 +81,48 @@ describe("ORM document lifecycle transactions", () => {
 
     expect(statements).toEqual(["BEGIN", "ROLLBACK"]);
     expect(client.release).toHaveBeenCalledOnce();
+  });
+
+  it("runs application document hooks in lifecycle order and applies mutations", async () => {
+    const events: string[] = [];
+    const meta = createMeta();
+    const { orm, client } = createOrm(meta, {
+      documentEventHooks: async (_doctype, event, data) => {
+        events.push(event);
+        if (event === "before_save") {
+          data.action = "updated by app hook";
+        }
+      },
+    });
+    const doc = new Document(meta, { name: "AUD-003", action: "original" });
+
+    await orm.insert(doc);
+
+    expect(events).toEqual([
+      "before_validate",
+      "validate",
+      "before_insert",
+      "before_save",
+      "after_save",
+      "after_insert",
+      "on_update",
+    ]);
+    const insertCall = client.query.mock.calls.find(([sql]) =>
+      sql.includes("INSERT INTO tab_audit_log"),
+    );
+    expect(insertCall?.[1]).toContain("updated by app hook");
+  });
+
+  it("rolls back insert when an application document hook fails", async () => {
+    const { orm, statements } = createOrm(createMeta(), {
+      documentEventHooks: async (_doctype, event) => {
+        if (event === "before_save") throw new Error("application hook failed");
+      },
+    });
+    const doc = new Document(createMeta(), { name: "AUD-004" });
+
+    await expect(orm.insert(doc)).rejects.toThrow("application hook failed");
+    expect(statements).toEqual(["BEGIN", "ROLLBACK"]);
   });
 
   it("initializes naming series on the active transaction connection", async () => {
