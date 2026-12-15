@@ -334,7 +334,7 @@ describe("ORM stable pagination and sort validation", () => {
     const orm = new ORM(db, registry);
     const queryRows = (options: Parameters<ORM["getList"]>[1]) =>
       (orm as unknown as {
-        queryRows: (doctype: string, options: NonNullable<typeof options>) => Promise<unknown[]>;
+        queryRows: (doctype: string, options: NonNullable<Parameters<ORM["getList"]>[1]>) => Promise<unknown[]>;
       }).queryRows(meta.name, options ?? {});
     return { query, queryRows };
   }
