@@ -22,7 +22,7 @@ interface DiscountTableRecord {
 }
 
 export const Route = createFileRoute("/dashboard/master/discount/")({
-  pendingMs: 200,
+  pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   loader: async () => {
