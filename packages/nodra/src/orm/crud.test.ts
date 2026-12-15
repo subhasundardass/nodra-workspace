@@ -339,6 +339,27 @@ describe("ORM stable pagination and sort validation", () => {
     return { query, queryRows };
   }
 
+  it("routes ordinary paginated getList calls through deterministic ordering", async () => {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Ordinary Pagination Test",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+      ],
+    };
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+
+    await orm.getList(meta.name, { limit: 25, offset: 25 });
+
+    expect(query).toHaveBeenCalledOnce();
+    expect(query.mock.calls[0]![0]).toContain("ORDER BY t.name ASC");
+    expect(query.mock.calls[0]![0]).toContain("LIMIT 25 OFFSET 25");
+  });
+
   it("adds document name as a deterministic tie-breaker for paginated lists", async () => {
     const { query, queryRows } = makeQueryRows();
 
