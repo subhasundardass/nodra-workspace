@@ -21,6 +21,13 @@ const meta: DocTypeDefinition = {
 };
 
 describe("Document state and change tracking", () => {
+  it("treats a new, unsaved document as dirty", () => {
+    const doc = new Document(meta);
+
+    expect(doc.isNew()).toBe(true);
+    expect(doc.isDirty()).toBe(true);
+  });
+
   it("starts clean and reports scalar changes", () => {
     const doc = new Document(meta, { name: "DOC-001", title: "Draft", _isNew: false });
 
@@ -76,8 +83,8 @@ describe("Document state and change tracking", () => {
     doc.set("title", "Changed");
 
     const changes = doc.getChanges();
-    (changes.items as Array<{ item_code: string }> | undefined)?.[0] &&
-      ((changes.items as Array<{ item_code: string }>)[0]!.item_code = "MUTATED");
+    const changedItems = changes.items as Array<{ item_code: string }> | undefined;
+    if (changedItems) changedItems[0]!.item_code = "MUTATED";
 
     expect((doc.get("items") as Array<{ item_code: string }>)[0]!.item_code).toBe("TEA-001");
   });
