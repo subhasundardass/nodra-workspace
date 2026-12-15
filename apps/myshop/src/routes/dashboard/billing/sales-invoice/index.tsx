@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTableColumnHeader } from "@/components/ui/table/data-table-column-header";
 import { DataTable } from "@/components/ui/table/data-table";
 
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 
 type SalesInvoiceRecord = {
   name: string;
@@ -236,6 +236,9 @@ function createColumns(): ColumnDef<SalesInvoiceRecord>[] {
 }
 
 export const Route = createFileRoute("/dashboard/billing/sales-invoice/")({
+  pendingMs: 200,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   loader: async () => {
     const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
