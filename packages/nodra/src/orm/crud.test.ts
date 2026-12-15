@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PoolClient } from "pg";
 import type { Database } from "../database/connection";
 import { Document } from "../core/document/document";
 import { DocTypeRegistry } from "../core/doctype/registry";
@@ -51,7 +50,7 @@ function createOrm(meta: DocTypeDefinition = createMeta()) {
   return {
     orm,
     statements,
-    client: client as unknown as PoolClient,
+    client,
   };
 }
 
@@ -74,7 +73,6 @@ describe("ORM document lifecycle transactions", () => {
     expect(client.release).toHaveBeenCalledOnce();
   });
 
-
   it("initializes naming series on the active transaction connection", async () => {
     const meta = {
       ...createMeta(),
@@ -86,8 +84,14 @@ describe("ORM document lifecycle transactions", () => {
     await expect(orm.insert(doc)).rejects.toThrow("validation hook failed");
 
     expect(statements[0]).toBe("BEGIN");
-    expect(statements.some((sql) => sql.includes("CREATE TABLE IF NOT EXISTS nodra_series"))).toBe(true);
-    expect(statements.some((sql) => sql.includes("INSERT INTO nodra_series"))).toBe(true);
+    expect(
+      statements.some((sql) =>
+        sql.includes("CREATE TABLE IF NOT EXISTS nodra_series"),
+      ),
+    ).toBe(true);
+    expect(
+      statements.some((sql) => sql.includes("INSERT INTO nodra_series")),
+    ).toBe(true);
     expect(statements.at(-1)).toBe("ROLLBACK");
   });
 
