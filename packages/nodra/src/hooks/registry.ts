@@ -5,18 +5,21 @@
  */
 
 import type { 
-  HooksConfig, 
-  RegisteredHook, 
-  HookRegistry
+  HooksConfig,
+  RegisteredHook,
+  HookRegistry,
+  HookHandlerResolver,
 } from './types';
 import type { EventEmitter } from '../events/emitter';
 
 export class HookRegistryManager {
   private registry: HookRegistry;
-  private eventEmitter: EventEmitter;
+  private readonly eventEmitter: EventEmitter;
+  private readonly resolveHandler: HookHandlerResolver;
 
-  constructor(eventEmitter: EventEmitter) {
+  constructor(eventEmitter: EventEmitter, resolveHandler?: HookHandlerResolver) {
     this.eventEmitter = eventEmitter;
+    this.resolveHandler = resolveHandler ?? (() => undefined);
     this.registry = {
       docHooks: new Map(),
       bootHooks: [],
@@ -192,7 +195,7 @@ export class HookRegistryManager {
           // For now, we'll register a placeholder
           const hook: RegisteredHook = {
             name: `${appName}:${handlerPath}`,
-            handler: this.createPlaceholderHandler(handlerPath),
+            handler: this.getHandler(appName, handlerPath),
             app: appName,
             priority: 100, // Default priority
           };
@@ -293,17 +296,19 @@ export class HookRegistryManager {
   }
 
   /**
-   * Create a placeholder handler for development
-   * In production, this would dynamically import the actual handler function
+   * Resolve a configured application handler during registration.
+   * Missing handlers fail startup instead of silently registering no-op hooks.
    */
-  private createPlaceholderHandler(handlerPath: string): (...args: unknown[]) => Promise<unknown> {
-    return async (...args: unknown[]) => {
-      console.debug(`[HookRegistry] Executing hook: ${handlerPath}`, args);
-      // In a real implementation, this would:
-      // 1. Parse the handler path (e.g., 'my_app.handlers.todo.after_save')
-      // 2. Dynamically import the module
-      // 3. Return the actual handler function
-      return undefined;
-    };
+  private getHandler(
+    appName: string,
+    handlerPath: string,
+  ): (...args: unknown[]) => Promise<unknown> | unknown {
+    const handler = this.resolveHandler(appName, handlerPath);
+    if (typeof handler !== "function") {
+      throw new Error(
+        `Unable to resolve hook "${handlerPath}" for app "${appName}"`,
+      );
+    }
+    return handler;
   }
 }
