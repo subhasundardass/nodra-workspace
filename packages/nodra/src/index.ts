@@ -183,6 +183,7 @@ export {
 } from "./app";
 
 export type {
+  NodraAppOptions,
   AppManifest,
   App,
   InstallOptions,
