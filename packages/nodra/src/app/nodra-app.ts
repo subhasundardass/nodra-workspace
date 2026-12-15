@@ -151,6 +151,9 @@ export class NodraApp {
 
     this.logger = createLogger(config.logging);
     this.methods = new DefaultMethodRegistry();
+    this.methods.setOverrideResolver((method) =>
+      this.hooks.getMethodOverride(method),
+    );
 
     const sessionStore = new RedisSessionStore(
       config.redis.url,
