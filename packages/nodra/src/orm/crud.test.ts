@@ -60,6 +60,12 @@ class FailingBeforeValidateDocument extends Document {
   }
 }
 
+class FailingAfterSaveDocument extends Document {
+  async afterSave(): Promise<void> {
+    throw new Error("after-save hook failed");
+  }
+}
+
 describe("ORM document lifecycle transactions", () => {
   it("rolls back insert when a pre-validation hook fails", async () => {
     const { orm, statements, client } = createOrm();
@@ -93,6 +99,20 @@ describe("ORM document lifecycle transactions", () => {
       statements.some((sql) => sql.includes("INSERT INTO nodra_series")),
     ).toBe(true);
     expect(statements.at(-1)).toBe("ROLLBACK");
+  });
+
+  it("rolls back insert when a post-save hook fails", async () => {
+    const { orm, statements, client } = createOrm();
+    const doc = new FailingAfterSaveDocument(createMeta(), {
+      name: "AUD-002",
+    });
+
+    await expect(orm.insert(doc)).rejects.toThrow("after-save hook failed");
+
+    expect(statements[0]).toBe("BEGIN");
+    expect(statements.some((sql) => sql.startsWith("INSERT INTO"))).toBe(true);
+    expect(statements.at(-1)).toBe("ROLLBACK");
+    expect(client.release).toHaveBeenCalledOnce();
   });
 
   it("rolls back update when a pre-validation hook fails", async () => {
