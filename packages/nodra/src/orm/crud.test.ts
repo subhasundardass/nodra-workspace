@@ -192,3 +192,65 @@ describe("ORM batched Link validation", () => {
     );
   });
 });
+
+
+describe("ORM batched child inserts", () => {
+  it("inserts child rows in one statement and preserves omitted-field defaults", async () => {
+    const childMeta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Invoice Item",
+      is_child: true,
+      fields: [
+        { fieldname: "item_code", fieldtype: "Data", label: "Item Code" },
+        { fieldname: "description", fieldtype: "Data", label: "Description" },
+      ],
+    };
+    const parentMeta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Sales Invoice",
+      fields: [
+        { fieldname: "items", fieldtype: "Table", label: "Items", options: "Invoice Item" },
+      ],
+    };
+    const registry = new DocTypeRegistry();
+    registry.register(parentMeta);
+    registry.register(childMeta);
+
+    const execute = vi.fn(async () => 2);
+    const query = vi.fn(async () => []);
+    const db = { execute, query } as unknown as Database;
+    const orm = new ORM(db, registry);
+    const doc = new Document(parentMeta, {
+      name: "INV-001",
+      owner: "Administrator",
+      modified_by: "Administrator",
+      items: [
+        { name: "ITEM-001", item_code: "TEA-001" },
+        { name: "ITEM-002", item_code: "TEA-002", description: "Black tea" },
+      ],
+    });
+    const saveChildren = (orm as unknown as {
+      saveChildren: (
+        database: unknown,
+        document: Document,
+        definition: DocTypeDefinition,
+        timestamp: Date,
+      ) => Promise<void>;
+    }).saveChildren.bind(orm);
+
+    await saveChildren(db, doc, parentMeta, new Date("2026-12-15T00:00:00.000Z"));
+
+    expect(execute).toHaveBeenCalledOnce();
+    expect(query).toHaveBeenCalledOnce();
+    const [sql, params] = query.mock.calls[0]!;
+    expect(sql).toContain("INSERT INTO tab_invoice_item");
+    expect(sql).toContain("VALUES");
+    expect(sql).toContain("DEFAULT");
+    expect(sql.match(/\), \(/g)).toHaveLength(1);
+    expect(params).toContain("ITEM-001");
+    expect(params).toContain("ITEM-002");
+    expect(params).toContain("TEA-001");
+    expect(params).toContain("TEA-002");
+    expect(params).toContain("Black tea");
+  });
+});
