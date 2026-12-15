@@ -94,7 +94,9 @@ export interface HookContext {
 
 // --- Built-in Hook Events ---
 
-export interface DocHookEvent extends DocumentEvent {
+export interface DocHookEvent extends Omit<DocumentEvent, "operation"> {
+  /** Framework lifecycle event, e.g. before_save or on_submit. */
+  operation: string;
   context: HookContext;
 }
 
