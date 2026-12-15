@@ -217,7 +217,7 @@ describe("ORM batched child inserts", () => {
     registry.register(childMeta);
 
     const execute = vi.fn(async () => 2);
-    const query = vi.fn(async () => []);
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
     const db = { execute, query } as unknown as Database;
     const orm = new ORM(db, registry);
     const doc = new Document(parentMeta, {
