@@ -151,7 +151,7 @@ export class NodraApp {
 
     this.logger = createLogger(config.logging);
     this.methods = new DefaultMethodRegistry();
-    this.methods.setOverrideResolver((method) =>
+    this.methods.setOverrideResolver?.((method) =>
       this.hooks.getMethodOverride(method),
     );
 
