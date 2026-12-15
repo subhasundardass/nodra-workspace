@@ -480,7 +480,15 @@ export class ORM {
    * Lifecycle: beforeValidate → validate → beforeInsert → beforeSave → DB INSERT → afterSave → afterInsert
    */
 
-undefined
+  async insert(doc: Document): Promise<Document> {
+    // Keep naming, validation, lifecycle hooks, document/child writes, audit
+    // logging, and post-save hooks in one atomic unit. Nested calls already
+    // bound to a transaction reuse that transaction.
+    if (!this.inTx) {
+      return this.transaction((tx) => tx.insert(doc));
+    }
+
+    const meta = this.registry.get(doc.doctype);
     this.assertNotVirtual(meta, "insert into");
     const now = new Date();
     const user = this.user();
@@ -1270,7 +1278,15 @@ undefined
    * @throws {PermissionError} If the current user lacks the required access.
    */
 
-undefined
+  private async persist(doc: Document, mode: Mode): Promise<Document> {
+    // Run the full lifecycle in one transaction, not only the final SQL
+    // statements. This keeps validation, controller hooks, row locks,
+    // child-table persistence, audit logging, and post-save hooks atomic.
+    if (!this.inTx) {
+      return this.transaction((tx) => tx.persist(doc, mode));
+    }
+
+    const meta = this.registry.get(doc.doctype);
     this.assertNotVirtual(meta, mode);
     const now = new Date();
     const tableName = toTableName(meta.name);
@@ -1625,7 +1641,14 @@ undefined
    * @throws {DocStatusError} If the document is submitted (cancel it first).
    */
 
-undefined
+  async deleteDoc(doctype: string, name: string): Promise<void> {
+    // Include the post-delete lifecycle hook in the same transaction as the
+    // locked delete and audit record. A hook failure must roll back deletion.
+    if (!this.inTx) {
+      return this.transaction((tx) => tx.deleteDoc(doctype, name));
+    }
+
+    const meta = this.registry.get(doctype);
     this.assertNotVirtual(meta, "delete from");
     const tableName = toTableName(doctype);
     const user = this.user();
