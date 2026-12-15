@@ -50,7 +50,7 @@ export class DocTypeControllerRegistry {
       const controller = controllersByName.get(normalizeControllerName(doctype.name));
 
       if (controller) {
-        this.controllers.set(doctype.name, controller);
+        this.controllers.set(normalizeControllerName(doctype.name), controller);
       }
     }
   }
