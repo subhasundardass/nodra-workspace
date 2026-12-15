@@ -315,7 +315,7 @@ export default function StockOverview() {
   });
   const { data: dispatchResult, isPending: dispatchLoading, isError: dispatchError, refetch: refetchDispatch } = useQuery({
     queryKey: ["stock", "overview", "pending-dispatch"],
-    queryFn: () => callMethod<ListResponse<DispatchRow>>("dispatch.get_pending_list", { limit: 100, offset: 0 }),
+    queryFn: () => callMethod<ListResponse<DispatchRow>>("dispatch.get_pending_list", { limit: 10000, offset: 0 }),
   });
   const { data: movementResult, isPending: movementLoading, isError: movementError, refetch: refetchMovements } = useQuery({
     queryKey: ["stock", "overview", "movements", fromDate, toDate],
