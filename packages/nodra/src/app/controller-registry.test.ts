@@ -13,6 +13,7 @@ const meta: DocTypeDefinition = {
   is_tree: false,
   is_virtual: false,
   fields: [{ fieldname: "title", fieldtype: "Data", label: "Title" }],
+  permissions: [],
 };
 
 class TestRecord extends Document {
