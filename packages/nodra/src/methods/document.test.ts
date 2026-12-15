@@ -184,6 +184,40 @@ describe("framework document methods", () => {
     expect(resource.delete).toHaveBeenCalledWith("Test Record", "TEST-001");
   });
 
+  it("rejects document reads when the caller lacks read permission", async () => {
+    const { methods, orm } = createMethods();
+
+    await expect(
+      methods.execute("document.get", {
+        args: { doctype: "Test Record", name: "TEST-001" },
+        user: { email: "outsider@example.com", roles: ["Other Role"] },
+        request: {
+          httpMethod: "POST",
+          headers: { get: () => null },
+        },
+      }),
+    ).rejects.toThrow("You do not have permission to read Test Record");
+
+    expect(orm.getDoc).toHaveBeenCalledWith("Test Record", "TEST-001");
+  });
+
+  it("rejects document creation before calling ResourceAPI without create permission", async () => {
+    const { methods, resource } = createMethods();
+
+    await expect(
+      methods.execute("document.create", {
+        args: { doctype: "Test Record", doc: { title: "New" } },
+        user: { email: "outsider@example.com", roles: ["Other Role"] },
+        request: {
+          httpMethod: "POST",
+          headers: { get: () => null },
+        },
+      }),
+    ).rejects.toThrow("You do not have permission to create Test Record");
+
+    expect(resource.create).not.toHaveBeenCalled();
+  });
+
   it("requires authentication for document methods", async () => {
     const { methods } = createMethods();
 
