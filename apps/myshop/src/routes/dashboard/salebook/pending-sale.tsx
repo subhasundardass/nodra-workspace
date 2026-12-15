@@ -5,7 +5,7 @@ import {
 } from "@tanstack/react-router";
 import type { DocTypeDefinition } from "nodra";
 
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 import { useDataTable } from "@/hooks/use-data-table";
 import {
   createColumns,
@@ -19,6 +19,9 @@ type ListData = {
 };
 
 export const Route = createFileRoute("/dashboard/salebook/pending-sale")({
+  pendingMs: 200,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   loader: async (): Promise<ListData> => {
     const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
