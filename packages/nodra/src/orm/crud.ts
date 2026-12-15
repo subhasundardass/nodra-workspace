@@ -2618,7 +2618,23 @@ export class ORM {
           .map((s) => this.ref(meta, s.trim(), ctx))
           .join(", ")}`
       : "";
-    const order = this.buildOrder(meta, o.orderBy, ctx, aggAliases);
+    let order = this.buildOrder(meta, o.orderBy, ctx, aggAliases);
+    const hasAggregate = !!o.fields?.some((field) => AGG.test(field.trim()));
+    // Add a unique tie-breaker for paginated document lists only. Grouped,
+    // distinct and aggregate queries must retain their exact result semantics.
+    if (
+      (o.limit !== undefined || o.offset !== undefined) &&
+      !o.groupBy &&
+      !o.distinct &&
+      !hasAggregate
+    ) {
+      const ordersByName = (o.orderBy ?? "")
+        .split(",")
+        .some((part) => part.trim().split(/\\s+/)[0] === "name");
+      if (!ordersByName) {
+        order = order ? `${order}, t.name ASC` : " ORDER BY t.name ASC";
+      }
+    }
     const joins = [...ctx.joins.values()].join(" ");
 
     let tail = "";
@@ -2691,7 +2707,14 @@ export class ORM {
       .map((s) => s.trim())
       .filter(Boolean)
       .map((s) => {
-        const [path, dir] = s.split(/\s+/) as [string, string?];
+        const tokens = s.split(/\\s+/);
+        if (tokens.length > 2) {
+          throw new Error(`Invalid orderBy expression: ${s}`);
+        }
+        const [path, dir] = tokens as [string, string?];
+        if (dir !== undefined && !["asc", "desc"].includes(dir.toLowerCase())) {
+          throw new Error(`Invalid orderBy direction: ${dir}`);
+        }
         const col = aggAliases.has(path)
           ? `"${path}"`
           : this.ref(meta, path, ctx);
