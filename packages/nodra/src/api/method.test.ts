@@ -1,0 +1,73 @@
+import { describe, expect, it, vi } from "vitest";
+import { DefaultMethodRegistry } from "./method";
+
+const request = {
+  httpMethod: "POST",
+  headers: { get: () => null },
+};
+
+describe("DefaultMethodRegistry method overrides", () => {
+  it("executes the override instead of the original method", async () => {
+    const registry = new DefaultMethodRegistry();
+    const original = vi.fn().mockResolvedValue("original");
+    const override = vi.fn().mockResolvedValue("override");
+    registry.register("sales.create", original, { requireAuth: true });
+    registry.setOverrideResolver((path) =>
+      path === "sales.create" ? override : undefined,
+    );
+
+    await expect(
+      registry.execute("sales.create", {
+        request,
+        user: { email: "user@example.com", roles: ["Sales User"] },
+        args: { title: "Example" },
+      }),
+    ).resolves.toBe("override");
+
+    expect(override).toHaveBeenCalledOnce();
+    expect(override.mock.calls[0]?.[0]).toMatchObject({
+      method: "sales.create",
+      args: { title: "Example" },
+    });
+    expect(original).not.toHaveBeenCalled();
+  });
+
+  it("enforces authentication before invoking an override", async () => {
+    const registry = new DefaultMethodRegistry();
+    const override = vi.fn().mockResolvedValue("override");
+    registry.register("sales.create", vi.fn(), { requireAuth: true });
+    registry.setOverrideResolver(() => override);
+
+    await expect(
+      registry.execute("sales.create", { request }),
+    ).rejects.toThrow("Authentication required");
+
+    expect(override).not.toHaveBeenCalled();
+  });
+
+  it("runs method middleware before invoking an override", async () => {
+    const registry = new DefaultMethodRegistry();
+    const order: string[] = [];
+    registry.register(
+      "sales.create",
+      () => order.push("original"),
+      {
+        middleware: [
+          async (_ctx, next) => {
+            order.push("middleware:before");
+            const result = await next();
+            order.push("middleware:after");
+            return result;
+          },
+        ],
+      },
+    );
+    registry.setOverrideResolver(() => () => {
+      order.push("override");
+      return "done";
+    });
+
+    await registry.execute("sales.create", { request });
+    expect(order).toEqual(["middleware:before", "override", "middleware:after"]);
+  });
+});
