@@ -604,7 +604,12 @@ export class ORM {
 
         const auditName = await this.generateName(auditMeta, auditDoc, now);
 
-        // Capture the persisted document's values.
+        // Capture the persisted parent and child rows. Reading the child
+        // rows back from this transaction records the exact data committed,
+        // including generated child names and normalized database values.
+        const afterChildren = withChildren
+          ? await this.loadChildren(db, meta, doc.name)
+          : {};
         const after: Record<string, unknown> = {
           name: doc.name,
           owner: doc.owner,
@@ -612,10 +617,11 @@ export class ORM {
           modified: doc.modified,
           modified_by: doc.modified_by,
           docstatus: doc.docstatus,
+          ...afterChildren,
         };
 
         for (const field of meta.fields) {
-          if (field.fieldtype === "Table") continue;
+          if (isTable(field)) continue;
 
           const value = doc.get(field.fieldname);
           if (value !== undefined) {
@@ -1364,6 +1370,8 @@ export class ORM {
       let storedStatus = 0;
       let stored: Row | null = null;
 
+      let beforeChildren: Row = {};
+
       if (needsStored) {
         stored = await db.queryOne<Row>(
           `SELECT * FROM ${tableName} WHERE name = $1 FOR UPDATE`,
@@ -1372,6 +1380,11 @@ export class ORM {
 
         if (!stored) {
           throw new NotFoundError(meta.name, doc.name);
+        }
+
+        // Preserve the original child rows before saveChildren replaces them.
+        if (withChildren && shouldAudit) {
+          beforeChildren = await this.loadChildren(db, meta, doc.name);
         }
 
         this.checkDocAccess(meta, ptype, (key) => stored![key]);
@@ -1577,8 +1590,10 @@ export class ORM {
         await this.saveChildren(db, doc, meta, now, onlyTables);
       }
 
-      // Audit the update in the same transaction as the document write.
-      if (mode === "update" && shouldAudit && stored) {
+      // Audit update, submit, and cancel in the same transaction as the
+      // document write. Include child rows so changes to Table fields are
+      // visible in the audit trail as well as parent-column changes.
+      if (shouldAudit && stored) {
         const auditMeta = this.registry.get("Audit Log");
 
         const auditDoc = new Document(auditMeta, {
@@ -1590,15 +1605,19 @@ export class ORM {
         });
 
         const auditName = await this.generateName(auditMeta, auditDoc, now);
+        const afterChildren =
+          withChildren && mode !== "cancel"
+            ? await this.loadChildren(db, meta, doc.name)
+            : beforeChildren;
 
         await recordAuditLog(db, {
           name: auditName,
           referenceDoctype: meta.name,
           referenceName: doc.name,
-          action: "update",
+          action: mode,
           user: user ?? DEFAULT_USER,
-          before: stored,
-          after: row,
+          before: { ...stored, ...beforeChildren },
+          after: { ...row, ...afterChildren },
         });
       }
     });
