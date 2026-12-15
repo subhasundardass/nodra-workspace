@@ -373,20 +373,14 @@ export function DocTypeListTemplate<TRecord extends object>({
         {/* Before Table start */}
         {beforeTable}
 
-        {error && (
-          <div
-            role="alert"
-            className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
-          >
-            {error}
-          </div>
-        )}
-
         {loading ? (
           <DocTypeListSkeleton columnCount={fields.length} />
         ) : error ? (
-          <div className="rounded-lg border px-4 py-12 text-center text-sm text-muted-foreground">
-            Unable to load records.
+          <div
+            role="alert"
+            className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-12 text-center text-sm text-destructive"
+          >
+            {error || "Unable to load records."}
           </div>
         ) : table.getRowModel().rows.length === 0 ? (
           <div className="rounded-md border border-dashed p-8 text-center">
