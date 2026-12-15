@@ -18,7 +18,7 @@ type ListData = {
 };
 
 export const Route = createFileRoute("/dashboard/tea-valuation/")({
-  pendingMs: 200,
+  pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   loader: async (): Promise<ListData> => {
