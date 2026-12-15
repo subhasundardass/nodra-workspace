@@ -27,7 +27,7 @@ describe("SchemaSync document identity constraints", () => {
   it("creates every DocType name column as the primary key", () => {
     const sql = schema.generateCreateTable(createMeta());
 
-    expect(sql).toContain("name TEXT PRIMARY KEY");
+    expect(sql).toContain("name VARCHAR(255) PRIMARY KEY");
   });
 
   it("adds a primary key to legacy DocType tables whose name column is not constrained", () => {
