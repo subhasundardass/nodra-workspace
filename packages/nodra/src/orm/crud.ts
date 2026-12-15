@@ -1822,6 +1822,49 @@ export class ORM {
     return Number(row?.count ?? 0);
   }
 
+  /**
+   * Count the rows returned by a list query, including grouped and distinct
+   * result sets. Ordinary document counts continue through getCount() so
+   * existing callers retain their established behavior.
+   */
+  async getListCount(doctype: string, options: ListOptions = {}): Promise<number> {
+    const hasAggregate = !!options.fields?.some((field) => AGG.test(field.trim()));
+    if (!options.groupBy && !options.distinct && !hasAggregate) {
+      return this.getCount(doctype, options.filters, options.orFilters);
+    }
+
+    const meta = this.registry.get(doctype);
+    this.assertNotVirtual(meta, "count records in");
+
+    const ctx = new Ctx();
+    const aggAliases = new Set<string>();
+    const numeric: string[] = [];
+    const fields = options.fields?.length ? options.fields : ["*"];
+    const select = fields
+      .map((field) => this.selectExpr(meta, field, ctx, aggAliases, numeric))
+      .join(", ");
+    const where = this.buildWhere(
+      meta,
+      options.filters,
+      options.orFilters,
+      ctx,
+      this.permClauses(meta, ctx),
+    );
+    const group = options.groupBy
+      ? ` GROUP BY ${options.groupBy
+          .split(",")
+          .map((field) => this.ref(meta, field.trim(), ctx))
+          .join(", ")}`
+      : "";
+    const joins = [...ctx.joins.values()].join(" ");
+    const row = await this.q.queryOne<{ count: string | number }>(
+      `SELECT COUNT(*) AS count FROM (SELECT ${options.distinct ? "DISTINCT " : ""}${select} FROM ${toTableName(doctype)} t ${joins}${where}${group}) AS list_count`,
+      ctx.params,
+    );
+
+    return Number(row?.count ?? 0);
+  }
+
   /** Frappe-style alias of getCount. */
   count(
     doctype: string,
