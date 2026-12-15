@@ -2855,7 +2855,9 @@ export class ORM {
         const params: unknown[] = [];
         const tuples = batch.map((data) => {
           const cells = columns.map((column) => {
-            if (data[column] === undefined) return "DEFAULT";
+            if (!Object.prototype.hasOwnProperty.call(data, column)) {
+              return "DEFAULT";
+            }
             params.push(data[column]);
             return `$${params.length}`;
           });
