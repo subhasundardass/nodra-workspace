@@ -5,6 +5,7 @@
  */
 
 import type { DocumentEvent, SystemEvent } from '../events/types';
+import type { MethodContext } from "../api/method";
 
 // --- Hook Configuration ---
 
@@ -125,7 +126,7 @@ export type ScheduledHookHandler = (
 ) => Promise<void> | void;
 
 export type MethodOverrideHandler = (
-  ...args: unknown[]
+  context: MethodContext,
 ) => Promise<unknown> | unknown;
 
 // --- Hook Registry ---
