@@ -58,6 +58,7 @@ export type {
   BootHookHandler,
   ScheduledHookHandler,
   MethodOverrideHandler,
+  HookHandlerResolver,
 } from "./hooks";
 
 // Workflow
