@@ -28,11 +28,11 @@ export type PdfLayoutContext = {
   getAvailableHeight(): number;
 };
 
-const DEFAULT_MARGINS: PdfMargins = {
-  top: 30,
-  right: 14,
-  bottom: 18,
-  left: 14,
+export const DEFAULT_MARGINS: PdfMargins = {
+  top: 8,
+  bottom: 8,
+  left: 5,
+  right: 5,
 };
 
 export function createLayoutContext(

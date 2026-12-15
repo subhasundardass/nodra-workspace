@@ -7,7 +7,7 @@ import { addPdfHeader } from "@/lib/pdf/pdf-header";
 
 const FOOTER_NOTE = "For Office Use Only";
 const FOOTER_COLOR: [number, number, number] = [100, 100, 100];
-const PAGE_MARGIN = 1;
+const PAGE_MARGIN = 2;
 
 export type StockReportPdfRow = {
   name: string;
@@ -52,16 +52,17 @@ function renderStockReportPdf(
   fromDate?: string,
   toDate?: string,
 ) {
-  // Main PDF header.
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+
   const headerBottom = addPdfHeader(pdf, {
-    title: `STOCK REPORT : ${location || "ALL"}`,
+    title: `STOCK REPORT : ${locationType.toUpperCase()} - ${location || "ALL"}`,
     documentNo: "",
     documentDate: "",
   });
 
-  const startY = headerBottom + 0;
+  const startY = headerBottom + 1;
 
-  // Date range.
   const dateRange =
     fromDate && toDate
       ? fromDate === toDate
@@ -69,17 +70,12 @@ function renderStockReportPdf(
         : `${formatPdfDate(fromDate)} - ${formatPdfDate(toDate)}`
       : formatPdfDate(fromDate || toDate);
 
-  const pageWidth = pdf.internal.pageSize.getWidth();
-
-  // Date aligned to the right.
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(7);
-
   pdf.text(`Date: ${dateRange || "-"}`, pageWidth - PAGE_MARGIN, startY + 3, {
     align: "right",
   });
 
-  // Calculate totals.
   const totalBags = rows.reduce((sum, row) => sum + Number(row.bags || 0), 0);
 
   const totalKgs = rows.reduce(
@@ -87,20 +83,18 @@ function renderStockReportPdf(
     0,
   );
 
-  // Stock report table.
   autoTable(pdf, {
     startY: startY + 6,
 
     margin: {
-      left: 0.5,
-      right: 0.5,
+      left: PAGE_MARGIN,
+      right: PAGE_MARGIN,
       top: 3,
-      bottom: 3,
+      bottom: 5,
     },
 
     head: [
       [
-        "ID No",
         "LOT No",
         "Brand",
         "Final Brand",
@@ -117,7 +111,6 @@ function renderStockReportPdf(
     ],
 
     body: rows.map((row) => [
-      row.name,
       row.lot_no,
       row.original_brand,
       row.final_brand,
@@ -140,7 +133,6 @@ function renderStockReportPdf(
         "",
         "",
         "",
-        "",
         "Total",
         totalBags.toLocaleString("en-IN"),
         "",
@@ -160,7 +152,7 @@ function renderStockReportPdf(
 
     styles: {
       font: "helvetica",
-      fontSize: 6.0,
+      fontSize: 6,
       fontStyle: "bold",
       textColor: [0, 0, 0],
       fillColor: [255, 255, 255],
@@ -193,19 +185,24 @@ function renderStockReportPdf(
     },
 
     columnStyles: {
-      0: { cellWidth: 12 }, // ID No
-      1: { cellWidth: 10 }, // LOT No
-      2: { cellWidth: 25 }, // Brand
-      3: { cellWidth: 25 }, // Final Brand
-      4: { cellWidth: 10 }, // Grade
-      5: { cellWidth: 8, halign: "right" }, // Bags
-      6: { cellWidth: 8, halign: "right" }, // Kgs
-      7: { cellWidth: 12, halign: "right" }, // Total Kgs
-      8: { cellWidth: 14 }, // Arrival Date
-      9: { cellWidth: 25 }, // Test (APP/INV)
-      10: { cellWidth: 22 }, // Test
-      11: { cellWidth: 25 }, // Remarks
-      12: { cellWidth: 13 }, // old Bid
+      0: { cellWidth: 9 }, // LOT No
+      1: { cellWidth: 35 }, // Brand
+      2: { cellWidth: 35 }, // Final Brand
+      3: { cellWidth: 10 }, // Grade
+      4: { cellWidth: 9, halign: "right" }, // Bags
+      5: { cellWidth: 9, halign: "right" }, // Kgs
+      6: { cellWidth: 13, halign: "right" }, // Total Kgs
+      7: { cellWidth: 14 }, // Arrival Date
+      8: { cellWidth: 25 }, // Test (APP/INV)
+      9: { cellWidth: 17 }, // Test
+      10: { cellWidth: 20 }, // Remarks
+      11: { cellWidth: 10 }, // Old Bid Recv
+    },
+
+    didParseCell(data) {
+      if (data.section === "foot" && [4, 6].includes(data.column.index)) {
+        data.cell.styles.halign = "right";
+      }
     },
 
     rowPageBreak: "avoid",
@@ -213,9 +210,7 @@ function renderStockReportPdf(
     theme: "grid",
   });
 
-  // Footer: office-use note on the left and page number on the right.
   const totalPages = pdf.getNumberOfPages();
-  const pageHeight = pdf.internal.pageSize.getHeight();
 
   for (let page = 1; page <= totalPages; page++) {
     pdf.setPage(page);
@@ -236,7 +231,6 @@ function renderStockReportPdf(
     );
   }
 
-  // Restore default text color.
   pdf.setTextColor(0, 0, 0);
 }
 
