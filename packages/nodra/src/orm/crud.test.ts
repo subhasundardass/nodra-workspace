@@ -24,12 +24,17 @@ function createMeta(): DocTypeDefinition {
   };
 }
 
-function createOrm() {
+function createOrm(meta: DocTypeDefinition = createMeta()) {
   const statements: string[] = [];
   const client = {
     query: vi.fn(async (sql: string) => {
       statements.push(sql);
-      return { rows: [], rowCount: 0 };
+      return {
+        rows: sql.includes("INSERT INTO nodra_series")
+          ? [{ counter: 1 }]
+          : [],
+        rowCount: 0,
+      };
     }),
     release: vi.fn(),
   };
@@ -40,7 +45,7 @@ function createOrm() {
     getPool: () => pool,
   } as unknown as Database;
   const registry = new DocTypeRegistry();
-  registry.register(createMeta());
+  registry.register(meta);
   const orm = new ORM(db, registry);
 
   return {
@@ -67,6 +72,23 @@ describe("ORM document lifecycle transactions", () => {
 
     expect(statements).toEqual(["BEGIN", "ROLLBACK"]);
     expect(client.release).toHaveBeenCalledOnce();
+  });
+
+
+  it("initializes naming series on the active transaction connection", async () => {
+    const meta = {
+      ...createMeta(),
+      naming_rule: "autoincrement" as const,
+    };
+    const { orm, statements } = createOrm(meta);
+    const doc = new FailingBeforeValidateDocument(meta);
+
+    await expect(orm.insert(doc)).rejects.toThrow("validation hook failed");
+
+    expect(statements[0]).toBe("BEGIN");
+    expect(statements.some((sql) => sql.includes("CREATE TABLE IF NOT EXISTS nodra_series"))).toBe(true);
+    expect(statements.some((sql) => sql.includes("INSERT INTO nodra_series"))).toBe(true);
+    expect(statements.at(-1)).toBe("ROLLBACK");
   });
 
   it("rolls back update when a pre-validation hook fails", async () => {
