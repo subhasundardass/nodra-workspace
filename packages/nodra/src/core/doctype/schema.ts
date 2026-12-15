@@ -369,16 +369,6 @@ function parseWorkflow(
     }
 
     if (
-      typeof docStatus !== "number" ||
-      !Number.isSafeInteger(docStatus) ||
-      docStatus < 0
-    ) {
-      throw new ValidationError(
-        `DocType "${doctypeName}": workflow state "${state}" must define doc_status as a non-negative safe integer`,
-      );
-    }
-
-    if (
       docStatus !== undefined &&
       (typeof docStatus !== "number" ||
         !Number.isSafeInteger(docStatus) ||
