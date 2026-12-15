@@ -55,6 +55,33 @@ describe("WorkflowExecutor", () => {
     expect(doc.docstatus).toBe(1);
   });
 
+  it("synchronizes docstatus when an explicit state is supplied", () => {
+    const executor = createExecutor();
+    const doc: Record<string, unknown> = {
+      name: "REV-002A",
+      review_state: "Approved",
+      docstatus: 0,
+    };
+
+    executor.initializeDocument("Review", doc, "manager@example.com");
+
+    expect(doc.review_state).toBe("Approved");
+    expect(doc.docstatus).toBe(1);
+  });
+
+  it("rejects an explicitly assigned state that is not in the workflow", () => {
+    const executor = createExecutor();
+    const doc: Record<string, unknown> = {
+      name: "REV-002B",
+      review_state: "Unknown",
+      docstatus: 0,
+    };
+
+    expect(() =>
+      executor.initializeDocument("Review", doc, "manager@example.com"),
+    ).toThrow('Invalid workflow state "Unknown" for Review');
+  });
+
   it("applies an authorized transition and synchronizes docstatus", async () => {
     const executor = createExecutor();
     const doc: Record<string, unknown> = {
