@@ -163,9 +163,9 @@ export class NodraApp {
     this.sessions = new SessionManager(sessionStore);
 
     const users = new ORMAuthUserRepository(this.orm);
-    this.auth = new AuthService(users, this.sessions, (context) =>
-      this.hooks.executeBootHooks(context),
-    );
+    this.auth = new AuthService(users, this.sessions, async (context) => {
+      await this.hooks.executeBootHooks(context);
+    });
   }
 
   /**
