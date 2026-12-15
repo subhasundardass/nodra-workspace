@@ -51,7 +51,7 @@ describe("SchemaSync document identity constraints", () => {
     ]);
 
     expect(statements).toContain(
-      'ALTER TABLE tab_naming_test ADD PRIMARY KEY ("name")',
+      'ALTER TABLE tab_naming_test ADD PRIMARY KEY (name)',
     );
   });
 
