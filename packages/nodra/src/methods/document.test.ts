@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { DefaultMethodRegistry } from "../api/method";
 import type { DocTypeDefinition } from "../core/doctype/schema";
-import {
-  DocumentMethodApp,
-  registerDocumentMethods,
-} from "./document";
+import { registerDocumentMethods } from "./document";
+import type { DocumentMethodApp } from "./document";
 
 const meta: DocTypeDefinition = {
   name: "Test Record",
