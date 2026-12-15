@@ -247,6 +247,18 @@ export class Document {
   async afterInsert(): Promise<void> {
     /* no-op */
   }
+  async beforeSubmit(): Promise<void> {
+    /* no-op */
+  }
+  async onSubmit(): Promise<void> {
+    /* no-op */
+  }
+  async beforeCancel(): Promise<void> {
+    /* no-op */
+  }
+  async onCancel(): Promise<void> {
+    /* no-op */
+  }
   async beforeDelete(): Promise<void> {
     /* no-op */
   }
