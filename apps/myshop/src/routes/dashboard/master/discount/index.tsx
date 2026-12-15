@@ -6,7 +6,7 @@ import {
 
 import type { DocTypeDefinition } from "nodra";
 
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 
 import { createColumns } from "@/features/master/discount/columns";
 import { callMethod } from "@/lib/call-method";
@@ -22,6 +22,9 @@ interface DiscountTableRecord {
 }
 
 export const Route = createFileRoute("/dashboard/master/discount/")({
+  pendingMs: 200,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   loader: async () => {
     const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
