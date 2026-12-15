@@ -94,8 +94,9 @@ describe("HookRegistryManager", () => {
   });
 
   it("passes mutable document data and event metadata to document handlers", async () => {
-    const handler = vi.fn((doc: Record<string, unknown>, event: Record<string, unknown>) => {
-      doc.title = "Updated by hook";
+    const handler = vi.fn((doc: unknown, event: unknown) => {
+      const document = doc as Record<string, unknown>;
+      document.title = "Updated by hook";
       expect(event).toMatchObject({
         type: "doc:before_save",
         doctype: "Record",
