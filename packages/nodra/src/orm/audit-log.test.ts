@@ -41,7 +41,7 @@ describe("Audit Log child-table snapshots", () => {
   });
 
   it("records submit and cancel lifecycle actions even when snapshots are unchanged", async () => {
-    const db = { execute: vi.fn(async () => 1) };
+    const db = { execute: vi.fn(async (_sql: string, _params?: unknown[]) => 1) };
 
     for (const action of ["submit", "cancel"] as const) {
       await recordAuditLog(db, {
