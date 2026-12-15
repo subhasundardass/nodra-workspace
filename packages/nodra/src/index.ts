@@ -176,6 +176,8 @@ export type {
 
 // Apps
 export {
+  NodraApp,
+  createGetNodra,
   DefaultAppLoader,
   DefaultAppRegistry,
   DefaultAppInstaller,
