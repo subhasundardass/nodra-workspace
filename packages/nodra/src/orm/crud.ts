@@ -291,8 +291,10 @@ function isAdvanced(o?: Partial<ListOptions>): boolean {
     }
   }
   if (o.fields?.some((f) => f.includes(".") || f.includes("("))) return true;
-  if (o.orderBy && (o.orderBy.includes(".") || o.orderBy.includes(",")))
-    return true;
+  // Use the validated query compiler for every sorted or paginated list.
+  // This ensures deterministic tie-breaking and consistent sort validation
+  // instead of falling back to the legacy single-column query path.
+  if (o.orderBy || o.limit !== undefined || o.offset !== undefined) return true;
   return false;
 }
 
