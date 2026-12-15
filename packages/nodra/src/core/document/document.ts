@@ -176,7 +176,7 @@ export class Document {
 
   /** Returns true when this document has unsaved field changes. */
   isDirty(): boolean {
-    return this.getChangedFields().length > 0;
+    return this._isNew || this.getChangedFields().length > 0;
   }
 
   /**
@@ -195,7 +195,7 @@ export class Document {
    * Return the previous (clean-snapshot) value of the given field.
    */
   getPrevious(fieldname: string): unknown {
-    return this._previousValues[fieldname];
+    return cloneValue(this._previousValues[fieldname]);
   }
 
   /**
