@@ -20,7 +20,7 @@ type OfferListResponse = {
 };
 
 export const Route = createFileRoute("/dashboard/reports/offer/")({
-  pendingMs: 200,
+  pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   loader: async () => {
