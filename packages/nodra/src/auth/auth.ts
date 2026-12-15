@@ -22,6 +22,9 @@ export class AuthService {
   constructor(
     private readonly users: AuthUserRepository,
     private readonly sessions: SessionManager,
+    private readonly onSessionCreated?: (
+      context: Record<string, unknown>,
+    ) => Promise<void>,
   ) {}
 
   async login(input: LoginInput): Promise<LoginResult> {
@@ -57,6 +60,11 @@ export class AuthService {
 
     const result = await this.sessions.create(subject, {
       username: user.username,
+    });
+
+    await this.onSessionCreated?.({
+      user: user.email,
+      session: result.session,
     });
 
     //--Update user Meta Data
