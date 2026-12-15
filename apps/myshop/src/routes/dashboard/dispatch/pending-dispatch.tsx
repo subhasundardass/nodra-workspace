@@ -17,7 +17,7 @@ import {
 } from "@/features/dispatch/columns";
 
 export const Route = createFileRoute("/dashboard/dispatch/pending-dispatch")({
-  pendingMs: 200,
+  pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   loader: async () => {
