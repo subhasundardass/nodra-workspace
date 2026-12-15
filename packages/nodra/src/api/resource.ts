@@ -84,7 +84,7 @@ export class ResourceAPI {
   ): Promise<ResourceListResult> {
     const [data, totalCount] = await Promise.all([
       this.orm.getList(doctype, options),
-      this.orm.getCount(doctype, options?.filters, options?.orFilters),
+      this.orm.getListCount(doctype, options),
     ]);
 
     return {
