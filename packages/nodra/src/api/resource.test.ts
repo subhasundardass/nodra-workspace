@@ -15,7 +15,7 @@ function createResource() {
     cancel: vi.fn().mockResolvedValue(doc),
     transition: vi.fn().mockResolvedValue(doc),
   } as unknown as ORM;
-  const registry = {} as DocTypeRegistry;
+  const registry = {} as unknown as DocTypeRegistry;
   return { resource: new ResourceAPI(orm, registry), orm, doc };
 }
 
@@ -38,7 +38,11 @@ describe("ResourceAPI query and lifecycle methods", () => {
     await expect(resource.count("Test", { enabled: true })).resolves.toBe(7);
     await expect(resource.exists("Test", "TEST-001")).resolves.toBe(true);
 
-    expect(orm.getCount).toHaveBeenCalledWith("Test", { enabled: true }, undefined);
+    expect(orm.getCount).toHaveBeenCalledWith(
+      "Test",
+      { enabled: true },
+      undefined,
+    );
     expect(orm.exists).toHaveBeenCalledWith("Test", "TEST-001");
   });
 
