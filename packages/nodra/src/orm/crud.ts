@@ -480,8 +480,7 @@ export class ORM {
    * Lifecycle: beforeValidate → validate → beforeInsert → beforeSave → DB INSERT → afterSave → afterInsert
    */
 
-  async insert(doc: Document): Promise<Document> {
-    const meta = this.registry.get(doc.doctype);
+undefined
     this.assertNotVirtual(meta, "insert into");
     const now = new Date();
     const user = this.user();
@@ -1271,8 +1270,7 @@ export class ORM {
    * @throws {PermissionError} If the current user lacks the required access.
    */
 
-  private async persist(doc: Document, mode: Mode): Promise<Document> {
-    const meta = this.registry.get(doc.doctype);
+undefined
     this.assertNotVirtual(meta, mode);
     const now = new Date();
     const tableName = toTableName(meta.name);
@@ -1627,8 +1625,7 @@ export class ORM {
    * @throws {DocStatusError} If the document is submitted (cancel it first).
    */
 
-  async deleteDoc(doctype: string, name: string): Promise<void> {
-    const meta = this.registry.get(doctype);
+undefined
     this.assertNotVirtual(meta, "delete from");
     const tableName = toTableName(doctype);
     const user = this.user();
