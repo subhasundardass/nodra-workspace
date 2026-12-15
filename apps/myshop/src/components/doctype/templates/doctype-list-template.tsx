@@ -399,9 +399,7 @@ export function DocTypeListTemplate<TRecord extends object>({
               </Button>
             )}
           </div>
-        ) : (
-          {tableContent}
-        )}
+        ) : tableContent}
       </div>
     </PageContainer>
   );
