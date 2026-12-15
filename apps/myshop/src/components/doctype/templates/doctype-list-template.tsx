@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { GlobalToolbar } from "@/components/toolbar";
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, DataTableTotal } from "@/components/ui/table/data-table";
 import { DocTypeListToolbar } from "@/components/doctype/list/doctype-list-toolbar";
 import { useDataTable } from "@/hooks/use-data-table";
@@ -323,8 +324,41 @@ export function DocTypeListTemplate<TRecord extends object>({
         )}
 
         {loading ? (
-          <div className="rounded-lg border px-4 py-12 text-center text-sm text-muted-foreground">
-            Loading records...
+          <div
+            role="status"
+            aria-label="Loading records"
+            aria-busy="true"
+            className="overflow-hidden rounded-lg border"
+          >
+            <div
+              className="grid min-w-[720px] gap-4 border-b bg-muted/50 px-4 py-3"
+              style={{
+                gridTemplateColumns: `repeat(${Math.max(fields.length, 4)}, minmax(0, 1fr))`,
+              }}
+            >
+              {Array.from({ length: Math.max(fields.length, 4) }).map((_, index) => (
+                <Skeleton key={index} className="h-4 w-3/4" />
+              ))}
+            </div>
+            <div className="min-w-[720px] divide-y">
+              {Array.from({ length: 8 }).map((_, rowIndex) => (
+                <div
+                  key={rowIndex}
+                  className="grid items-center gap-4 px-4 py-4"
+                  style={{
+                    gridTemplateColumns: `repeat(${Math.max(fields.length, 4)}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {Array.from({ length: Math.max(fields.length, 4) }).map((_, columnIndex) => (
+                    <Skeleton
+                      key={columnIndex}
+                      className={`h-4 ${columnIndex === 0 ? "w-4/5" : "w-2/3"}`}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+            <span className="sr-only">Loading records...</span>
           </div>
         ) : error ? (
           <div className="rounded-lg border px-4 py-12 text-center text-sm text-muted-foreground">
