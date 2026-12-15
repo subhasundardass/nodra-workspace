@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Nodra: Start Debug Server",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "--inspect=127.0.0.1:9230",
+        "${workspaceFolder}/node_modules/.pnpm/vite@8.3.4_@types+node@25.9.9_esbuild@0.28.2_jiti@2.7.0_terser@5.51.2_tsx@4.23.15/node_modules/vite/bin/vite.js",
+        "dev",
+        "--port",
+        "3000"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/apps/myshop"
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}
