@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, Suspense, useMemo } from "react";
+import { cloneElement, isValidElement, useMemo } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { ColumnDef, Table } from "@tanstack/react-table";
 import type { DocTypeDefinition } from "nodra";
@@ -124,6 +124,26 @@ function DocTypeListSkeleton({ columnCount }: { columnCount: number }) {
       </div>
       <span className="sr-only">Loading records...</span>
     </div>
+  );
+}
+
+export function DocTypeListPending() {
+  return (
+    <PageContainer>
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div className="flex items-center justify-between gap-4 border-b pb-3">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-4 w-28" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-9 w-24" />
+            <Skeleton className="h-9 w-9" />
+          </div>
+        </div>
+        <DocTypeListSkeleton columnCount={6} />
+      </div>
+    </PageContainer>
   );
 }
 
@@ -386,11 +406,7 @@ export function DocTypeListTemplate<TRecord extends object>({
             )}
           </div>
         ) : (
-          <Suspense
-            fallback={<DocTypeListSkeleton columnCount={fields.length} />}
-          >
-            {tableContent}
-          </Suspense>
+          {tableContent}
         )}
       </div>
     </PageContainer>
