@@ -93,6 +93,43 @@ describe("HookRegistryManager", () => {
     expect(hooks.getMethodOverride("missing.method")).toBeUndefined();
   });
 
+  it("passes mutable document data and event metadata to document handlers", async () => {
+    const handler = vi.fn((doc: Record<string, unknown>, event: Record<string, unknown>) => {
+      doc.title = "Updated by hook";
+      expect(event).toMatchObject({
+        type: "doc:before_save",
+        doctype: "Record",
+        name: "REC-3",
+        operation: "before_save",
+      });
+    });
+    const { hooks } = createHooks({ "app.handlers.before_save": handler });
+    hooks.registerAppHooks("app", {
+      doc_events: { Record: { before_save: "app.handlers.before_save" } },
+    });
+    const doc: Record<string, unknown> = { name: "REC-3", title: "Original" };
+
+    await hooks.executeDocHooks("Record", "before_save", doc);
+
+    expect(handler).toHaveBeenCalledOnce();
+    expect(doc.title).toBe("Updated by hook");
+  });
+
+  it("propagates document hook failures so the ORM can roll back", async () => {
+    const { hooks } = createHooks({
+      "app.handlers.failing": () => {
+        throw new Error("hook failed");
+      },
+    });
+    hooks.registerAppHooks("app", {
+      doc_events: { Record: { before_save: "app.handlers.failing" } },
+    });
+
+    await expect(
+      hooks.executeDocHooks("Record", "before_save", { name: "REC-4" }),
+    ).rejects.toThrow("hook failed");
+  });
+
   it("fails registration when a configured handler cannot be resolved", () => {
     const { hooks } = createHooks({});
     expect(() =>
