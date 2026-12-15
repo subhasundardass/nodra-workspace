@@ -46,6 +46,8 @@ export async function withTransaction<T>(
 
   const pgClient: PoolClient = await pool.connect();
 
+  let releaseError: Error | undefined;
+
   try {
     await pgClient.query('BEGIN');
 
@@ -55,10 +57,21 @@ export async function withTransaction<T>(
     await pgClient.query('COMMIT');
     return result;
   } catch (error) {
-    await pgClient.query('ROLLBACK');
+    try {
+      await pgClient.query('ROLLBACK');
+    } catch (rollbackError) {
+      // A connection with an uncertain transaction state must not return
+      // to the pool. Preserve the original operation/commit error while
+      // asking pg to discard the connection during release.
+      releaseError =
+        rollbackError instanceof Error
+          ? rollbackError
+          : new Error(String(rollbackError));
+    }
+
     throw error;
   } finally {
-    pgClient.release();
+    pgClient.release(releaseError);
   }
 }
 
