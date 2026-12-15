@@ -3,7 +3,7 @@ import type { DocTypeDefinition } from "nodra";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 import {
   createColumns,
   type TableColumns,
@@ -20,6 +20,9 @@ type ListData = {
 };
 
 export const Route = createFileRoute("/dashboard/inventory/stock-ledger")({
+  pendingMs: 200,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   validateSearch: (search: Record<string, unknown>) => {
     const page = Number(search.page);
     const pageSize = Number(search.pageSize);
