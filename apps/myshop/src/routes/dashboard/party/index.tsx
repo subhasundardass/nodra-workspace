@@ -21,7 +21,7 @@ type ListData = {
 };
 
 export const Route = createFileRoute("/dashboard/party/")({
-  pendingMs: 200,
+  pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   validateSearch: (search: Record<string, unknown>) => {
