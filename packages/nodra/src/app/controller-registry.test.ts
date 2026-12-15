@@ -29,7 +29,7 @@ describe("DocTypeControllerRegistry", () => {
   it("registers a Document subclass by its DocType class name", () => {
     const registry = new DocTypeControllerRegistry();
     registry.registerModules([meta], {
-      "./test_record": { "Test Record": TestRecord },
+      "./test_record": { TestRecord },
     });
 
     expect(registry.has("Test Record")).toBe(true);
@@ -38,7 +38,7 @@ describe("DocTypeControllerRegistry", () => {
   it("constructs the registered controller with metadata and data", () => {
     const registry = new DocTypeControllerRegistry();
     registry.registerModules([meta], {
-      "./test_record": { "Test Record": TestRecord },
+      "./test_record": { TestRecord },
     });
 
     const doc = registry.create(meta, { name: "TEST-001", title: "Example" });
