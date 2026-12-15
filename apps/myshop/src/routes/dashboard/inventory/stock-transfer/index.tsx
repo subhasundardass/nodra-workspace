@@ -21,7 +21,7 @@ type ListData = {
 };
 
 export const Route = createFileRoute("/dashboard/inventory/stock-transfer/")({
-  pendingMs: 200,
+  pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   loader: async (): Promise<ListData> => {
