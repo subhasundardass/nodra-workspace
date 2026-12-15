@@ -2796,40 +2796,75 @@ export class ORM {
     now: Date,
     only?: Set<string>,
   ): Promise<void> {
-    for (const f of meta.fields.filter(isTable)) {
-      if (only && !only.has(f.fieldname)) continue;
-      const rows = doc.get(f.fieldname) as Row[] | undefined;
+    for (const field of meta.fields.filter(isTable)) {
+      if (only && !only.has(field.fieldname)) continue;
+      const rows = doc.get(field.fieldname) as Row[] | undefined;
       if (rows === undefined) continue; // not loaded/touched: leave existing rows alone
 
-      const child = this.registry.get(opts(f));
+      const child = this.registry.get(opts(field));
       const table = toTableName(child.name);
       await db.execute(
         `DELETE FROM ${table} WHERE parent = $1 AND parenttype = $2 AND parentfield = $3`,
-        [doc.name, meta.name, f.fieldname],
+        [doc.name, meta.name, field.fieldname],
       );
 
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i]!;
+      if (rows.length === 0) continue;
+
+      // Preserve the previous per-row default semantics while combining rows
+      // into multi-value INSERT statements. DEFAULT is used for fields omitted
+      // from an individual child row, rather than coercing them to NULL.
+      const base: Row = {
+        name: "",
+        parent: doc.name,
+        parenttype: meta.name,
+        parentfield: field.fieldname,
+        idx: 0,
+        owner: doc.owner,
+        creation: now,
+        modified: now,
+        modified_by: doc.modified_by,
+        docstatus: 0,
+      };
+      const childFields = child.fields.filter(hasColumn);
+      const columns = [
+        ...Object.keys(base),
+        ...childFields
+          .map((childField) => childField.fieldname)
+          .filter((fieldname) => !Object.prototype.hasOwnProperty.call(base, fieldname)),
+      ];
+
+      const values = rows.map((row, index) => {
         const data: Row = {
-          name: (r["name"] as string) || generateHash(10),
-          parent: doc.name,
-          parenttype: meta.name,
-          parentfield: f.fieldname,
-          idx: i + 1,
-          owner: doc.owner,
-          creation: now,
-          modified: now,
-          modified_by: doc.modified_by,
-          docstatus: 0,
+          ...base,
+          name: (row["name"] as string) || generateHash(10),
+          idx: index + 1,
         };
-        for (const cf of child.fields) {
-          if (hasColumn(cf) && r[cf.fieldname] !== undefined)
-            data[cf.fieldname] = r[cf.fieldname];
+        for (const childField of childFields) {
+          if (row[childField.fieldname] !== undefined) {
+            data[childField.fieldname] = row[childField.fieldname];
+          }
         }
-        const cols = Object.keys(data);
+        return data;
+      });
+
+      // PostgreSQL supports at most 65,535 bind parameters per statement.
+      // Leave headroom for driver/protocol variations and large child schemas.
+      const batchSize = Math.max(1, Math.floor(60_000 / columns.length));
+      for (let offset = 0; offset < values.length; offset += batchSize) {
+        const batch = values.slice(offset, offset + batchSize);
+        const params: unknown[] = [];
+        const tuples = batch.map((data) => {
+          const cells = columns.map((column) => {
+            if (data[column] === undefined) return "DEFAULT";
+            params.push(data[column]);
+            return `$${params.length}`;
+          });
+          return `(${cells.join(", ")})`;
+        });
+
         await db.query(
-          `INSERT INTO ${table} (${cols.map(ident).join(", ")}) VALUES (${cols.map((_, k) => `$${k + 1}`).join(", ")})`,
-          cols.map((c) => data[c]),
+          `INSERT INTO ${table} (${columns.map(ident).join(", ")}) VALUES ${tuples.join(", ")}`,
+          params,
         );
       }
     }
@@ -2854,7 +2889,7 @@ export class ORM {
       let target: string | undefined;
       if (ftype(field) === "Link") {
         target = opts(field);
-      } else if (ftype(field) === "Dynamic Link") {
+      } else if (ftype(field) === "DynamicLink") {
         const dynamicTarget = doc.get(opts(field));
         target =
           typeof dynamicTarget === "string" && dynamicTarget.trim()
