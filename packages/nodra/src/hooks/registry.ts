@@ -185,8 +185,6 @@ export class HookRegistryManager {
         }
 
         for (const handlerPath of handlerList) {
-          // In a real implementation, this would dynamically import the handler
-          // For now, we'll register a placeholder
           const hook: RegisteredHook = {
             name: `${appName}:${handlerPath}`,
             handler: this.getHandler(appName, handlerPath),
@@ -219,7 +217,7 @@ export class HookRegistryManager {
         for (const handlerPath of handlerList) {
           const hook: RegisteredHook = {
             name: `${appName}:${handlerPath}`,
-            handler: this.createPlaceholderHandler(handlerPath),
+            handler: this.getHandler(appName, handlerPath),
             app: appName,
             priority: 100,
           };
@@ -280,7 +278,7 @@ export class HookRegistryManager {
     for (const [originalMethod, overrideMethod] of Object.entries(overrides)) {
       const hook: RegisteredHook = {
         name: `${appName}:${overrideMethod}`,
-        handler: this.createPlaceholderHandler(overrideMethod),
+        handler: this.getHandler(appName, overrideMethod),
         app: appName,
         priority: 100,
       };
