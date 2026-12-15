@@ -2632,7 +2632,7 @@ export class ORM {
     ) {
       const ordersByName = (o.orderBy ?? "")
         .split(",")
-        .some((part) => part.trim().split(/\\s+/)[0] === "name");
+        .some((part) => part.trim().split(/\s+/)[0] === "name");
       if (!ordersByName) {
         order = order ? `${order}, t.name ASC` : " ORDER BY t.name ASC";
       }
@@ -2709,7 +2709,7 @@ export class ORM {
       .map((s) => s.trim())
       .filter(Boolean)
       .map((s) => {
-        const tokens = s.split(/\\s+/);
+        const tokens = s.split(/\s+/);
         if (tokens.length > 2) {
           throw new Error(`Invalid orderBy expression: ${s}`);
         }
