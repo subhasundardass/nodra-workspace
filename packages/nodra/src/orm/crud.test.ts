@@ -128,3 +128,67 @@ describe("ORM document lifecycle transactions", () => {
     expect(client.release).toHaveBeenCalledOnce();
   });
 });
+
+
+describe("ORM batched Link validation", () => {
+  it("checks multiple Link fields to the same DocType with one query", async () => {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Link Validation Test",
+      fields: [
+        { fieldname: "customer", fieldtype: "Link", label: "Customer", options: "Party" },
+        { fieldname: "supplier", fieldtype: "Link", label: "Supplier", options: "Party" },
+        { fieldname: "party_type", fieldtype: "Data", label: "Party Type" },
+        { fieldname: "party", fieldtype: "Dynamic Link", label: "Party", options: "party_type" },
+      ],
+    };
+    const query = vi.fn(async () => [
+      { name: "PTY-001" },
+      { name: "PTY-002" },
+    ]);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+    const doc = new Document(meta, {
+      customer: "PTY-001",
+      supplier: "PTY-002",
+      party_type: "Party",
+      party: "PTY-001",
+    });
+    const validate = (orm as unknown as {
+      validateLinks: (document: Document, definition: DocTypeDefinition) => Promise<void>;
+    }).validateLinks.bind(orm);
+
+    await expect(validate(doc, meta)).resolves.toBeUndefined();
+
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledWith(
+      "SELECT name FROM tab_party WHERE name = ANY($1)",
+      [["PTY-001", "PTY-002"]],
+    );
+  });
+
+  it("reports the field whose linked document does not exist", async () => {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Missing Link Test",
+      fields: [
+        { fieldname: "customer", fieldtype: "Link", label: "Customer", options: "Party" },
+      ],
+    };
+    const query = vi.fn(async () => [{ name: "PTY-001" }]);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+    const doc = new Document(meta, { customer: "PTY-MISSING" });
+    const validate = (orm as unknown as {
+      validateLinks: (document: Document, definition: DocTypeDefinition) => Promise<void>;
+    }).validateLinks.bind(orm);
+
+    await expect(validate(doc, meta)).rejects.toThrow(
+      "Could not find customer: Party PTY-MISSING",
+    );
+  });
+});
