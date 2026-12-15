@@ -36,18 +36,32 @@ export class WorkflowExecutor {
 
     const stateField = workflow.workflow_state_field || "workflow_state";
 
-    // Only set initial state if not already set
+    // Initialize only when the caller has not supplied a state.
     if (!doc[stateField]) {
       const initialState = this.workflowManager.getInitialState(doctype);
       if (initialState) {
         doc[stateField] = initialState;
-
-        // Set doc_status based on initial state
-        const state = workflow.states.find((s) => s.state === initialState);
-        if (state && state.doc_status !== undefined) {
-          doc["docstatus"] = state.doc_status ?? 0;
-        }
       }
+    }
+
+    const currentState = doc[stateField];
+    if (typeof currentState !== "string" || !currentState) {
+      throw new WorkflowExecutionError(
+        `Document ${doc["name"]} does not have workflow state field "${stateField}"`,
+      );
+    }
+
+    const state = workflow.states.find((item) => item.state === currentState);
+    if (!state) {
+      throw new WorkflowExecutionError(
+        `Invalid workflow state "${currentState}" for ${doctype}`,
+      );
+    }
+
+    // An explicitly assigned state is preserved, but its docstatus must
+    // always agree with the workflow definition.
+    if (state.doc_status !== undefined) {
+      doc["docstatus"] = state.doc_status;
     }
   }
 
