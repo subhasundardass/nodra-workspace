@@ -266,7 +266,7 @@ describe("ORM list result counts", () => {
         { fieldname: "factory", fieldtype: "Data", label: "Factory" },
       ],
     };
-    const queryOne = vi.fn(async () => ({ count: "3" }));
+    const queryOne = vi.fn(async (_sql: string, _params?: unknown[]) => ({ count: "3" }));
     const db = { queryOne } as unknown as Database;
     const registry = new DocTypeRegistry();
     registry.register(meta);
@@ -300,7 +300,7 @@ describe("ORM list result counts", () => {
         { fieldname: "status", fieldtype: "Data", label: "Status" },
       ],
     };
-    const queryOne = vi.fn(async () => ({ count: "2" }));
+    const queryOne = vi.fn(async (_sql: string, _params?: unknown[]) => ({ count: "2" }));
     const db = { queryOne } as unknown as Database;
     const registry = new DocTypeRegistry();
     registry.register(meta);
