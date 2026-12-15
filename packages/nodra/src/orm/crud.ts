@@ -781,7 +781,10 @@ export class ORM {
         ? await this.loadChildren(this.q, meta, row.name)
         : {};
 
-    return this.rowToDocument(meta, row, children);
+    return this.rowToDocument(
+      meta,
+      this.filterReadableFields(meta, { ...row, ...children }),
+    );
   }
 
   /**
@@ -931,7 +934,10 @@ export class ORM {
             ? (childrenByParent.get(row.name) ?? {})
             : {};
 
-        return this.rowToDocument(meta, row, children);
+        return this.rowToDocument(
+          meta,
+          this.filterReadableFields(meta, { ...row, ...children }),
+        );
       });
     };
 
@@ -1796,7 +1802,8 @@ export class ORM {
     if (
       typeof nameOrFilters === "string" &&
       typeof fieldname === "string" &&
-      !this.options.enforcePermissions
+      !this.options.enforcePermissions &&
+      (!this.options.enforceFieldPermissions || !meta.field_permissions?.length)
     ) {
       const meta = this.registry.get(doctype);
       this.assertNotVirtual(meta, "read from");
@@ -1844,8 +1851,6 @@ export class ORM {
     const now = new Date();
     const user = this.user();
 
-    await this.assertDocAccess(meta, name, "write");
-
     const updates: Row =
       typeof fieldname === "string" ? { [fieldname]: value } : fieldname;
 
@@ -1853,6 +1858,53 @@ export class ORM {
 
     if (cols.length === 0) {
       return;
+    }
+
+    const protectedFields = new Set([
+      "name",
+      "owner",
+      "creation",
+      "modified",
+      "modified_by",
+      "idx",
+      "parent",
+      "parenttype",
+      "parentfield",
+    ]);
+
+    const writableColumns = new Set(
+      meta.fields.filter(hasColumn).map((field) => field.fieldname),
+    );
+
+    for (const col of cols) {
+      if (protectedFields.has(col)) {
+        throw new ValidationError(
+          `Cannot change framework-managed field "${meta.name}.${col}" with setValue().`,
+        );
+      }
+
+      if (!writableColumns.has(col)) {
+        throw new ValidationError(
+          `Cannot set unknown or non-column field "${meta.name}.${col}" with setValue().`,
+        );
+      }
+    }
+
+    if (this.options.enforceFieldPermissions && meta.field_permissions?.length) {
+      const stored = await this.q.queryOne<Row>(
+        `SELECT * FROM ${tableName} WHERE name = $1`,
+        [name],
+      );
+
+      if (!stored) {
+        throw new NotFoundError(meta.name, name);
+      }
+
+      this.checkDocAccess(meta, "write", (key) => stored[key]);
+      const permissionDoc = this.rowToDocument(meta, { ...stored, ...updates });
+      this.assertFieldWriteAccess(meta, permissionDoc, cols);
+    } else {
+      await this.assertDocAccess(meta, name, "write");
     }
 
     if (cols.includes("docstatus")) {
@@ -2333,7 +2385,8 @@ export class ORM {
       }
     }
 
-    const doc = new Document(meta, data);
+    const doc =
+      this.options.documentFactory?.(meta, data) ?? new Document(meta, data);
     doc.markAsClean();
 
     return doc;

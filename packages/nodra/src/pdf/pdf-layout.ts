@@ -82,7 +82,11 @@ export function createLayoutContext(
     },
 
     getAvailableHeight() {
-      return context.page.height - context.margins.top - context.margins.bottom;
+      return (
+        context.page.height -
+        Math.max(context.margins.top, 38) -
+        context.margins.bottom
+      );
     },
   };
 

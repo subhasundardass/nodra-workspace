@@ -121,7 +121,10 @@ export class NodraApp {
       options.workflowHookModules ?? {},
     );
 
-    this.ormOptions = ormOptionsFromEnv(workflowHooks);
+    this.ormOptions = {
+      ...ormOptionsFromEnv(workflowHooks),
+      documentFactory: (meta, data) => this.controllers.create(meta, data),
+    };
     this.orm = new ORM(this.db, this.registry, this.ormOptions);
 
     this.resource = new ResourceAPI(this.orm, this.registry, (doctype, data) =>

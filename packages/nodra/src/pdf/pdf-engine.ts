@@ -27,7 +27,7 @@ export function createPDF<T>(
     return pdf;
   }
 
-  const context = createLayoutContext(pdf);
+  const context = createLayoutContext(pdf, options.margins);
   renderSections(context, options);
   finalizePDF(pdf, options);
 
@@ -65,7 +65,7 @@ export function renderSections<T>(
   // Standard table.
   if (!options.groups?.length) {
     if (columns.length) {
-      addPdfTable(pdf, columns, options.rows ?? []);
+      addPdfTable(pdf, columns, options.rows ?? [], context);
     }
     return;
   }
@@ -136,7 +136,7 @@ export function renderSections<T>(
       ),
 
       margin: {
-        top: margins.top,
+        top: Math.max(margins.top, 38),
         right: margins.right,
         bottom: margins.bottom,
         left: margins.left,

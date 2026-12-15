@@ -3,11 +3,13 @@ import autoTable from "jspdf-autotable";
 
 import type { PdfColumn } from "./types";
 import { formatPdfValue } from "./pdf-formatters";
+import type { PdfLayoutContext } from "./pdf-layout";
 
 export function addPdfTable<T>(
   pdf: jsPDF,
   columns: PdfColumn<T>[],
   rows: T[],
+  layout?: PdfLayoutContext,
 ): void {
   autoTable(pdf, {
     columns: columns.map((column) => ({
@@ -29,7 +31,7 @@ export function addPdfTable<T>(
       return result;
     }),
 
-    startY: 30,
+    startY: layout ? Math.max(layout.cursor.y, 38) : 30,
     theme: "grid",
 
     headStyles: {
@@ -52,11 +54,18 @@ export function addPdfTable<T>(
         .map((column) => [column.key, { halign: column.align }]),
     ),
 
-    margin: {
-      top: 30,
-      right: 14,
-      bottom: 18,
-      left: 14,
-    },
+    margin: layout
+      ? {
+          top: Math.max(layout.margins.top, 38),
+          right: layout.margins.right,
+          bottom: layout.margins.bottom,
+          left: layout.margins.left,
+        }
+      : {
+          top: 30,
+          right: 14,
+          bottom: 18,
+          left: 14,
+        },
   });
 }
