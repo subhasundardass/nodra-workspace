@@ -24,6 +24,13 @@ export type PdfCompanyDetails = {
   gstin?: string;
 };
 
+/** Options consumed by the shared PDF header renderer. */
+export type PdfHeaderOptions = {
+  title: string;
+  subtitle?: string;
+  company?: PdfCompanyDetails;
+};
+
 export type PdfOptions<T> = {
   title: string;
   subtitle?: string;
