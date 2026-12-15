@@ -121,9 +121,14 @@ export class Document {
   set(fieldname: string, value: unknown): void {
     if (STANDARD_FIELD_NAMES.has(fieldname)) {
       this._setStandardField(fieldname, value);
-    } else {
-      this._data[fieldname] = value;
+      return;
     }
+
+    const field = this._meta.fields.find((item) => item.fieldname === fieldname);
+    this._data[fieldname] =
+      field && ["Date", "Datetime", "Time"].includes(field.fieldtype)
+        ? normalizeDateValue(value, field.fieldtype)
+        : value;
   }
 
   /**
@@ -163,9 +168,27 @@ export class Document {
    * Returns true if the given field value has changed since the last clean snapshot.
    */
   hasChanged(fieldname: string): boolean {
-    const current = this.get(fieldname);
-    const previous = this._previousValues[fieldname];
-    return current !== previous;
+    return !valuesEqual(
+      this.get(fieldname),
+      this._previousValues[fieldname],
+    );
+  }
+
+  /** Returns true when this document has unsaved field changes. */
+  isDirty(): boolean {
+    return this.getChangedFields().length > 0;
+  }
+
+  /**
+   * Return changed values as { fieldname: currentValue }.
+   * Values are snapshots, so mutating the returned object cannot mutate the document.
+   */
+  getChanges(): Record<string, unknown> {
+    const changes: Record<string, unknown> = {};
+    for (const fieldname of this.getChangedFields()) {
+      changes[fieldname] = cloneValue(this.get(fieldname));
+    }
+    return changes;
   }
 
   /**
@@ -307,12 +330,12 @@ export class Document {
 
     // Standard fields
     for (const key of STANDARD_FIELD_NAMES) {
-      snapshot[key] = this._getStandardField(key);
+      snapshot[key] = cloneValue(this._getStandardField(key));
     }
 
     // Custom fields
     for (const [key, value] of Object.entries(this._data)) {
-      snapshot[key] = value;
+      snapshot[key] = cloneValue(value);
     }
 
     return snapshot;
@@ -385,4 +408,69 @@ function normalizeDateValue(value: unknown, fieldtype: string): unknown {
   }
 
   return value;
+}
+
+
+/** Clone mutable field values so in-place edits remain visible to dirty tracking. */
+function cloneValue<T>(value: T, seen = new WeakMap<object, unknown>()): T {
+  if (value === null || typeof value !== "object") return value;
+  if (value instanceof Date) return new Date(value.getTime()) as T;
+
+  const cached = seen.get(value);
+  if (cached !== undefined) return cached as T;
+
+  if (Array.isArray(value)) {
+    const result: unknown[] = [];
+    seen.set(value, result);
+    for (const item of value) result.push(cloneValue(item, seen));
+    return result as T;
+  }
+
+  const result: Record<string, unknown> = {};
+  seen.set(value, result);
+  for (const [key, item] of Object.entries(value)) {
+    result[key] = cloneValue(item, seen);
+  }
+  return result as T;
+}
+
+/** Compare document values structurally, including arrays and nested child rows. */
+function valuesEqual(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (left instanceof Date || right instanceof Date) {
+    return (
+      left instanceof Date &&
+      right instanceof Date &&
+      left.getTime() === right.getTime()
+    );
+  }
+  if (
+    left === null ||
+    right === null ||
+    typeof left !== "object" ||
+    typeof right !== "object"
+  ) {
+    return false;
+  }
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((value, index) => valuesEqual(value, right[index]))
+    );
+  }
+
+  const leftRecord = left as Record<string, unknown>;
+  const rightRecord = right as Record<string, unknown>;
+  const leftKeys = Object.keys(leftRecord);
+  const rightKeys = Object.keys(rightRecord);
+  return (
+    leftKeys.length === rightKeys.length &&
+    leftKeys.every(
+      (key) =>
+        Object.prototype.hasOwnProperty.call(rightRecord, key) &&
+        valuesEqual(leftRecord[key], rightRecord[key]),
+    )
+  );
 }
