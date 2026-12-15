@@ -316,3 +316,53 @@ describe("ORM list result counts", () => {
     expect(queryOne.mock.calls[0]![0]).toContain("SELECT DISTINCT");
   });
 });
+
+
+describe("ORM stable pagination and sort validation", () => {
+  function makeQueryRows() {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Pagination Test",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+      ],
+    };
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+    const queryRows = (options: Parameters<ORM["getList"]>[1]) =>
+      (orm as unknown as {
+        queryRows: (doctype: string, options: NonNullable<typeof options>) => Promise<unknown[]>;
+      }).queryRows(meta.name, options ?? {});
+    return { query, queryRows };
+  }
+
+  it("adds document name as a deterministic tie-breaker for paginated lists", async () => {
+    const { query, queryRows } = makeQueryRows();
+
+    await queryRows({ fields: ["status"], orderBy: "status desc", limit: 20, offset: 40 });
+
+    expect(query).toHaveBeenCalledOnce();
+    expect(query.mock.calls[0]![0]).toContain('ORDER BY t."status" DESC, t.name ASC');
+  });
+
+  it("does not add a document tie-breaker to distinct or grouped result sets", async () => {
+    const { query, queryRows } = makeQueryRows();
+
+    await queryRows({ fields: ["status"], distinct: true, orderBy: "status", limit: 20 });
+
+    expect(query.mock.calls[0]![0]).toContain('ORDER BY t."status" ASC');
+    expect(query.mock.calls[0]![0]).not.toContain("t.name ASC");
+  });
+
+  it("rejects unsupported sort directions instead of silently treating them as ascending", async () => {
+    const { query, queryRows } = makeQueryRows();
+
+    await expect(queryRows({ orderBy: "status sideways" })).rejects.toThrow(
+      "Invalid orderBy direction: sideways",
+    );
+    expect(query).not.toHaveBeenCalled();
+  });
+});
