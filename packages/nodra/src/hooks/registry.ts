@@ -242,7 +242,7 @@ export class HookRegistryManager {
         for (const handlerPath of handlerList) {
           const hook: RegisteredHook = {
             name: `${appName}:${handlerPath}`,
-            handler: this.createPlaceholderHandler(handlerPath),
+            handler: this.getHandler(appName, handlerPath),
             app: appName,
             priority: 100,
           };
@@ -262,7 +262,7 @@ export class HookRegistryManager {
     for (const handlerPath of handlerList) {
       const hook: RegisteredHook = {
         name: `${appName}:${handlerPath}`,
-        handler: this.createPlaceholderHandler(handlerPath),
+        handler: this.getHandler(appName, handlerPath),
         app: appName,
         priority: 100,
       };
