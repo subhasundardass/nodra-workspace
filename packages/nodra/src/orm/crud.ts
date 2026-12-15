@@ -1797,7 +1797,8 @@ export class ORM {
       return loaded;
     });
 
-    // Post-delete hooks run only after the database transaction commits.
+    // Post-delete hooks run after the delete statement but before the outer
+    // transaction commits, so failures can still roll back the deletion.
     await doc.afterDelete();
     await this.runDocumentEventHook(doc, "after_delete");
   }
