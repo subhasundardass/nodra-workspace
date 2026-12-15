@@ -59,7 +59,7 @@ export class DocTypeControllerRegistry {
     meta: DocTypeDefinition,
     data: Record<string, unknown> = {},
   ): Document {
-    const Controller = this.controllers.get(meta.name);
+    const Controller = this.controllers.get(normalizeControllerName(meta.name));
 
     if (!Controller) {
       return new Document(meta, data);
@@ -69,6 +69,6 @@ export class DocTypeControllerRegistry {
   }
 
   has(doctype: string): boolean {
-    return this.controllers.has(doctype);
+    return this.controllers.has(normalizeControllerName(doctype));
   }
 }
