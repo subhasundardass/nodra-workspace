@@ -50,7 +50,7 @@ function toDateKey(value: string | null | undefined): string {
 }
 
 export const Route = createFileRoute("/dashboard/reports/stock/")({
-  pendingMs: 200,
+  pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   loader: async () => {
