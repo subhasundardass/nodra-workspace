@@ -89,3 +89,41 @@ describe("Document state and change tracking", () => {
     expect((doc.get("items") as Array<{ item_code: string }>)[0]!.item_code).toBe("TEA-001");
   });
 });
+
+describe("Document submit and cancel lifecycle hooks", () => {
+  it("exposes overridable hooks for submit and cancel operations", async () => {
+    const calls: string[] = [];
+
+    class TestDocument extends Document {
+      override async beforeSubmit(): Promise<void> {
+        calls.push("beforeSubmit");
+      }
+
+      override async onSubmit(): Promise<void> {
+        calls.push("onSubmit");
+      }
+
+      override async beforeCancel(): Promise<void> {
+        calls.push("beforeCancel");
+      }
+
+      override async onCancel(): Promise<void> {
+        calls.push("onCancel");
+      }
+    }
+
+    const doc = new TestDocument(meta);
+
+    await doc.beforeSubmit();
+    await doc.onSubmit();
+    await doc.beforeCancel();
+    await doc.onCancel();
+
+    expect(calls).toEqual([
+      "beforeSubmit",
+      "onSubmit",
+      "beforeCancel",
+      "onCancel",
+    ]);
+  });
+});
