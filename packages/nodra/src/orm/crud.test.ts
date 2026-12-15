@@ -254,3 +254,65 @@ describe("ORM batched child inserts", () => {
     expect(params).toContain("Black tea");
   });
 });
+
+
+describe("ORM list result counts", () => {
+  it("counts grouped rows in the database without applying pagination", async () => {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "List Count Test",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+        { fieldname: "factory", fieldtype: "Data", label: "Factory" },
+      ],
+    };
+    const queryOne = vi.fn(async () => ({ count: "3" }));
+    const db = { queryOne } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+
+    const count = await orm.getListCount(meta.name, {
+      fields: ["status"],
+      filters: { factory: "F-001" },
+      groupBy: "status",
+      orderBy: "status desc",
+      limit: 10,
+      offset: 20,
+    });
+
+    expect(count).toBe(3);
+    expect(queryOne).toHaveBeenCalledOnce();
+    const [sql, params] = queryOne.mock.calls[0]!;
+    expect(sql).toContain("SELECT COUNT(*) AS count FROM (SELECT");
+    expect(sql).toContain('GROUP BY t."status"');
+    expect(sql).toContain('t."factory" = $1');
+    expect(sql).not.toContain("LIMIT");
+    expect(sql).not.toContain("OFFSET");
+    expect(params).toEqual(["F-001"]);
+  });
+
+  it("counts distinct selected values rather than source documents", async () => {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Distinct List Count Test",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+      ],
+    };
+    const queryOne = vi.fn(async () => ({ count: "2" }));
+    const db = { queryOne } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+
+    const count = await orm.getListCount(meta.name, {
+      fields: ["status"],
+      distinct: true,
+    });
+
+    expect(count).toBe(2);
+    expect(queryOne).toHaveBeenCalledOnce();
+    expect(queryOne.mock.calls[0]![0]).toContain("SELECT DISTINCT");
+  });
+});
