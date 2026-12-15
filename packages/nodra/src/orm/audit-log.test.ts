@@ -25,7 +25,7 @@ describe("Audit Log child-table snapshots", () => {
   });
 
   it("does not create an update entry when parent and child snapshots are unchanged", async () => {
-    const db = { execute: vi.fn(async () => 1) };
+    const db = { execute: vi.fn(async (_sql: string, _params?: unknown[]) => 1) };
 
     const recorded = await recordAuditLog(db, {
       name: "AUD-001",
