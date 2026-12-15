@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Pool, PoolClient } from "pg";
 import type { Database } from "./connection";
 import { withTransaction } from "./transaction";
 
@@ -27,8 +26,8 @@ function createDatabase(options?: {
 
   return {
     db,
-    client: client as unknown as PoolClient,
-    pool: pool as unknown as Pool,
+    client,
+    pool,
   };
 }
 
