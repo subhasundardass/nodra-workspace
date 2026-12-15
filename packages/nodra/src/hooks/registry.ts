@@ -60,34 +60,28 @@ export class HookRegistryManager {
     doctype: string,
     event: string,
     doc: Record<string, unknown>,
-    context: Record<string, unknown> = {}
+    context: Record<string, unknown> = {},
   ): Promise<void> {
     const key = `${doctype}:${event}`;
     const hooks = [
       ...(this.registry.docHooks.get(key) || []),
-      ...(this.registry.docHooks.get(`*:${event}`) || []), // Wildcard doctype
+      ...(this.registry.docHooks.get(`*:${event}`) || []),
     ];
 
-    // Sort by priority
     const sortedHooks = [...hooks].sort((a, b) => b.priority - a.priority);
 
     for (const hook of sortedHooks) {
-      try {
-        if (typeof hook.handler === 'function') {
-          await Promise.resolve(hook.handler(doc, { 
-            type: `doc:${event}`,
-            timestamp: new Date(),
-            doctype,
-            name: doc['name'] as string,
-            operation: event as 'insert' | 'update' | 'delete' | 'submit' | 'cancel',
-            data: doc,
-            context
-          }));
-        }
-      } catch (error) {
-        console.error(`[HookRegistry] Error in doc hook ${hook['name']}:`, error);
-        // Continue with other hooks
-      }
+      await Promise.resolve(
+        hook.handler(doc, {
+          type: `doc:${event}`,
+          timestamp: new Date(),
+          doctype,
+          name: doc["name"] as string,
+          operation: event as "insert" | "update" | "delete" | "submit" | "cancel",
+          data: doc,
+          context,
+        }),
+      );
     }
   }
 
