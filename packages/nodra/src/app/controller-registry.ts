@@ -14,6 +14,10 @@ type DocumentController = new (
  * Controller class names must match their DocType names:
  * Brand -> export class Brand extends Document
  */
+function normalizeControllerName(name: string): string {
+  return name.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+}
+
 export class DocTypeControllerRegistry {
   private readonly controllers = new Map<string, DocumentController>();
 
@@ -38,12 +42,12 @@ export class DocTypeControllerRegistry {
           continue;
         }
 
-        controllersByName.set(name, value as DocumentController);
+        controllersByName.set(normalizeControllerName(name), value as DocumentController);
       }
     }
 
     for (const doctype of doctypes) {
-      const controller = controllersByName.get(doctype.name);
+      const controller = controllersByName.get(normalizeControllerName(doctype.name));
 
       if (controller) {
         this.controllers.set(doctype.name, controller);
