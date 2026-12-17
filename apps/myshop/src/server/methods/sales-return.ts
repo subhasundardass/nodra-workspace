@@ -192,11 +192,14 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
       if (Number(doc.docstatus) !== 0) throw new Error("Only Draft Sales Returns can be confirmed.");
       const data = asData(doc);
       const invoiceName = text(data.sales_invoice);
+      const buyer = text(data.buyer);
+      const date = text(data.return_date);
       const current = await getReturnableItems(tx, invoiceName);
       const rows = Array.isArray(data.items) ? data.items as Data[] : [];
       if (!rows.length) throw new Error("Sales Return has no items.");
       const currentById = new Map(current.items.map((item) => [item.sales_invoice_item, item]));
       const locationType = text(data.receiving_location_type);
+      if (locationType !== "Factory" && locationType !== "Warehouse") throw new Error("Invalid receiving location type.");
       const location = locationType === "Factory" ? text(data.receiving_factory) : text(data.receiving_warehouse);
       const locationDoc = await tx.getDoc(locationType, location);
       if (!locationDoc) throw new Error("The receiving location no longer exists.");
