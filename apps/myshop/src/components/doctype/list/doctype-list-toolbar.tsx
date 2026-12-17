@@ -231,29 +231,8 @@ export function DocTypeListToolbar<TData>({
 
   return (
     <div className="flex flex-col gap-3  p-0">
-      <div className="flex min-w-0 flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
-        <div className="relative w-full min-w-0 flex-1 xl:max-w-xl">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={`Search ${doctypeName.toLowerCase()}...`}
-            aria-label={`Search ${doctypeName}`}
-            className="pl-9"
-          />
-          {search && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-              onClick={() => setSearch("")}
-            >
-              <X className="size-4" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-col items-end gap-2 xl:flex-row xl:items-center xl:justify-end">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           <Popover open={filterOpen} onOpenChange={setFilterOpen}>
             <PopoverTrigger asChild>
               <Button type="button" variant="outline" size="sm" className="shrink-0">
@@ -432,9 +411,30 @@ export function DocTypeListToolbar<TData>({
             );
           })}
         </div>
+
+        <div className="relative w-full min-w-0 sm:w-64 sm:flex-none">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={`Search ${doctypeName.toLowerCase()}...`}
+            aria-label={`Search ${doctypeName}`}
+            className="pl-9"
+          />
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+              onClick={() => setSearch("")}
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
       </div>
 
-      {rules.length > 0 && (
+
         <div className="flex flex-wrap items-center gap-1.5 border-none py-1.5">
           {rules.map((rule) => {
             const label = getColumnLabel(table, rule.field);
