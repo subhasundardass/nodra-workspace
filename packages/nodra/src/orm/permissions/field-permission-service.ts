@@ -56,6 +56,28 @@ export class FieldPermissionService {
     return result;
   }
 
+  /** Reject query operations that reference fields the session cannot read. */
+  assertReadAccess(meta: DocTypeDefinition, fieldnames: string[]): void {
+    if (!this.enabled || !meta.field_permissions?.length || fieldnames.length === 0) {
+      return;
+    }
+
+    const user = this.permissionUser(meta);
+    const standardFields = new Set([
+      "name", "owner", "creation", "modified", "modified_by", "docstatus", "idx",
+      "parent", "parenttype", "parentfield",
+    ]);
+
+    for (const fieldname of fieldnames) {
+      if (standardFields.has(fieldname)) continue;
+      if (!hasFieldPermission(meta, fieldname, "read", user)) {
+        throw new PermissionError(
+          `${user.email} is not permitted to read ${meta.name}.${fieldname}`,
+        );
+      }
+    }
+  }
+
   /** Reject writes to fields the current session cannot modify. */
   assertWriteAccess(
     meta: DocTypeDefinition,
