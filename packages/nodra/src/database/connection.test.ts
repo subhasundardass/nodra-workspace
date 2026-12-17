@@ -44,7 +44,7 @@ describe("Database connection lifecycle", () => {
       finishStartup = resolve;
     });
     const pool = createPool(() => startup);
-    poolFactory.mockImplementation(() => pool as never);
+    poolFactory.mockImplementation(function () { return pool as never; } as never);
 
     const db = new Database(config);
     const first = db.connect();
@@ -64,7 +64,7 @@ describe("Database connection lifecycle", () => {
     const pool = createPool(async () => {
       throw failure;
     });
-    poolFactory.mockImplementation(() => pool as never);
+    poolFactory.mockImplementation(function () { return pool as never; } as never);
 
     const db = new Database(config);
 
@@ -81,7 +81,7 @@ describe("Database connection lifecycle", () => {
       finishStartup = resolve;
     });
     const pool = createPool(() => startup);
-    poolFactory.mockImplementation(() => pool as never);
+    poolFactory.mockImplementation(function () { return pool as never; } as never);
 
     const db = new Database(config);
     const connecting = db.connect();
