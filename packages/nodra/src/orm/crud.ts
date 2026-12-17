@@ -1098,6 +1098,12 @@ export class ORM {
     //Audit
     const shouldAudit = meta.name !== "Audit Log";
 
+    const hasChildFieldPermissions =
+      !!this.options.enforceFieldPermissions &&
+      meta.fields
+        .filter(isTable)
+        .some((field) => !!this.registry.get(opts(field)).field_permissions?.length);
+
     const needsStored =
       shouldAudit ||
       !!this.options.staleCheck ||
@@ -1105,6 +1111,7 @@ export class ORM {
       !!this.options.enforcePermissions ||
       (!!this.options.enforceFieldPermissions &&
         !!meta.field_permissions?.length) ||
+      hasChildFieldPermissions ||
       !!workflow;
 
     // True only while orm.transition() is persisting this document.
@@ -1132,7 +1139,7 @@ export class ORM {
         }
 
         // Preserve the original child rows before saveChildren replaces them.
-        if (withChildren && shouldAudit) {
+        if (withChildren && (shouldAudit || hasChildFieldPermissions)) {
           beforeChildren = await this.childTables.loadChildren(db, meta, doc.name);
         }
 
