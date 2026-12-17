@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DefaultMethodRegistry } from "./method";
+import { DefaultMethodRegistry, formatMethodError, methodErrorStatus } from "./method";
 
 const request = {
   httpMethod: "POST",
@@ -90,5 +90,24 @@ describe("DefaultMethodRegistry method overrides", () => {
 
     expect(middleware).not.toHaveBeenCalled();
     expect(handler).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("method error formatting", () => {
+  it("sanitizes unknown internal errors", () => {
+    expect(formatMethodError(new Error("sensitive SQL detail"))).toEqual({
+      type: "InternalServerError", code: "INTERNAL_ERROR",
+      message: "An unexpected error occurred", httpStatus: 500,
+    });
+    expect(methodErrorStatus(new Error("sensitive SQL detail"))).toBe(500);
+  });
+
+  it("preserves legacy ORM permission errors", () => {
+    const error = Object.assign(new Error("Not allowed"), { name: "PermissionError" });
+    expect(methodErrorStatus(error)).toBe(403);
+    expect(formatMethodError(error)).toMatchObject({
+      code: "PERMISSION_DENIED", message: "Not allowed", httpStatus: 403,
+    });
   });
 });

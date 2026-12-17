@@ -21,6 +21,7 @@ export {
   InvalidStateError,
   DatabaseError,
   AppError,
+  serializeError,
 } from "./core/errors";
 
 // Types
@@ -210,6 +211,7 @@ export type {
 // API Methods
 export {
   DefaultMethodRegistry,
+  formatMethodError,
   compose,
   authenticate,
   requireAuth,
