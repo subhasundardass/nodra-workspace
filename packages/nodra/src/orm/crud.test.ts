@@ -522,7 +522,10 @@ describe("ORM query field permissions", () => {
     const { orm, query } = createFieldPermissionOrm();
 
     await expect(
-      orm.getAll("Employee", { fields: ["status", "count(*) as total"] }),
+      orm.getAll("Employee", {
+        fields: ["status", "count(*) as total"],
+        orderBy: "status desc",
+      }),
     ).resolves.toEqual([]);
 
     expect(query).toHaveBeenCalledOnce();
