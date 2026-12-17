@@ -1986,6 +1986,15 @@ export class ORM {
       k === "owner" ? doc.owner : k === "name" ? doc.name : doc.get(k);
   }
 
+  private assertNotVirtual(meta: DocTypeDefinition, operation: string): void {
+    if (meta.is_virtual) {
+      throw new Error(
+        `Cannot ${operation} virtual DocType "${meta.name}": ` +
+          `no data provider is configured`,
+      );
+    }
+  }
+
   /** Remove unreadable custom fields from ORM results when enforcement is enabled. */
   private filterReadableFields(meta: DocTypeDefinition, source: Row): Row {
     if (
