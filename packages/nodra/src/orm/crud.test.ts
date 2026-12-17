@@ -439,6 +439,32 @@ describe("ORM query field permissions", () => {
     expect(query).toHaveBeenCalledOnce();
   });
 
+  it("does not let wildcard field rules bypass their row condition", async () => {
+    const { query, meta, db } = createFieldPermissionOrm();
+    const conditionalMeta = {
+      ...meta,
+      field_permissions: [
+        {
+          role: "Clerk",
+          read: ["*"],
+          write: ["status"],
+          condition: "doc.owner === user.email",
+        },
+      ],
+    };
+    const registry = new DocTypeRegistry();
+    registry.register(conditionalMeta);
+    const orm = new ORM(db, registry, {
+      enforceFieldPermissions: true,
+      getSession: () => ({ user: "clerk@example.com", roles: ["Clerk"] }),
+    });
+
+    await expect(
+      orm.getAll("Employee", { fields: ["salary"] }),
+    ).rejects.toThrow("not permitted to read Employee.salary");
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("fails closed for conditional field permissions in query expressions", async () => {
     const { query, meta, registry, db } = createFieldPermissionOrm();
     const conditionalMeta = {
