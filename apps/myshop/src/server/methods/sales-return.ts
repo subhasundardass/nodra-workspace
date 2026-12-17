@@ -14,7 +14,8 @@ const confirmed = (doc: Data) => Number(doc.docstatus) === 51 || doc.workflow_st
 const childValue = (row: unknown, field: string): unknown => {
   if (!row || typeof row !== "object") return undefined;
   const value = row as { get?: (name: string) => unknown; [key: string]: unknown };
-  return typeof value.get === "function" ? value.get(field) : value[field];
+  const result = typeof value.get === "function" ? value.get(field) : undefined;
+  return result ?? value[field];
 };
 const asData = (value: unknown): Data => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
