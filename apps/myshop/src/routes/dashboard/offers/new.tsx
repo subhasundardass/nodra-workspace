@@ -78,7 +78,7 @@ function RouteComponent() {
 
   const handleCancel = () => {
     navigate({
-      to: "/dashboard/offers",
+      to: "/dashboard/offers", search: { page: 1, pageSize: 20 },
     });
   };
 
@@ -134,7 +134,7 @@ function RouteComponent() {
       toast.success("Offer Sheet created successfully.");
 
       navigate({
-        to: "/dashboard/offers",
+        to: "/dashboard/offers", search: { page: 1, pageSize: 20 },
       });
     } catch (error) {
       toast.error(
