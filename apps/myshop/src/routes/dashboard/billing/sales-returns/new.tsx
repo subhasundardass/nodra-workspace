@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { DocTypeDefinition } from "nodra";
 import { toast } from "sonner";
@@ -27,7 +28,7 @@ type FormValues = Record<string, unknown>;
 
 function FieldRow({ label, children, required = false }: {
   label: string;
-  children: React.ReactNode;
+  children: ReactNode;
   required?: boolean;
 }) {
   return (
