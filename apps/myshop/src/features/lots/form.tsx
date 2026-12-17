@@ -333,15 +333,15 @@ export function LotForm({ form }: LotFormProps) {
           {(field) => (
             <div className="md:col-span-2">
               <FieldRow label="Remarks" htmlFor={field.name}>
-                <textarea
+                <Input
                   id={field.name}
                   name={field.name}
+                  type="text"
                   value={String(field.state.value ?? "")}
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
                   placeholder="Enter any remarks about this lot"
-                  rows={3}
-                  className="min-h-20 w-full resize-y rounded-md border border-input bg-background px-2.5 py-2 text-[length:var(--ui-font-size)] shadow-none outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="bg-background shadow-none"
                 />
               </FieldRow>
             </div>
