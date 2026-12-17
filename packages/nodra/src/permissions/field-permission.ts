@@ -60,7 +60,10 @@ export function hasFieldPermission(
 
   const hasAccess = allowedFields.includes(fieldname);
 
-  if (hasAccess && rule.condition && document) {
+  if (hasAccess && rule.condition) {
+    // Query preflight has no row context. Fail closed rather than allowing a
+    // conditional field into aggregates, filters, sorting, or grouping.
+    if (!document) return false;
     return evaluateCondition(rule.condition, document, user);
   }
 
