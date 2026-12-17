@@ -127,6 +127,9 @@ export function useFormStepper(schemas: ZodTypeAny[], options?: UseFormStepperOp
     for (const name of Object.keys(form.state.fieldMeta)) {
       form.setFieldMeta(name as never, (meta) => ({ ...meta, isTouched: true }));
     }
+    if (!currentValidator) {
+      throw new Error("useFormStepper requires a schema for the current step.");
+    }
     const result = currentValidator.safeParse(form.state.values);
     if (!result.success) {
       applyStepIssues(form, result.error.issues);
