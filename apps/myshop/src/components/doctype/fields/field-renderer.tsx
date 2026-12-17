@@ -93,10 +93,13 @@ export function DocTypeFieldRenderer({
     case "Link":
       control = (
         <LinkField
-          field={field}
+          doctype={typeof field.options === "string" ? field.options : ""}
           value={inputValue}
           onChange={onChange}
+          label={field.label}
+          required={Boolean(field.reqd)}
           disabled={readOnly}
+          description={field.description}
         />
       );
       break;
