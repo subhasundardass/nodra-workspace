@@ -112,7 +112,7 @@ describe("ORM getAll relations", () => {
         return [{ name: "COM-001", company_name: "Example Ltd" }];
       }
       if (sql.includes("FROM tab_contact")) {
-        return [{ name: "CON-001", full_name: "Grace Hopper", company: "COM-001" }];
+        return [{ full_name: "Grace Hopper", company: "COM-001" }];
       }
       return [];
     });
@@ -139,7 +139,7 @@ describe("ORM getAll relations", () => {
     expect(rows).toEqual([
       {
         company_name: "Example Ltd",
-        contacts: [{ name: "CON-001", full_name: "Grace Hopper" }],
+        contacts: [{ full_name: "Grace Hopper" }],
       },
     ]);
   });
