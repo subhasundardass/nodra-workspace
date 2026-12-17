@@ -2147,7 +2147,7 @@ export class ORM {
 
     if (options.orderBy) {
       for (const item of options.orderBy.split(",")) {
-        const path = item.trim().split(/\\s+/)[0]!;
+        const path = item.trim().split(/\s+/)[0]!;
         // Aggregate aliases are checked through their selected expressions.
         const isAggregateAlias = (options.fields ?? []).some((field) => {
           const match = AGG.exec(field.trim());
