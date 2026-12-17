@@ -37,7 +37,7 @@ export function ThemeModeToggle() {
         <Button
           variant='ghost'
           size='icon'
-          className='size-8 shrink-0 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground'
+          className='size-8 shrink-0 text-foreground hover:bg-accent hover:text-accent-foreground'
           onClick={handleThemeToggle}
         >
           <Icons.brightness className='size-4' />

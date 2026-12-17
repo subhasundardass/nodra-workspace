@@ -16,11 +16,11 @@ export default function Header() {
   });
 
   return (
-    <header className="sticky top-0 z-20 grid h-11 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b-2 border-primary/70 bg-primary px-2 text-primary-foreground shadow-sm sm:px-3">
+    <header className="sticky top-0 z-20 grid h-11 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b-2 border-primary/40 bg-muted px-2 text-foreground shadow-sm sm:px-3">
       <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-        <SidebarTrigger className="size-8 shrink-0 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground" />
-        <Separator orientation="vertical" className="h-5 shrink-0 bg-primary-foreground/30" />
-        <div className="min-w-0 flex-1 overflow-hidden text-primary-foreground [&_a]:text-primary-foreground/75 [&_a:hover]:text-primary-foreground [&_[data-slot=breadcrumb-page]]:text-primary-foreground [&_svg]:text-primary-foreground/70">
+        <SidebarTrigger className="size-8 shrink-0 text-foreground hover:bg-accent hover:text-accent-foreground" />
+        <Separator orientation="vertical" className="h-5 shrink-0 bg-border" />
+        <div className="min-w-0 flex-1 overflow-hidden text-foreground [&_a]:text-muted-foreground [&_a:hover]:text-foreground [&_[data-slot=breadcrumb-page]]:text-foreground [&_svg]:text-muted-foreground">
           <Breadcrumbs />
         </div>
       </div>

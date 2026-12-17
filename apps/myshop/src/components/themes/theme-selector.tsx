@@ -25,9 +25,9 @@ export function ThemeSelector() {
       <Select value={activeTheme} onValueChange={(value) => setActiveTheme(value)}>
         <SelectTrigger
           id='theme-selector'
-          className='h-8 w-[8.5rem] gap-1.5 border border-primary-foreground/25 bg-primary-foreground/10 px-2 text-primary-foreground shadow-none hover:bg-primary-foreground/15 focus-visible:ring-primary-foreground/50'
+          className='h-8 w-[8.5rem] gap-1.5 border border-input bg-background px-2 text-foreground shadow-none hover:bg-accent focus-visible:ring-ring'
         >
-          <Icons.palette className='size-3.5 shrink-0 text-primary-foreground/80' />
+          <Icons.palette className='size-3.5 shrink-0 text-muted-foreground' />
           <SelectValue placeholder='Theme' />
           <Kbd className='hidden lg:inline-flex'>T T</Kbd>
         </SelectTrigger>

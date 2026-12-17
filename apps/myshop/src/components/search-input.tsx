@@ -9,7 +9,7 @@ export default function SearchInput() {
     <Button
       variant='outline'
       aria-label='Search'
-      className='h-7 w-7 shrink-0 justify-center rounded-md bg-background p-0 text-muted-foreground shadow-none md:w-40 md:justify-start md:px-2.5 lg:w-52'
+      className='h-7 w-7 shrink-0 justify-center rounded-md bg-background p-0 text-foreground shadow-none md:w-40 md:justify-start md:px-2.5 lg:w-52'
       onClick={toggle}
     >
       <Icons.search className='size-3.5 shrink-0 md:mr-2' />

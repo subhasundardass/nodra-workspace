@@ -17,9 +17,28 @@ body {
  * tables, panels and the sidebar.
  */
 :root[data-theme] {
-  --border: color-mix(in oklab, var(--foreground) 18%, var(--background));
-  --input: color-mix(in oklab, var(--foreground) 25%, var(--background));
-  --sidebar-border: color-mix(in oklab, var(--foreground) 16%, var(--sidebar));
+  --border: color-mix(in oklab, var(--foreground) 26%, var(--background));
+  --input: color-mix(in oklab, var(--foreground) 34%, var(--background));
+  --sidebar-border: color-mix(in oklab, var(--foreground) 24%, var(--sidebar));
+}
+
+.dark[data-theme],
+[data-theme].dark {
+  --border: color-mix(in oklab, var(--foreground) 24%, var(--background));
+  --input: color-mix(in oklab, var(--foreground) 36%, var(--background));
+  --sidebar-border: color-mix(in oklab, var(--foreground) 25%, var(--sidebar));
+}
+
+/* ERP content should remain readable; muted colors are reserved for metadata. */
+[data-theme='supabase']:not(.dark),
+[data-theme='claude']:not(.dark) {
+  --foreground: oklch(0.12 0 0);
+  --card-foreground: oklch(0.12 0 0);
+  --popover-foreground: oklch(0.12 0 0);
+  --secondary-foreground: oklch(0.14 0 0);
+  --accent-foreground: oklch(0.12 0 0);
+  --muted-foreground: oklch(0.32 0 0);
+  --sidebar-foreground: oklch(0.16 0 0);
 }
 
 /* Apply theme fonts to body for all themes. */
