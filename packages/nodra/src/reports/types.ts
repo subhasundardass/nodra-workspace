@@ -23,6 +23,8 @@ export interface ReportColumn {
   fieldtype: ColumnType;
   width?: number;
   options?: string; // For Link fields
+  /** ISO 4217 currency code for Currency columns. Defaults to USD for compatibility. */
+  currency?: string;
 }
 
 /**
