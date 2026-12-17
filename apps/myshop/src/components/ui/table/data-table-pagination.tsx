@@ -25,7 +25,7 @@ export function DataTablePagination<TData>({
   return (
     <div
       className={cn(
-        'flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 py-1 sm:px-2 sm:py-0.5 sm:gap-4',
+        'flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 py-0 sm:px-2 sm:py-0 sm:gap-4',
         className
       )}
       {...props}
