@@ -4,6 +4,7 @@ import { Document } from "../core/document/document";
 import { DocTypeRegistry } from "../core/doctype/registry";
 import type { DocTypeDefinition } from "../core/doctype/schema";
 import { ORM } from "./crud";
+import { ChildTableRepository } from "./child-table/repository";
 import type { ORMOptions } from "./crud";
 
 function createMeta(): DocTypeDefinition {
@@ -275,16 +276,14 @@ describe("ORM batched child inserts", () => {
         { name: "ITEM-002", item_code: "TEA-002", description: "Black tea" },
       ],
     });
-    const saveChildren = (orm as unknown as {
-      saveChildren: (
-        database: unknown,
-        document: Document,
-        definition: DocTypeDefinition,
-        timestamp: Date,
-      ) => Promise<void>;
-    }).saveChildren.bind(orm);
+    const childTables = new ChildTableRepository(registry, true);
 
-    await saveChildren(db, doc, parentMeta, new Date("2026-12-15T00:00:00.000Z"));
+    await childTables.saveChildren(
+      db,
+      doc,
+      parentMeta,
+      new Date("2026-12-15T00:00:00.000Z"),
+    );
 
     expect(execute).toHaveBeenCalledOnce();
     expect(query).toHaveBeenCalledOnce();
