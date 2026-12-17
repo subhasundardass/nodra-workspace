@@ -142,7 +142,7 @@ function PartyDetailRoute() {
       });
 
       toast.success("Party updated successfully.");
-      await navigate({ to: "/dashboard/party", search: { page: 1, pageSize: 20 } });
+      await navigate({ to: "/dashboard/party", search: { page: 1, pageSize: 20 }, search: { page: 1, pageSize: 20 } });
     } finally {
       setSaving(false);
     }
@@ -156,7 +156,7 @@ function PartyDetailRoute() {
       initialValues={doc}
       saving={saving}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/party", search: { page: 1, pageSize: 20 } })}
+      onCancel={() => navigate({ to: "/dashboard/party", search: { page: 1, pageSize: 20 }, search: { page: 1, pageSize: 20 } })}
     >
       {(form) => <PartyForm form={form} brokers={brokerOptions} />}
     </DocTypeFormTemplate>
