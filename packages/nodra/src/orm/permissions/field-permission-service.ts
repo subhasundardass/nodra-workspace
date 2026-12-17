@@ -5,6 +5,12 @@ import { hasFieldPermission } from "../../permissions/field-permission";
 import type { UserContext } from "../../permissions/permission";
 import { PermissionError } from "../errors";
 import type { SessionContext } from "../session-context";
+import type { ListOptions } from "../types";
+import { normalize, type Cond } from "../query/filters";
+
+const AGG =
+  /^(count|sum|avg|min|max)\(\s*(distinct\s+)?(\*|[A-Za-z_][A-Za-z0-9_.]*)\s*\)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?$/i;
+const ftype = (field: Field): string => field.fieldtype as string;
 
 type Row = Record<string, unknown>;
 type Field = DocTypeDefinition["fields"][number];
@@ -24,6 +30,109 @@ export class FieldPermissionService {
     private readonly enabled: boolean,
     private readonly getSession: SessionProvider,
   ) {}
+
+  /**
+   * Enforce field permissions before SQL runs. Post-query row filtering alone
+   * is insufficient because aggregates, predicates, sorting and grouping can
+   * disclose restricted values without returning the source column.
+   */
+  assertQueryReadAccess(meta: DocTypeDefinition, options: ListOptions): void {
+    if (!this.options.enforceFieldPermissions) return;
+
+    const assertPath = (doctype: DocTypeDefinition, path: string): void => {
+      if (!path || path === "*") return;
+      const parts = path.split(".");
+      let current = doctype;
+
+      for (let index = 0; index < parts.length - 1; index++) {
+        const fieldname = parts[index]!;
+        const field = current.fields.find((item) => item.fieldname === fieldname);
+        if (!field || ftype(field) !== "Link") {
+          // The SQL compiler will report invalid paths. Do not infer access
+          // through a relation that is not declared in metadata.
+          return;
+        }
+        this.fieldPermissions.assertReadAccess(current, [fieldname]);
+        current = this.registry.get(opts(field));
+      }
+
+      this.fieldPermissions.assertReadAccess(current, [parts[parts.length - 1]!]);
+    };
+
+    const assertFilter = (condition: Cond): void => {
+      if (condition.doctype && condition.doctype !== meta.name) {
+        const childField = meta.fields.find(
+          (field) => isTable(field) && opts(field) === condition.doctype,
+        );
+        if (childField) {
+          this.fieldPermissions.assertReadAccess(meta, [childField.fieldname]);
+        }
+        const childMeta = this.registry.get(condition.doctype);
+        this.fieldPermissions.assertReadAccess(childMeta, [condition.field]);
+        return;
+      }
+
+      const parts = condition.field.split(".");
+      const table = meta.fields.find((field) => field.fieldname === parts[0] && isTable(field));
+      if (table && parts.length === 2) {
+        this.fieldPermissions.assertReadAccess(meta, [table.fieldname]);
+        const childMeta = this.registry.get(opts(table));
+        this.fieldPermissions.assertReadAccess(childMeta, [parts[1]!]);
+        return;
+      }
+
+      assertPath(meta, condition.field);
+    };
+
+    for (const field of options.fields ?? []) {
+      const aggregate = AGG.exec(field.trim());
+      if (aggregate) {
+        const argument = aggregate[3]!;
+        if (argument !== "*") assertPath(meta, argument);
+      } else if (field !== "*") {
+        assertPath(meta, field.trim());
+      }
+    }
+
+    // DISTINCT over the whole row can reveal differences in hidden
+    // columns through result cardinality, even when those columns are later
+    // removed from each returned object.
+    if (
+      options.distinct &&
+      (!options.fields?.length || options.fields.includes("*"))
+    ) {
+      this.fieldPermissions.assertReadAccess(
+        meta,
+        meta.fields.filter(hasColumn).map((field) => field.fieldname),
+      );
+    }
+
+    for (const condition of [
+      ...normalize(options.filters),
+      ...normalize(options.orFilters),
+    ]) {
+      assertFilter(condition);
+    }
+
+    if (options.groupBy) {
+      for (const path of options.groupBy.split(",").map((item) => item.trim())) {
+        assertPath(meta, path);
+      }
+    }
+
+    if (options.orderBy) {
+      for (const item of options.orderBy.split(",")) {
+        const path = item.trim().split(/\s+/)[0]!;
+        // Aggregate aliases are checked through their selected expressions.
+        const isAggregateAlias = (options.fields ?? []).some((field) => {
+          const match = AGG.exec(field.trim());
+          return match?.[4] === path;
+        });
+        if (!isAggregateAlias) assertPath(meta, path);
+      }
+    }
+  }
+
 
   /** Remove unreadable custom fields, recursively applying child DocType rules. */
   filterReadableFields(meta: DocTypeDefinition, source: Row): Row {
