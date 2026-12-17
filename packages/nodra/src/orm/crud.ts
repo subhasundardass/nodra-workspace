@@ -598,6 +598,7 @@ export class ORM {
   // ===========================================================================
 
   async getList(doctype: string, options?: ListOptions): Promise<Document[]> {
+    this.validatePagination(options);
     const meta = this.registry.get(doctype);
     this.assertNotVirtual(meta, "list");
 
@@ -1840,6 +1841,7 @@ export class ORM {
   // ===========================================================================
 
   private async queryRows(doctype: string, o: ListOptions): Promise<Row[]> {
+    this.validatePagination(o);
     const meta = this.registry.get(doctype);
     this.assertNotVirtual(meta, "query");
     this.fieldPermissions.assertQueryReadAccess(meta, o);
@@ -1883,8 +1885,8 @@ export class ORM {
     const joins = [...ctx.joins.values()].join(" ");
 
     let tail = "";
-    if (o.limit !== undefined) tail += ` LIMIT ${this.int(o.limit)}`;
-    if (o.offset !== undefined) tail += ` OFFSET ${this.int(o.offset)}`;
+    if (o.limit !== undefined) tail += ` LIMIT ${o.limit}`;
+    if (o.offset !== undefined) tail += ` OFFSET ${o.offset}`;
 
     const rows = await this.q.query<Row>(
       `SELECT ${o.distinct ? "DISTINCT " : ""}${select} FROM ${toTableName(doctype)} t ${joins}${where}${group}${order}${tail}`,
@@ -2098,9 +2100,17 @@ export class ORM {
     }
   }
 
-  private int(n: number): number {
-    if (!Number.isInteger(n) || n < 0) throw new Error(`Invalid number: ${n}`);
-    return n;
+  private validatePagination(options?: Pick<ListOptions, "limit" | "offset">): void {
+    for (const field of ["limit", "offset"] as const) {
+      const value = options?.[field];
+      if (value === undefined) continue;
+      if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+        throw new ValidationError(
+          `Invalid pagination: "${field}" must be a non-negative safe integer`,
+          { details: [{ field, message: "Must be a non-negative safe integer" }] },
+        );
+      }
+    }
   }
 
 

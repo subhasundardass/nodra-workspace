@@ -924,3 +924,46 @@ describe("ORM delete atomicity and permissions", () => {
     expect(client.release).toHaveBeenCalledOnce();
   });
 });
+
+
+describe("ORM pagination input validation", () => {
+  it.each([
+    ["limit", -1],
+    ["limit", 1.5],
+    ["limit", Number.NaN],
+    ["limit", Number.POSITIVE_INFINITY],
+    ["limit", Number.MAX_SAFE_INTEGER + 1],
+    ["offset", -1],
+    ["offset", 2.5],
+    ["offset", Number.NaN],
+  ] as const)("rejects invalid %s values before querying", async (field, value) => {
+    const { orm, client } = createOrm();
+
+    await expect(
+      orm.getList("Audit Log", { [field]: value }),
+    ).rejects.toThrow(`Invalid pagination: "${field}" must be a non-negative safe integer`);
+
+    expect(client.query).not.toHaveBeenCalled();
+  });
+
+  it("accepts zero limit and offset", async () => {
+    const { orm, client } = createOrm();
+
+    await expect(
+      orm.getList("Audit Log", { limit: 0, offset: 0 }),
+    ).resolves.toEqual([]);
+
+    expect(client.query).toHaveBeenCalledOnce();
+    expect(client.query.mock.calls[0]![0]).toContain("LIMIT 0 OFFSET 0");
+  });
+
+  it("validates pagination on the advanced query path", async () => {
+    const { orm, client } = createOrm();
+
+    await expect(
+      orm.getAll("Audit Log", { limit: Number.NaN }),
+    ).rejects.toThrow('Invalid pagination: "limit" must be a non-negative safe integer');
+
+    expect(client.query).not.toHaveBeenCalled();
+  });
+});
