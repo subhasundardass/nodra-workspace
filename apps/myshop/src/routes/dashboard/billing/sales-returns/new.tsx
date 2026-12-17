@@ -6,7 +6,7 @@ import { LinkField } from "@/components/doctype/fields/link-field";
 
 type ReturnItem = { sales_invoice_item:string; lot:string; mark_brand:string; grade:string; available_bags:number; available_kgs:number; rate:number; return_bags:number; return_kgs:number; default_factory?:string; };
 type InvoiceItems = { buyer:string; broker:string; items:ReturnItem[] };
-export const Route = createFileRoute("/dashboard/billing/sales-returns/new")({ component: NewSalesReturn });
+export const Route = createFileRoute("/dashboard/billing/sales-returns/new" as any)({ component: NewSalesReturn });
 function NewSalesReturn() {
   const navigate=useNavigate();
   const [invoice,setInvoice]=useState(""); const [loaded,setLoaded]=useState(false); const [loading,setLoading]=useState(false); const [saving,setSaving]=useState(false);
@@ -38,7 +38,7 @@ function NewSalesReturn() {
         reason,remarks,items:items.filter(x=>Number(x.return_bags)>0||Number(x.return_kgs)>0).map(x=>({sales_invoice_item:x.sales_invoice_item,return_bags:Number(x.return_bags),return_kgs:Number(x.return_kgs)}))
       }});
       toast.success("Sales Return saved as Draft.");
-      await navigate({to:"/dashboard/billing/sales-returns/$name",params:{name:result.name}});
+      await navigate({to:"/dashboard/billing/sales-returns/$name" as any,params:{name:result.name}});
     } catch(e){toast.error(e instanceof Error?e.message:"Unable to save Sales Return.");}
     finally{setSaving(false);}
   }
@@ -63,6 +63,6 @@ function NewSalesReturn() {
       <label className="space-y-1 text-sm">Remarks<textarea rows={2} className="w-full rounded-md border bg-background px-2 py-1" value={remarks} onChange={e=>setRemarks(e.target.value)}/></label>
       <div className="flex flex-wrap gap-5 text-sm font-medium md:col-span-2"><span>Bags: {totalBags}</span><span>Kgs: {totalKgs.toFixed(3)}</span><span>Return Amount: ₹{totalAmount.toFixed(2)}</span></div>
     </section></>}
-    <div className="flex justify-end gap-2"><button className="h-8 rounded-md border px-3 text-sm" onClick={()=>navigate({to:"/dashboard/billing/sales-returns"})}>Cancel</button><button disabled={!loaded||saving} onClick={save} className="h-8 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50">{saving?"Saving…":"Save Draft"}</button></div>
+    <div className="flex justify-end gap-2"><button className="h-8 rounded-md border px-3 text-sm" onClick={()=>navigate({to:"/dashboard/billing/sales-returns" as any})}>Cancel</button><button disabled={!loaded||saving} onClick={save} className="h-8 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50">{saving?"Saving…":"Save Draft"}</button></div>
   </div>;
 }
