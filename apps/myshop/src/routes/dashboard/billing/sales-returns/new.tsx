@@ -208,7 +208,7 @@ function SalesReturnFields({ form, rows, setRows }: {
           {(field) => <FieldRow label="Broker"><LinkField doctype="Broker" value={String(field.state.value ?? "")} onChange={field.handleChange} readOnly className="w-full" /></FieldRow>}
         </form.Field>
         <form.Field name="receiving_location_type">
-          {(field) => <FieldRow label="Receiving Location" required><select className="h-8 w-full rounded-md border bg-background px-2 text-sm" value={String(field.state.value ?? "Factory")} onChange={(event) => field.handleChange(event.target.value)}><option value="Factory">Factory</option><option value="Warehouse">Warehouse</option></select></FieldRow>}
+          {(field) => <FieldRow label="Receiving Location" required><select className="h-8 w-full rounded-md border bg-background px-2 text-sm" value={String(field.state.value ?? "Factory")} onChange={(event) => { const value = event.target.value; field.handleChange(value); if (value === "Factory") form.setFieldValue("receiving_warehouse", ""); else form.setFieldValue("receiving_factory", ""); }}><option value="Factory">Factory</option><option value="Warehouse">Warehouse</option></select></FieldRow>}
         </form.Field>
         <form.Subscribe selector={(state) => state.values.receiving_location_type}>
           {(locationType) => locationType === "Warehouse" ? (
