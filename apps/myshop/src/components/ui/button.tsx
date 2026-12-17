@@ -20,13 +20,13 @@ const buttonVariants = cva(
       },
       size: {
         default: 'h-[var(--ui-control-md)] px-3 py-1.5 has-[>svg]:px-2.5',
-        xs: "h-[var(--ui-control-sm)] gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: 'h-[var(--ui-control-sm)] gap-1.5 rounded-md px-2.5 has-[>svg]:px-2',
-        lg: 'h-[var(--ui-control-lg)] rounded-md px-4 has-[>svg]:px-3',
+        xs: "h-[var(--ui-control-md)] gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: 'h-[var(--ui-control-md)] gap-1.5 rounded-md px-2.5 has-[>svg]:px-2',
+        lg: 'h-[var(--ui-control-md)] rounded-md px-4 has-[>svg]:px-3',
         icon: 'size-[var(--ui-control-md)]',
-        'icon-xs': "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm': 'size-[var(--ui-control-sm)]',
-        'icon-lg': 'size-[var(--ui-control-lg)]'
+        'icon-xs': "size-[var(--ui-control-md)] rounded-md [&_svg:not([class*='size-'])]:size-3",
+        'icon-sm': 'size-[var(--ui-control-md)]',
+        'icon-lg': 'size-[var(--ui-control-md)]'
       }
     },
     defaultVariants: {
