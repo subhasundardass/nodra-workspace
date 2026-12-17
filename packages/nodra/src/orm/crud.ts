@@ -16,7 +16,7 @@ import { QueryBuilder } from "../database/query-builder";
 import { withTransaction } from "../database/transaction";
 import { AuditLogService } from "./audit/audit-log-service";
 import { FieldPermissionService } from "./permissions/field-permission-service";
-import { DocumentPermissionService } from "./permissions/document-permission-service";
+import { DocumentPermissionService, type PType } from "./permissions/document-permission-service";
 import { LinkValidator } from "./links/link-validator";
 import { ChildTableRepository } from "./child-table/repository";
 import { DocumentLifecycleHooks } from "./lifecycle/document-hooks";
