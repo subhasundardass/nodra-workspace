@@ -1561,7 +1561,7 @@ export class ORM {
   ): Promise<number> {
     const meta = this.registry.get(doctype); // validate doctype exists
     this.assertNotVirtual(meta, "count records in");
-    this.assertQueryReadAccess(meta, { filters, orFilters });
+    this.fieldPermissions.assertQueryReadAccess(meta, { filters, orFilters });
     const tableName = toTableName(doctype);
 
     if (
@@ -1610,7 +1610,7 @@ export class ORM {
   async getListCount(doctype: string, options: ListOptions = {}): Promise<number> {
     const meta = this.registry.get(doctype);
     this.assertNotVirtual(meta, "count records in");
-    this.assertQueryReadAccess(meta, options);
+    this.fieldPermissions.assertQueryReadAccess(meta, options);
     const hasAggregate = !!options.fields?.some((field) => AGG.test(field.trim()));
     if (!options.groupBy && !options.distinct && !hasAggregate) {
       return this.getCount(doctype, options.filters, options.orFilters);
