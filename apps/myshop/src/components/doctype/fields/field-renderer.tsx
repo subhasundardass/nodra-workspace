@@ -94,7 +94,7 @@ export function DocTypeFieldRenderer({
       control = (
         <LinkField
           field={field}
-          value={currentValue}
+          value={inputValue}
           onChange={onChange}
           disabled={readOnly}
         />
