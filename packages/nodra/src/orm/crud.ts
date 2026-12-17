@@ -374,9 +374,9 @@ export class ORM {
     this.checkUserPerms(meta, a.s, this.docGetter(doc));
 
     // Lifecycle: pre-insert/save
-    await doc.beforeInsert();
+    await this.lifecycleHooks.callController(doc, "beforeInsert");
     await this.lifecycleHooks.runEvent(doc, "before_insert");
-    await doc.beforeSave();
+    await this.lifecycleHooks.callController(doc, "beforeSave");
     await this.lifecycleHooks.runEvent(doc, "before_save");
 
     this.fieldPermissions.assertWriteAccess(
@@ -451,9 +451,9 @@ export class ORM {
     doc.markAsClean();
 
     // Lifecycle: post-save/insert
-    await doc.afterSave();
+    await this.lifecycleHooks.callController(doc, "afterSave");
     await this.lifecycleHooks.runEvent(doc, "after_save");
-    await doc.afterInsert();
+    await this.lifecycleHooks.callController(doc, "afterInsert");
     await this.lifecycleHooks.runEvent(doc, "after_insert");
     await this.lifecycleHooks.runEvent(doc, "on_update");
 
@@ -1066,7 +1066,7 @@ export class ORM {
     }
 
     if (mode === "update") {
-      await doc.beforeSave();
+      await this.lifecycleHooks.callController(doc, "beforeSave");
       await this.lifecycleHooks.runEvent(doc, "before_save");
     }
 
@@ -1372,11 +1372,11 @@ export class ORM {
 
     // Run post-persistence lifecycle hooks.
     if (mode === "update") {
-      await doc.afterSave();
+      await this.lifecycleHooks.callController(doc, "afterSave");
       await this.lifecycleHooks.runEvent(doc, "after_save");
       await this.lifecycleHooks.runEvent(doc, "on_update");
     } else if (mode === "submit") {
-      await doc.afterSave();
+      await this.lifecycleHooks.callController(doc, "afterSave");
       await this.lifecycleHooks.runEvent(doc, "after_save");
       await this.lifecycleHooks.callController(doc, "onSubmit");
       await this.lifecycleHooks.runEvent(doc, "on_submit");
@@ -1385,7 +1385,7 @@ export class ORM {
       await this.lifecycleHooks.runEvent(doc, "on_cancel");
     }
 
-    await doc.onChange();
+    await this.lifecycleHooks.callController(doc, "onChange");
 
     return doc;
   }
@@ -1510,7 +1510,7 @@ export class ORM {
 
       // Lifecycle: pre-delete. The parent row remains locked while the
       // controller validates deletion and while child/audit rows are removed.
-      await loaded.beforeDelete();
+      await this.lifecycleHooks.callController(loaded, "beforeDelete");
       await this.lifecycleHooks.runEvent(loaded, "before_delete");
 
       // Audit the complete persisted snapshot, not the permission-filtered
@@ -1564,7 +1564,7 @@ export class ORM {
 
     // Post-delete hooks run after the delete statement but before the outer
     // transaction commits, so failures can still roll back the deletion.
-    await doc.afterDelete();
+    await this.lifecycleHooks.callController(doc, "afterDelete");
     await this.lifecycleHooks.runEvent(doc, "after_delete");
   }
 
