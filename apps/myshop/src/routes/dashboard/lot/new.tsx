@@ -40,7 +40,7 @@ function CreateLotRoute() {
       });
 
       toast.success("Lot created successfully.");
-      await navigate({ to: "/dashboard/lot" });
+      await navigate({ to: "/dashboard/lot", search: { page: 1, pageSize: 20 } });
     } finally {
       setSaving(false);
     }
@@ -52,7 +52,7 @@ function CreateLotRoute() {
       mode="create"
       saving={saving}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/lot" })}
+      onCancel={() => navigate({ to: "/dashboard/lot", search: { page: 1, pageSize: 20 } })}
 
       initialValues={{
         entry_date: new Date().toLocaleDateString("en-CA"),

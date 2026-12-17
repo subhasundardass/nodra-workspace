@@ -7,7 +7,7 @@ import {
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
 
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 import { DataTable } from "@/components/ui/table/data-table";
 
 import type { DocTypeDefinition } from "nodra";
@@ -17,6 +17,9 @@ import {
 } from "@/features/dispatch/columns";
 
 export const Route = createFileRoute("/dashboard/dispatch/pending-dispatch")({
+  pendingMs: 0,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   loader: async () => {
     const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {

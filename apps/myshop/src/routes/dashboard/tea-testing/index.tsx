@@ -5,7 +5,7 @@ import {
 } from "@tanstack/react-router";
 import type { DocTypeDefinition } from "nodra";
 
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
 import {
@@ -24,6 +24,9 @@ type ListData = {
 };
 
 export const Route = createFileRoute("/dashboard/tea-testing/")({
+  pendingMs: 0,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   validateSearch: (search: Record<string, unknown>) => {
     const page = Number(search.page);
     const pageSize = Number(search.pageSize);

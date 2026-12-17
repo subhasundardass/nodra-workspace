@@ -111,7 +111,7 @@ function BatchSaleRoute() {
       });
 
       toast.success("Batch Sale data prepared successfully.");
-      await navigate({ to: "/dashboard/salebook" });
+      await navigate({ to: "/dashboard/salebook", search: { page: 1, pageSize: 20 } });
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Unable to create Batch Sale.",
@@ -135,7 +135,7 @@ function BatchSaleRoute() {
       }}
       saving={saving}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/salebook" })}
+      onCancel={() => navigate({ to: "/dashboard/salebook", search: { page: 1, pageSize: 20 } })}
     >
       {(form) => <BatchSaleFields form={form} availableLots={availableLots} />}
     </DocTypeFormTemplate>

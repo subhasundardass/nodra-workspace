@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { callMethod } from "@/lib/call-method";
-import type { Warehouse } from "./columns";
+import type { Warehouse } from ".";
 import type { WarehouseFormValues } from "./form";
 
 interface WarehousesListResponse {

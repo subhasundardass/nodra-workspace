@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { GlobalToolbar } from "@/components/toolbar";
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, DataTableTotal } from "@/components/ui/table/data-table";
 import { DocTypeListToolbar } from "@/components/doctype/list/doctype-list-toolbar";
 import { useDataTable } from "@/hooks/use-data-table";
@@ -85,6 +86,65 @@ function getListFields(doctype: DocTypeDefinition) {
     },
     ...fields,
   ];
+}
+
+function DocTypeListSkeleton({ columnCount }: { columnCount: number }) {
+  const columns = Math.max(columnCount, 4);
+
+  return (
+    <div
+      role="status"
+      aria-label="Loading records"
+      aria-busy="true"
+      className="overflow-hidden rounded-lg border"
+    >
+      <div
+        className="grid min-w-[720px] gap-4 border-b bg-muted/50 px-4 py-3"
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      >
+        {Array.from({ length: columns }).map((_, index) => (
+          <Skeleton key={index} className="h-4 w-3/4" />
+        ))}
+      </div>
+      <div className="min-w-[720px] divide-y">
+        {Array.from({ length: 8 }).map((_, rowIndex) => (
+          <div
+            key={rowIndex}
+            className="grid items-center gap-4 px-4 py-4"
+            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+          >
+            {Array.from({ length: columns }).map((_, columnIndex) => (
+              <Skeleton
+                key={columnIndex}
+                className={`h-4 ${columnIndex === 0 ? "w-4/5" : "w-2/3"}`}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+      <span className="sr-only">Loading records...</span>
+    </div>
+  );
+}
+
+export function DocTypeListPending() {
+  return (
+    <PageContainer>
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div className="flex items-center justify-between gap-4 border-b pb-3">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-4 w-28" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-9 w-24" />
+            <Skeleton className="h-9 w-9" />
+          </div>
+        </div>
+        <DocTypeListSkeleton columnCount={6} />
+      </div>
+    </PageContainer>
+  );
 }
 
 function formatTotal(item: DocTypeListTotal, total: number): string {
@@ -313,22 +373,14 @@ export function DocTypeListTemplate<TRecord extends object>({
         {/* Before Table start */}
         {beforeTable}
 
-        {error && (
+        {loading ? (
+          <DocTypeListSkeleton columnCount={fields.length} />
+        ) : error ? (
           <div
             role="alert"
-            className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-12 text-center text-sm text-destructive"
           >
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="rounded-lg border px-4 py-12 text-center text-sm text-muted-foreground">
-            Loading records...
-          </div>
-        ) : error ? (
-          <div className="rounded-lg border px-4 py-12 text-center text-sm text-muted-foreground">
-            Unable to load records.
+            {error || "Unable to load records."}
           </div>
         ) : table.getRowModel().rows.length === 0 ? (
           <div className="rounded-md border border-dashed p-8 text-center">
@@ -347,9 +399,7 @@ export function DocTypeListTemplate<TRecord extends object>({
               </Button>
             )}
           </div>
-        ) : (
-          tableContent
-        )}
+        ) : tableContent}
       </div>
     </PageContainer>
   );

@@ -248,7 +248,7 @@ function SaleEntryPage() {
       toast.success("Sale Entry created successfully.");
 
       await navigate({
-        to: "/dashboard/salebook",
+        to: "/dashboard/salebook", search: { page: 1, pageSize: 20 },
       });
     } catch (error) {
       toast.error(
@@ -279,7 +279,7 @@ function SaleEntryPage() {
       onSubmit={handleSubmit}
       onCancel={() =>
         navigate({
-          to: "/dashboard/salebook",
+          to: "/dashboard/salebook", search: { page: 1, pageSize: 20 },
         })
       }
     >

@@ -5,7 +5,7 @@ import {
 } from "@tanstack/react-router";
 import type { DocTypeDefinition } from "nodra";
 
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
 import { createColumns, TableColumns } from "@/features/tea-valuation/columns";
@@ -18,6 +18,9 @@ type ListData = {
 };
 
 export const Route = createFileRoute("/dashboard/tea-valuation/")({
+  pendingMs: 0,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   loader: async (): Promise<ListData> => {
     const [doctypeResult, lotsResult, testingResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
