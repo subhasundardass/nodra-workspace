@@ -64,6 +64,30 @@ describe("ORM filter normalization", () => {
       { field: "amount", op: "between", value: [10, 20] },
     ]);
   });
+  it("validates the value shape required by membership and range operators", () => {
+    expect(() => normalize([["status", "in", 10] as never])).toThrow(
+      'operator "in" expects an array or comma-separated string',
+    );
+    expect(() => normalize([["amount", "between", [10]] as never])).toThrow(
+      'operator "between" expects exactly two values',
+    );
+    expect(normalize([["status", "not in", "Open,Closed"] as never])).toEqual([
+      { field: "status", op: "not in", value: "Open,Closed" },
+    ]);
+  });
+
+  it("accepts only explicit set states and string patterns", () => {
+    expect(() => normalize([["status", "is", "empty"] as never])).toThrow(
+      'operator "is" expects "set" or "not set"',
+    );
+    expect(() => normalize([["status", "like", 123] as never])).toThrow(
+      'operator "like" expects a string value',
+    );
+    expect(normalize([["status", "is", "NOT SET"] as never])).toEqual([
+      { field: "status", op: "is", value: "NOT SET" },
+    ]);
+  });
+
 
 });
 

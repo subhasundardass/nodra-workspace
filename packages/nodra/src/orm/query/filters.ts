@@ -60,10 +60,31 @@ function validateCondition(
     invalidFilter("field must be a non-empty string");
   }
 
+  const op = normalizeOperator(operator);
+
+  if ((op === "in" || op === "not in") && !Array.isArray(value) && typeof value !== "string") {
+    invalidFilter(`operator "${op}" expects an array or comma-separated string`);
+  }
+
+  if (op === "between" && (!Array.isArray(value) || value.length !== 2)) {
+    invalidFilter('operator "between" expects exactly two values');
+  }
+
+  if (
+    op === "is" &&
+    (typeof value !== "string" || !["set", "not set"].includes(value.toLowerCase()))
+  ) {
+    invalidFilter('operator "is" expects "set" or "not set"');
+  }
+
+  if ((op === "like" || op === "not like") && typeof value !== "string") {
+    invalidFilter(`operator "${op}" expects a string value`);
+  }
+
   return {
     ...(doctype === undefined ? {} : { doctype }),
     field,
-    op: normalizeOperator(operator),
+    op,
     value,
   };
 }
