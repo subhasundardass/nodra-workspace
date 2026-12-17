@@ -751,13 +751,19 @@ describe("ORM child field write permissions", () => {
     const client = {
       query: vi.fn(async (sql: string) => {
         statements.push(sql);
-        if (sql.includes("tab_employee") && sql.includes("FOR UPDATE")) {
+        const normalizedSql = sql.replace(/["\\s]+/g, " ").trim().toLowerCase();
+
+        if (
+          normalizedSql.startsWith("select * from tab_employee ") &&
+          normalizedSql.includes("for update")
+        ) {
           return {
             rows: [{ name: "EMP-1", status: "Active", docstatus: 0 }] as never[],
             rowCount: 1,
           };
         }
-        if (sql.includes("FROM tab_employee_detail")) {
+
+        if (normalizedSql.startsWith("select * from tab_employee_detail ")) {
           return {
             rows: [{
               name: "DET-1",
@@ -770,6 +776,7 @@ describe("ORM child field write permissions", () => {
             rowCount: 1,
           };
         }
+
         return { rows: [], rowCount: 0 };
       }),
       release: vi.fn(),
@@ -780,6 +787,7 @@ describe("ORM child field write permissions", () => {
     registry.register(parentMeta);
     registry.register(childMeta);
     const orm = new ORM(db, registry, {
+      childTables: true,
       enforceFieldPermissions: true,
       getSession: () => ({ user: "clerk@example.com", roles: ["Clerk"] }),
     });
@@ -797,6 +805,18 @@ describe("ORM child field write permissions", () => {
     await expect(orm.update(doc)).rejects.toThrow(
       "not permitted to write Employee Detail.secret",
     );
+    expect(
+      statements.some((sql) =>
+        sql.replace(/["\\s]+/g, " ").trim().toLowerCase()
+          .startsWith("select * from tab_employee "),
+      ),
+    ).toBe(true);
+    expect(
+      statements.some((sql) =>
+        sql.replace(/["\\s]+/g, " ").trim().toLowerCase()
+          .startsWith("select * from tab_employee_detail "),
+      ),
+    ).toBe(true);
     expect(statements.some((sql) => sql.startsWith("UPDATE tab_employee"))).toBe(false);
     expect(statements.at(-1)).toBe("ROLLBACK");
     expect(client.release).toHaveBeenCalledOnce();
