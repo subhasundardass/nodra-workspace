@@ -1,37 +1,158 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { callMethod } from "@/lib/call-method";
+import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
+import type { ColumnDef } from "@tanstack/react-table";
+import type { DocTypeDefinition } from "nodra";
 
-type SalesReturnRow = {
-  name: string; return_date: string; sales_invoice: string; buyer_title?: string; broker: string; broker_title?: string;
-  total_bags: number; total_kgs: number; return_amount: number; workflow_state: string;
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DataTable } from "@/components/ui/table/data-table";
+import { DataTableColumnHeader } from "@/components/ui/table/data-table-column-header";
+import { useDataTable } from "@/hooks/use-data-table";
+import { callMethod } from "@/lib/call-method";
+import { formatDate, formatMoney } from "@/lib/format";
+
+type SalesReturnRecord = {
+  name: string;
+  return_date: string | null;
+  sales_invoice: string;
+  buyer_details?: { title?: string } | null;
+  broker_details?: { title?: string } | null;
+  total_bags: number;
+  total_kgs: number;
+  return_amount: number;
+  workflow_state: string;
+  docstatus: number;
 };
+
+type ListData = { doctype: DocTypeDefinition; records: SalesReturnRecord[] };
+
+function display(value: unknown) {
+  return value == null || value === "" ? "—" : String(value);
+}
+
+function createColumns(): ColumnDef<SalesReturnRecord>[] {
+  return [
+    {
+      accessorKey: "name",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Return No." />,
+      cell: ({ row }) => (
+        <Link
+          to="/dashboard/billing/sales-returns/$name"
+          params={{ name: row.original.name }}
+          className="font-semibold text-primary hover:underline"
+        >
+          {row.original.name}
+        </Link>
+      ),
+      size: 150,
+    },
+    {
+      accessorKey: "return_date",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Return Date" />,
+      cell: ({ getValue }) => {
+        const value = getValue<string | null>();
+        return value ? formatDate(value) : "—";
+      },
+      size: 120,
+    },
+    {
+      accessorKey: "sales_invoice",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Sales Invoice" />,
+      cell: ({ getValue }) => display(getValue()),
+      size: 160,
+    },
+    {
+      id: "buyer",
+      accessorFn: (row) => row.buyer_details?.title ?? "",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Buyer" />,
+      cell: ({ getValue }) => display(getValue()),
+      size: 180,
+    },
+    {
+      id: "broker",
+      accessorFn: (row) => row.broker_details?.title ?? "",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Broker" />,
+      cell: ({ getValue }) => display(getValue()),
+      size: 150,
+    },
+    {
+      accessorKey: "total_bags",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Bags" />,
+      cell: ({ getValue }) => <div className="text-right tabular-nums">{Number(getValue() ?? 0).toLocaleString("en-IN")}</div>,
+      size: 90,
+    },
+    {
+      accessorKey: "total_kgs",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Kgs" />,
+      cell: ({ getValue }) => <div className="text-right tabular-nums">{Number(getValue() ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</div>,
+      size: 110,
+    },
+    {
+      accessorKey: "return_amount",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Amount" />,
+      cell: ({ getValue }) => <div className="text-right tabular-nums">{formatMoney(Number(getValue() ?? 0))}</div>,
+      size: 130,
+    },
+    {
+      id: "status",
+      accessorFn: (row) => Number(row.docstatus) === 51 ? "Confirmed" : Number(row.docstatus) === 98 ? "Cancelled" : "Draft",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
+      cell: ({ getValue }) => {
+        const status = String(getValue());
+        const styles = status === "Confirmed"
+          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
+          : status === "Cancelled"
+            ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400"
+            : "bg-muted text-muted-foreground";
+        return <span className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${styles}`}>{status}</span>;
+      },
+      size: 110,
+    },
+  ];
+}
+
 export const Route = createFileRoute("/dashboard/billing/sales-returns/")({
-  loader: async () => {
-    const result = await callMethod<{ documents: SalesReturnRow[] }>("salesreturn.get_list", { limit: 1000, offset: 0 });
-    return { records: result.documents ?? [] };
+  pendingMs: 0,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
+  loader: async (): Promise<ListData> => {
+    const [doctypeResult, listResult] = await Promise.all([
+      callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", { name: "SalesReturn" }),
+      callMethod<{ documents: SalesReturnRecord[] }>("salesreturn.get_list", { limit: 1000, offset: 0 }),
+    ]);
+    if (!doctypeResult.doctype) throw new Error('DocType "SalesReturn" is not registered.');
+    return { doctype: doctypeResult.doctype, records: listResult.documents ?? [] };
   },
   component: SalesReturnsPage,
 });
+
 function SalesReturnsPage() {
-  const { records } = Route.useLoaderData();
+  const { doctype, records } = Route.useLoaderData();
+  const navigate = useNavigate();
   const router = useRouter();
-  return <div className="space-y-3 p-3 md:p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h1 className="text-lg font-semibold">Sales Returns</h1><p className="text-sm text-muted-foreground">Returns received against confirmed Sales Invoices.</p></div>
-      <Link to={"/dashboard/billing/sales-returns/new" as any} className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground">New Sales Return</Link>
-    </div>
-    <div className="overflow-x-auto rounded-md border bg-card">
-      <table className="w-full min-w-[900px] text-sm">
-        <thead className="bg-muted/50 text-left"><tr>{["Return No.","Return Date","Sales Invoice","Buyer","Broker","Bags","Kgs","Amount","Status"].map(x=><th key={x} className="px-3 py-2 font-medium">{x}</th>)}</tr></thead>
-        <tbody>{records.map(row=><tr key={row.name} className="border-t hover:bg-muted/30">
-          <td className="px-3 py-2 font-medium"><Link className="text-primary hover:underline" to={"/dashboard/billing/sales-returns/$name" as any} params={{name:row.name}}>{row.name}</Link></td>
-          <td className="px-3 py-2">{row.return_date || "—"}</td><td className="px-3 py-2">{row.sales_invoice}</td><td className="px-3 py-2">{row.buyer_title || "—"}</td><td className="px-3 py-2">{row.broker_title || row.broker || "—"}</td>
-          <td className="px-3 py-2 text-right tabular-nums">{row.total_bags}</td><td className="px-3 py-2 text-right tabular-nums">{Number(row.total_kgs).toFixed(3)}</td>
-          <td className="px-3 py-2 text-right tabular-nums">{Number(row.return_amount).toLocaleString("en-IN",{style:"currency",currency:"INR"})}</td><td className="px-3 py-2">{row.workflow_state}</td>
-        </tr>)}</tbody>
-      </table>
-      {records.length===0 && <p className="p-6 text-center text-sm text-muted-foreground">No Sales Returns found.</p>}
-    </div>
-    <div className="flex justify-end"><button className="h-8 rounded-md border px-3 text-sm" onClick={()=>router.invalidate()}>Refresh</button></div>
-  </div>;
+  const { table } = useDataTable({
+    data: records,
+    columns: createColumns(),
+    pageCount: Math.max(1, Math.ceil(records.length / 20)),
+    initialState: { pagination: { pageIndex: 0, pageSize: 20 } },
+  });
+
+  return (
+    <DocTypeListTemplate
+      title="Sales Returns"
+      description="Returns received against confirmed Sales Invoices."
+      doctype={doctype}
+      records={records}
+      table={table}
+      onCreate={() => navigate({ to: "/dashboard/billing/sales-returns/new" })}
+      onOpen={(name) => navigate({ to: "/dashboard/billing/sales-returns/$name", params: { name } })}
+      onRefresh={() => router.invalidate()}
+      pageSize={20}
+      totals={[
+        { fieldname: "total_bags", label: "Total Bags" },
+        { fieldname: "total_kgs", label: "Total Kgs", decimals: 3 },
+        { fieldname: "return_amount", label: "Return Amount", currency: true },
+      ]}
+    >
+      <DataTable table={table} />
+    </DocTypeListTemplate>
+  );
 }
