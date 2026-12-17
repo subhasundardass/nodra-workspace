@@ -121,6 +121,20 @@
       "read_only": true
     },
     {
+      "fieldname": "sales_invoice",
+      "label": "Sales Invoice",
+      "fieldtype": "Link",
+      "options": "SalesInvoice",
+      "read_only": true
+    },
+    {
+      "fieldname": "buyer",
+      "label": "Buyer",
+      "fieldtype": "Link",
+      "options": "Party",
+      "read_only": true
+    },
+    {
       "fieldname": "is_reversal",
       "label": "Is Reversal",
       "fieldtype": "Check",
