@@ -1423,11 +1423,12 @@ export class ORM {
       const persistedRows = Array.isArray(storedChildren[tableField.fieldname])
         ? (storedChildren[tableField.fieldname] as Row[])
         : [];
-      const persistedByName = new Map(
-        persistedRows
-          .filter((row) => typeof row.name === "string")
-          .map((row) => [row.name as string, row]),
-      );
+      const persistedByName = new Map<string, Row>();
+      for (const persistedRow of persistedRows) {
+        if (typeof persistedRow.name === "string") {
+          persistedByName.set(persistedRow.name, persistedRow);
+        }
+      }
 
       for (const value of submitted) {
         if (!value || typeof value !== "object") continue;
