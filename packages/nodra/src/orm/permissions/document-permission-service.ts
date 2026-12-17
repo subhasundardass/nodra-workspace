@@ -1,7 +1,8 @@
 import type { DocTypeDefinition } from "../../core/doctype/schema";
 import type { Document } from "../../core/document/document";
 import { toTableName } from "../../core/doctype/naming";
-import { PermissionError, NotFoundError } from "../errors";
+import { PermissionError } from "../errors";
+import { NotFoundError } from "../../core/errors";
 import type { SessionContext } from "../session-context";
 import { getSession } from "../session-context";
 
