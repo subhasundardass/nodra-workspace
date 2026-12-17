@@ -6,7 +6,6 @@
  * optional child tables, and advanced query filters.
  */
 
-import { AsyncLocalStorage } from "node:async_hooks";
 import type { Database } from "../database/connection";
 import type { DocTypeRegistry } from "../core/doctype/registry";
 import type { WorkflowActionHooks } from "./workflow-hooks";
@@ -29,63 +28,15 @@ import {
 } from "../workflow";
 
 // ---------------------------------------------------------------------------
-// Errors
+// Errors and session context
 // ---------------------------------------------------------------------------
 
-export class PermissionError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "PermissionError";
-  }
-}
-/** Someone else saved this document after you loaded it. */
-export class StaleDocumentError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "StaleDocumentError";
-  }
-}
-export class DocStatusError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "DocStatusError";
-  }
-}
+export { PermissionError, StaleDocumentError, DocStatusError } from "./errors";
+export { runWithSession, getSession, runAsAdministrator } from "./session-context";
+export type { SessionContext } from "./session-context";
 
-// ---------------------------------------------------------------------------
-// Session context (AsyncLocalStorage)
-// ---------------------------------------------------------------------------
-
-export interface SessionContext {
-  user: string;
-  roles: string[];
-  /** e.g. { Branch: ['BR-01'] } -> user only sees docs linked to that branch. */
-  userPermissions?: Record<string, string[]>;
-}
-
-// Kept on globalThis so the session is visible even if this module gets loaded
-// twice (e.g. via "nodra" and "nodra/orm/crud.js" under Vite/Nitro).
-const SESSION_KEY = Symbol.for("nodra.sessionStore");
-const g = globalThis as unknown as {
-  [SESSION_KEY]?: AsyncLocalStorage<SessionContext>;
-};
-const sessionStore = (g[SESSION_KEY] ??=
-  new AsyncLocalStorage<SessionContext>());
-
-/** Run `fn` (e.g. your request handler) as this user. */
-export function runWithSession<T>(ctx: SessionContext, fn: () => T): T {
-  return sessionStore.run(ctx, fn);
-}
-export function getSession(): SessionContext | undefined {
-  return sessionStore.getStore();
-}
-/** For scripts, migrations, seeders when enforcePermissions is on. */
-export function runAsAdministrator<T>(fn: () => T): T {
-  return sessionStore.run(
-    { user: "Administrator", roles: ["Administrator"] },
-    fn,
-  );
-}
+import { PermissionError, StaleDocumentError, DocStatusError } from "./errors";
+import { getSession, type SessionContext } from "./session-context";
 
 // ---------------------------------------------------------------------------
 // Types
