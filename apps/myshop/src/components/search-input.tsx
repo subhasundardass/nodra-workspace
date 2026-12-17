@@ -12,10 +12,10 @@ export default function SearchInput() {
       size="icon"
       aria-label="Search (Ctrl+K)"
       title="Search (Ctrl+K)"
-      className="size-8 shrink-0 rounded-md border border-input bg-background p-0 text-foreground shadow-none hover:bg-accent hover:text-accent-foreground"
+      className="size-7 shrink-0 rounded-md border border-input bg-background p-0 text-foreground shadow-none hover:bg-accent hover:text-accent-foreground"
       onClick={toggle}
     >
-      <Icons.search className="size-4" />
+      <Icons.search className="size-3.5" />
     </Button>
   );
 }
