@@ -1,6 +1,6 @@
 import type { DocTypeRegistry } from "../../core/doctype/registry";
 import type { DocTypeDefinition } from "../../core/doctype/schema";
-import type { Document } from "../../core/document/document";
+import { Document } from "../../core/document/document";
 import { hasFieldPermission } from "../../permissions/field-permission";
 import type { UserContext } from "../../permissions/permission";
 import { PermissionError } from "../errors";
