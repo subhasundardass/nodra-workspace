@@ -199,7 +199,7 @@ function SaleEntryRoute() {
       onSubmit={handleSubmit}
       onCancel={() => navigate({ to: "/dashboard/salebook" })}
     >
-      {(form) => <SaleEntryForm form={form} lot={lot} isEdit />}
+      {(form) => <SaleEntryForm form={form} lot={lot} isEdit availableLots={[]} />}
     </DocTypeFormTemplate>
   );
 }
