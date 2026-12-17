@@ -227,7 +227,7 @@ export function DocTypeListToolbar<TData>({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border/80 bg-muted/30 p-2 shadow-sm">
+    <div className="flex flex-col gap-3  p-0">
       <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
         <div className="relative min-w-0 flex-1 xl:max-w-xl">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -236,7 +236,7 @@ export function DocTypeListToolbar<TData>({
             onChange={(event) => setSearch(event.target.value)}
             placeholder={`Search ${doctypeName.toLowerCase()}...`}
             aria-label={`Search ${doctypeName}`}
-            className="h-8 border-border bg-background pl-9 shadow-xs focus-visible:ring-1"
+            className="pl-9"
           />
           {search && (
             <button
@@ -253,7 +253,7 @@ export function DocTypeListToolbar<TData>({
         <div className="flex flex-wrap items-center gap-2">
           <Popover open={filterOpen} onOpenChange={setFilterOpen}>
             <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className="border-border bg-background shadow-xs hover:bg-accent">
+              <Button type="button" variant="outline" size="sm">
                 <Filter className="mr-2 size-4" />
                 Filters
                 {rules.length > 0 && (
@@ -385,7 +385,7 @@ export function DocTypeListToolbar<TData>({
             Export CSV
           </Button> */}
 
-          <Button type="button" variant="outline" size="sm" className="border-border bg-background shadow-xs hover:bg-accent" onClick={exportXls}>
+          <Button type="button" variant="outline" size="sm" onClick={exportXls}>
             <Download className="mr-2 size-4" />
             Export XLS
           </Button>
@@ -413,7 +413,7 @@ export function DocTypeListToolbar<TData>({
       </div>
 
       {rules.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2">
+        <div className="flex flex-wrap items-center gap-1.5 border-none py-1.5">
           {rules.map((rule) => {
             const label = getColumnLabel(table, rule.field);
             const operatorLabel =
@@ -423,7 +423,7 @@ export function DocTypeListToolbar<TData>({
             return (
               <span
                 key={rule.id}
-                className="inline-flex max-w-full items-center gap-1 rounded-md border border-border/70 bg-background px-2 py-1 text-[12px] shadow-xs"
+                className="inline-flex max-w-full items-center gap-1  px-1.5 py-0.5 text-[12px]"
               >
                 <span className="font-medium">{label}</span>
                 <span className="text-muted-foreground">{operatorLabel}</span>
