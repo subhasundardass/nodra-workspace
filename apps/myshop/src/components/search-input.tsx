@@ -4,19 +4,19 @@ import { Button } from './ui/button';
 
 export default function SearchInput() {
   const { toggle } = useCommandMenu();
+
   return (
-    <div className='w-full space-y-2'>
-      <Button
-        variant='outline'
-        className='bg-background text-muted-foreground relative h-9 w-full justify-start rounded-[0.5rem] text-sm font-normal shadow-none sm:pr-12 md:w-40 lg:w-64'
-        onClick={toggle}
-      >
-        <Icons.search className='mr-2 h-4 w-4' />
-        Search...
-        <kbd className='bg-muted pointer-events-none absolute top-[0.3rem] right-[0.3rem] hidden h-6 items-center gap-1 rounded border px-1.5 font-mono text-[10px] font-medium opacity-100 select-none sm:flex'>
-          <span className='text-xs'>⌘</span>K
-        </kbd>
-      </Button>
-    </div>
+    <Button
+      variant='outline'
+      aria-label='Search'
+      className='h-7 w-7 shrink-0 justify-center rounded-md bg-background p-0 text-muted-foreground shadow-none md:w-40 md:justify-start md:px-2.5 lg:w-52'
+      onClick={toggle}
+    >
+      <Icons.search className='size-3.5 shrink-0 md:mr-2' />
+      <span className='sr-only md:not-sr-only'>Search...</span>
+      <kbd className='pointer-events-none ml-auto hidden h-5 items-center gap-1 rounded border bg-muted px-1 font-mono text-[10px] font-medium opacity-100 select-none lg:flex'>
+        <span>⌘</span>K
+      </kbd>
+    </Button>
   );
 }
