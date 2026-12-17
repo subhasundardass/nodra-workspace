@@ -5,7 +5,7 @@ import { PermissionError, NotFoundError } from "../errors";
 import type { SessionContext } from "../session-context";
 import { getSession } from "../session-context";
 
-type PType = "read" | "write" | "create" | "delete" | "submit" | "cancel";
+export type PType = "read" | "write" | "create" | "delete" | "submit" | "cancel";
 interface PermRule {
   role: string;
   read?: boolean;
@@ -39,6 +39,11 @@ export class DocumentPermissionService {
 
   user(): string | undefined {
     return this.session()?.user;
+  }
+
+  docGetter(doc: Document): (key: string) => unknown {
+    return (key) =>
+      key === "owner" ? doc.owner : key === "name" ? doc.name : doc.get(key);
   }
 
   /** Resolve what the current session may do. Throws PermissionError when denied. */
