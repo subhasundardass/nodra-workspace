@@ -21,6 +21,7 @@ import type { UserContext } from "../permissions/permission";
 import { ChildTableRepository } from "./child-table/repository";
 import { DocumentLifecycleHooks } from "./lifecycle/document-hooks";
 import { NamingSeriesService } from "./naming/series";
+import { DocumentMapper } from "./mapping/document-mapper";
 import type { Queryable, Row } from "./child-table/repository";
 
 import {
@@ -140,6 +141,7 @@ export class ORM {
   private readonly childTables: ChildTableRepository;
   private readonly lifecycleHooks: DocumentLifecycleHooks;
   private readonly naming: NamingSeriesService;
+  private readonly mapper: DocumentMapper;
   /** Where queries run: the pool-backed Database, or one transaction client. */
   private q: Queryable;
   private inTx = false;
@@ -157,6 +159,7 @@ export class ORM {
     this.childTables = new ChildTableRepository(registry, !!options.childTables);
     this.lifecycleHooks = new DocumentLifecycleHooks(registry, options.documentEventHooks);
     this.naming = new NamingSeriesService();
+    this.mapper = new DocumentMapper(!!options.childTables, options.documentFactory);
   }
 
   /**
@@ -226,7 +229,7 @@ export class ORM {
         ? await tx.childTables.loadChildren(tx.q, meta, doc.name)
         : {};
 
-      const fresh = tx.rowToDocument(meta, stored, children);
+      const fresh = tx.mapper.rowToDocument(meta, stored, children);
 
       // The workflow executor operates on a plain object.
       const workflowDoc: Record<string, unknown> = {
@@ -388,7 +391,7 @@ export class ORM {
     const transactional = withChildren || meta.name !== "Audit Log";
 
     await this.run(transactional, async (db) => {
-      const data = this.buildInsertData(doc, meta);
+      const data = this.mapper.buildInsertData(doc, meta);
       const tableName = toTableName(doc.doctype);
       const qb = new QueryBuilder(tableName).insert(data);
       const { sql, params } = qb.build();
@@ -397,7 +400,7 @@ export class ORM {
       const row = rows[0];
 
       if (row) {
-        this.applyRowToDocument(doc, row);
+        this.mapper.applyRowToDocument(doc, row);
       }
 
       if (withChildren) {
@@ -496,7 +499,7 @@ export class ORM {
     const children = this.childTables.hasChildren(meta)
       ? await this.childTables.loadChildren(this.q, meta, name)
       : {};
-    return this.rowToDocument(
+    return this.mapper.rowToDocument(
       meta,
       this.filterReadableFields(meta, { ...row, ...children }),
     );
@@ -609,7 +612,7 @@ export class ORM {
         ? await this.childTables.loadChildren(this.q, meta, row.name)
         : {};
 
-    return this.rowToDocument(
+    return this.mapper.rowToDocument(
       meta,
       this.filterReadableFields(meta, { ...row, ...children }),
     );
@@ -655,7 +658,7 @@ export class ORM {
     //           ? await this.childTables.loadChildren(this.q, meta, row.name)
     //           : {};
 
-    //       return this.rowToDocument(meta, row, children);
+    //       return this.mapper.rowToDocument(meta, row, children);
     //     }),
     //   );
     // };
@@ -668,7 +671,7 @@ export class ORM {
       }
 
       if (!this.childTables.hasChildren(meta)) {
-        return rows.map((row) => this.rowToDocument(meta, row));
+        return rows.map((row) => this.mapper.rowToDocument(meta, row));
       }
 
       const parentNames = rows
@@ -689,7 +692,7 @@ export class ORM {
             ? (childrenByParent.get(row.name) ?? {})
             : {};
 
-        return this.rowToDocument(
+        return this.mapper.rowToDocument(
           meta,
           this.filterReadableFields(meta, { ...row, ...children }),
         );
@@ -1281,7 +1284,7 @@ export class ORM {
           docstatus: 2,
         };
       } else {
-        data = this.buildUpdateData(doc, meta);
+        data = this.mapper.buildUpdateData(doc, meta);
 
         // Workflow transitions may change docstatus in either direction,
         // e.g. Confirmed (51) -> Draft (0).
@@ -1333,7 +1336,7 @@ export class ORM {
         throw new NotFoundError(meta.name, doc.name);
       }
 
-      this.applyRowToDocument(doc, row);
+      this.mapper.applyRowToDocument(doc, row);
 
       // Save child tables in the same transaction, except on cancellation.
       if (withChildren && mode !== "cancel") {
@@ -1445,7 +1448,7 @@ export class ORM {
       const children = this.childTables.hasChildren(meta)
         ? await this.childTables.loadChildren(db, meta, name)
         : {};
-      const loaded = this.rowToDocument(
+      const loaded = this.mapper.rowToDocument(
         meta,
         this.filterReadableFields(meta, { ...stored, ...children }),
       );
@@ -1746,7 +1749,7 @@ export class ORM {
       }
 
       this.checkDocAccess(meta, "write", (key) => stored[key]);
-      const permissionDoc = this.rowToDocument(meta, { ...stored, ...updates });
+      const permissionDoc = this.mapper.rowToDocument(meta, { ...stored, ...updates });
       this.assertFieldWriteAccess(meta, permissionDoc, cols);
     } else {
       await this.assertDocAccess(meta, name, "write");
@@ -1983,103 +1986,6 @@ export class ORM {
       k === "owner" ? doc.owner : k === "name" ? doc.name : doc.get(k);
   }
 
-  // ===========================================================================
-  // Data builders (original)
-  // ===========================================================================
-
-  private buildInsertData(doc: Document, meta: DocTypeDefinition): Row {
-    const data: Row = {
-      name: doc.name,
-      owner: doc.owner,
-      creation: doc.creation,
-      modified: doc.modified,
-      modified_by: doc.modified_by,
-      docstatus: doc.docstatus,
-      idx: doc.idx,
-    };
-
-    // Add custom field values
-    for (const field of meta.fields) {
-      if (this.options.childTables && isTable(field)) continue; // stored in child tables
-      const value = doc.get(field.fieldname);
-      if (value !== undefined) {
-        data[field.fieldname] = value;
-      }
-    }
-
-    return data;
-  }
-
-  private buildUpdateData(doc: Document, meta: DocTypeDefinition): Row {
-    const data: Row = {
-      modified: doc.modified,
-      modified_by: doc.modified_by,
-    };
-
-    // Include all custom fields that have values
-    for (const field of meta.fields) {
-      if (this.options.childTables && isTable(field)) continue; // stored in child tables
-      const value = doc.get(field.fieldname);
-      if (value !== undefined) {
-        data[field.fieldname] = value;
-      }
-    }
-
-    return data;
-  }
-
-  private assertNotVirtual(meta: DocTypeDefinition, operation: string): void {
-    if (meta.is_virtual) {
-      throw new Error(
-        `Cannot ${operation} virtual DocType "${meta.name}": ` +
-          `no data provider is configured`,
-      );
-    }
-  }
-
-  private rowToDocument(
-    meta: DocTypeDefinition,
-    row: Row,
-    children: Row = {},
-  ): Document {
-    const data: Row = {
-      ...row,
-      ...children,
-      _isNew: false,
-    };
-
-    // PostgreSQL NUMERIC values may arrive as strings.
-    // The framework validator expects JS numbers for numeric fields.
-    for (const field of meta.fields) {
-      if (
-        field.fieldtype !== "Int" &&
-        field.fieldtype !== "Float" &&
-        field.fieldtype !== "Currency"
-      ) {
-        continue;
-      }
-
-      const value = data[field.fieldname];
-
-      if (typeof value !== "string" || value.trim() === "") {
-        continue;
-      }
-
-      const numberValue = Number(value);
-
-      // Leave invalid values unchanged so validation can reject them.
-      if (Number.isFinite(numberValue)) {
-        data[field.fieldname] = numberValue;
-      }
-    }
-
-    const doc =
-      this.options.documentFactory?.(meta, data) ?? new Document(meta, data);
-    doc.markAsClean();
-
-    return doc;
-  }
-
   /** Remove unreadable custom fields from ORM results when enforcement is enabled. */
   private filterReadableFields(meta: DocTypeDefinition, source: Row): Row {
     if (
@@ -2172,12 +2078,6 @@ export class ORM {
       return JSON.stringify(left) === JSON.stringify(right);
     } catch {
       return false;
-    }
-  }
-
-  private applyRowToDocument(doc: Document, row: Row): void {
-    for (const [key, value] of Object.entries(row)) {
-      doc.set(key, value);
     }
   }
 
