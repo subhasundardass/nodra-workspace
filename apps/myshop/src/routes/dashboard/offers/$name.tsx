@@ -111,7 +111,7 @@ function OfferDetailRoute() {
       });
 
       toast.success("Offer updated successfully.");
-      await navigate({ to: "/dashboard/offers", search: { page: 1, pageSize: 20 }, search: { page: 1, pageSize: 20 } });
+      await navigate({ to: "/dashboard/offers", search: { page: 1, pageSize: 20 } });
     } catch (error) {
       console.error("OFFER UPDATE ERROR:", error);
       toast.error("Failed to update offer.");
@@ -200,7 +200,7 @@ function OfferDetailRoute() {
       saving={saving}
       toolbarActions={offerActions}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/offers", search: { page: 1, pageSize: 20 }, search: { page: 1, pageSize: 20 } })}
+      onCancel={() => navigate({ to: "/dashboard/offers", search: { page: 1, pageSize: 20 } })}
     >
       {(form) => <OfferForm form={form} lots={lots} />}
     </DocTypeFormTemplate>
