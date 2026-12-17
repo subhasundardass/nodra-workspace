@@ -17,7 +17,7 @@
   /* Universal compact ERP design tokens */
   --ui-font-size: 13px; --ui-font-size-sm: 12px; --ui-font-size-xs: 11px;
   --ui-control-sm: 28px; --ui-control-md: 32px; --ui-control-lg: 36px;
-  --ui-table-header: 32px; --ui-table-row: 30px; --ui-page-padding: 16px;
+  --ui-table-header: 32px; --ui-page-padding: 16px;
   --ui-section-gap: 12px; --ui-field-gap: 8px; --ui-card-padding: 12px; --ui-radius: 4px;
 
   --sidebar: hsl(0 0% 98%);

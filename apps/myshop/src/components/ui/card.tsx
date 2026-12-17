@@ -7,7 +7,7 @@ function Card({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot='card'
       className={cn(
-        'flex flex-col gap-3 rounded-md border bg-card py-3 text-card-foreground shadow-none',
+        'flex flex-col gap-[var(--ui-section-gap)] rounded-md border bg-card py-[var(--ui-card-padding)] text-card-foreground shadow-none',
         className
       )}
       {...props}
@@ -20,7 +20,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot='card-header'
       className={cn(
-        '@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-3 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-3',
+        '@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-[var(--ui-card-padding)] has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-3',
         className
       )}
       {...props}
@@ -59,14 +59,14 @@ function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot='card-content' className={cn('px-3', className)} {...props} />;
+  return <div data-slot='card-content' className={cn('px-[var(--ui-card-padding)]', className)} {...props} />;
 }
 
 function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot='card-footer'
-      className={cn('flex items-center px-3 [.border-t]:pt-3', className)}
+      className={cn('flex items-center px-[var(--ui-card-padding)] [.border-t]:pt-[var(--ui-card-padding)]', className)}
       {...props}
     />
   );
