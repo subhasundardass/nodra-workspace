@@ -7,7 +7,7 @@
 
 import type { DocTypeRegistry } from "../../core/doctype/registry";
 import type { DocTypeDefinition } from "../../core/doctype/schema";
-import { Document } from "../../core/document/document";
+import type { Document } from "../../core/document/document";
 import { generateHash, toTableName } from "../../core/doctype/naming";
 
 export type Row = Record<string, unknown>;
