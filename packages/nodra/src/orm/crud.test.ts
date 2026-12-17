@@ -725,6 +725,84 @@ describe("ORM setValue atomicity", () => {
   });
 });
 
+describe("ORM child field write permissions", () => {
+  it("rejects changes to restricted child fields using the persisted child snapshot", async () => {
+    const childMeta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Employee Detail",
+      is_child: true,
+      fields: [
+        { fieldname: "description", fieldtype: "Data", label: "Description" },
+        { fieldname: "secret", fieldtype: "Data", label: "Secret" },
+      ],
+      field_permissions: [
+        { role: "Clerk", read: ["description"], write: ["description"] },
+      ],
+    };
+    const parentMeta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Employee",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+        { fieldname: "details", fieldtype: "Table", label: "Details", options: childMeta.name },
+      ],
+    };
+    const statements: string[] = [];
+    const client = {
+      query: vi.fn(async (sql: string) => {
+        statements.push(sql);
+        if (sql.startsWith("SELECT * FROM tab_employee WHERE")) {
+          return {
+            rows: [{ name: "EMP-1", status: "Active", docstatus: 0 }] as never[],
+            rowCount: 1,
+          };
+        }
+        if (sql.includes("FROM tab_employee_detail")) {
+          return {
+            rows: [{
+              name: "DET-1",
+              parent: "EMP-1",
+              parenttype: "Employee",
+              parentfield: "details",
+              description: "Before",
+              secret: "Existing secret",
+            }] as never[],
+            rowCount: 1,
+          };
+        }
+        return { rows: [], rowCount: 0 };
+      }),
+      release: vi.fn(),
+    };
+    const pool = { connect: vi.fn().mockResolvedValue(client) };
+    const db = { getPool: () => pool } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(parentMeta);
+    registry.register(childMeta);
+    const orm = new ORM(db, registry, {
+      enforceFieldPermissions: true,
+      getSession: () => ({ user: "clerk@example.com", roles: ["Clerk"] }),
+    });
+    const doc = new Document(parentMeta, {
+      name: "EMP-1",
+      _isNew: false,
+      status: "Active",
+      details: [{
+        name: "DET-1",
+        description: "Updated description",
+        secret: "Attempted secret change",
+      }],
+    });
+
+    await expect(orm.update(doc)).rejects.toThrow(
+      "not permitted to write Employee Detail.secret",
+    );
+    expect(statements.some((sql) => sql.startsWith("UPDATE tab_employee"))).toBe(false);
+    expect(statements.at(-1)).toBe("ROLLBACK");
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+});
+
 describe("ORM delete atomicity and permissions", () => {
   it("locks and authorizes the persisted row before deleting it", async () => {
     const { orm, client, statements } = createOrm();
