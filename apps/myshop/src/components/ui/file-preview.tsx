@@ -20,7 +20,7 @@ export interface FilePreviewProps {
 
 const getFileExtension = (fileName: string): string => {
   const parts = fileName.split('.');
-  return parts.length > 1 ? parts[parts.length - 1] : '';
+  return parts.length > 1 ? (parts[parts.length - 1] ?? '') : '';
 };
 
 const getFileIcon = (fileType: string, fileName: string) => {
@@ -96,7 +96,7 @@ const getFormattedFileType = (fileType: string, fileName: string): string => {
     .replace('document.', '')
     .replace('presentation.', '')
     .replace('application.', '')
-    .split('.')[0];
+    .split('.')[0] ?? ext || 'FILE';
 
   return cleanType.toUpperCase().substring(0, 8);
 };
