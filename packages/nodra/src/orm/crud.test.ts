@@ -673,6 +673,25 @@ describe("ORM stable pagination and sort validation", () => {
 });
 
 describe("ORM metadata-backed SQL identifiers", () => {
+  it("rejects unknown fields and filters on the simple getList path", async () => {
+    const { orm, client } = createOrm();
+    await expect(orm.getList("Audit Log", { fields: ["missing_column"] }))
+      .rejects.toThrow('Unknown or non-column field "Audit Log.missing_column"');
+    await expect(orm.getList("Audit Log", { filters: { missing_column: "x" } }))
+      .rejects.toThrow('Unknown or non-column field "Audit Log.missing_column"');
+    expect(client.query).not.toHaveBeenCalled();
+  });
+
+  it("rejects unknown fields and filters on the simple getFirst path", async () => {
+    const { orm, client } = createOrm();
+    await expect(orm.getFirst("Audit Log", { fields: ["missing_column"] }))
+      .rejects.toThrow('Unknown or non-column field "Audit Log.missing_column"');
+    await expect(orm.getFirst("Audit Log", { filters: { missing_column: "x" } }))
+      .rejects.toThrow('Unknown or non-column field "Audit Log.missing_column"');
+    expect(client.query).not.toHaveBeenCalled();
+  });
+
+
   it("rejects SQL fragments in selected field paths before querying", async () => {
     const { orm, client } = createOrm();
     await expect(

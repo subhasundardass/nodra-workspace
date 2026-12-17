@@ -520,6 +520,15 @@ export class ORM {
 
     const requestedFields = options?.fields;
 
+    for (const field of requestedFields ?? []) {
+      if (!meta.fields.some((candidate) => isTable(candidate) && candidate.fieldname === field)) {
+        this.assertMetadataColumn(meta, field);
+      }
+    }
+    for (const field of Object.keys(options?.filters ?? {})) {
+      this.assertMetadataColumn(meta, field);
+    }
+
     // Table fields are stored separately from parent-table columns.
     const childFieldNames = new Set(
       meta.fields.filter(isTable).map((field) => field.fieldname),
@@ -618,6 +627,20 @@ export class ORM {
     );
 
     const requestedFields = options?.fields;
+
+    // Validate simple query inputs against DocType metadata before using the
+    // lightweight QueryBuilder path. Advanced expressions are validated by
+    // the metadata-aware query compiler.
+    if (!isAdvanced(options)) {
+      for (const field of requestedFields ?? []) {
+        if (!meta.fields.some((candidate) => isTable(candidate) && candidate.fieldname === field)) {
+          this.assertMetadataColumn(meta, field);
+        }
+      }
+      for (const field of Object.keys((options?.filters ?? {}) as Record<string, unknown>)) {
+        this.assertMetadataColumn(meta, field);
+      }
+    }
 
     const queryFields = requestedFields?.length
       ? requestedFields.filter((field) => !childFieldNames.has(field))
