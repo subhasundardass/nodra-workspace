@@ -770,7 +770,17 @@ describe("ORM delete atomicity and permissions", () => {
   it("checks delete permission against the locked persisted document", async () => {
     const meta = {
       ...createMeta(),
-      permissions: [{ role: "Reader", read: true }],
+      permissions: [{
+        role: "Reader",
+        read: true,
+        write: false,
+        create: false,
+        delete: false,
+        submit: false,
+        cancel: false,
+        amend: false,
+        if_owner: false,
+      }],
     };
     const { orm, client, statements } = createOrm(meta, {
       enforcePermissions: true,
