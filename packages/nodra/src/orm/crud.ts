@@ -1635,6 +1635,7 @@ export class ORM {
     ) {
       const meta = this.registry.get(doctype);
       this.assertNotVirtual(meta, "read from");
+      this.assertMetadataColumn(meta, fieldname);
       const tableName = toTableName(doctype);
       const row = await this.q.queryOne<Row>(
         `SELECT ${this.safeColumn(fieldname)} FROM ${tableName} WHERE name = $1`,
@@ -2253,6 +2254,7 @@ export class ORM {
 
     if (childField) {
       const child = this.registry.get(opts(childField));
+      this.assertMetadataColumn(child, column);
       const inner = this.op(`c.${ident(column)}`, c.op, c.value, ctx);
       return (
         `EXISTS (SELECT 1 FROM ${toTableName(child.name)} c WHERE c.parent = t.name ` +
@@ -2268,9 +2270,16 @@ export class ORM {
    */
   private ref(meta: DocTypeDefinition, path: string, ctx: Ctx): string {
     const parts = path.split(".");
-    if (parts.length === 1) return `t.${ident(path)}`;
+    if (!path || parts.some((part) => !IDENT.test(part))) {
+      throw new ValidationError(`Invalid field path: ${path}`);
+    }
 
     let curMeta = meta;
+    if (parts.length === 1) {
+      this.assertMetadataColumn(curMeta, parts[0]!);
+      return `t.${ident(path)}`;
+    }
+
     let curAlias = "t";
     const walked: string[] = [];
     for (const head of parts.slice(0, -1)) {
@@ -2289,7 +2298,25 @@ export class ORM {
       curMeta = target;
       curAlias = alias;
     }
-    return `${curAlias}.${ident(parts[parts.length - 1]!)}`;
+    const column = parts[parts.length - 1]!;
+    this.assertMetadataColumn(curMeta, column);
+    return `${curAlias}.${ident(column)}`;
+  }
+
+  /** Ensure every SQL column reference resolves to a declared metadata column. */
+  private assertMetadataColumn(meta: DocTypeDefinition, fieldname: string): void {
+    const standardColumns = new Set([
+      "name", "owner", "creation", "modified", "modified_by",
+      "docstatus", "idx", "parent", "parenttype", "parentfield",
+    ]);
+    if (
+      !standardColumns.has(fieldname) &&
+      !meta.fields.some((field) => field.fieldname === fieldname && hasColumn(field))
+    ) {
+      throw new ValidationError(
+        `Unknown or non-column field "${meta.name}.${fieldname}"`,
+      );
+    }
   }
 
   private op(expr: string, op: Operator, v: unknown, ctx: Ctx): string {
