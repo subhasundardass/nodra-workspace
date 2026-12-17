@@ -20,6 +20,7 @@ import { hasFieldPermission } from "../permissions/field-permission";
 import type { UserContext } from "../permissions/permission";
 import { ChildTableRepository } from "./child-table/repository";
 import { DocumentLifecycleHooks } from "./lifecycle/document-hooks";
+import { NamingSeriesService } from "./naming/series";
 import type { Queryable, Row } from "./child-table/repository";
 
 import {
@@ -139,6 +140,7 @@ export class ORM {
   private readonly options: ORMOptions;
   private readonly childTables: ChildTableRepository;
   private readonly lifecycleHooks: DocumentLifecycleHooks;
+  private readonly naming: NamingSeriesService;
   /** Where queries run: the pool-backed Database, or one transaction client. */
   private q: Queryable;
   private inTx = false;
@@ -155,6 +157,7 @@ export class ORM {
     this.options = options;
     this.childTables = new ChildTableRepository(registry, !!options.childTables);
     this.lifecycleHooks = new DocumentLifecycleHooks(registry, options.documentEventHooks);
+    this.naming = new NamingSeriesService();
   }
 
   /**
@@ -302,7 +305,7 @@ export class ORM {
 
     // Generate the name before workflow initialization.
     if (!doc.name) {
-      doc.name = await this.generateName(meta, doc, now);
+      doc.name = await this.naming.generateName(this.q, meta, doc, now);
     }
 
     if (!doc.owner) {
@@ -415,7 +418,7 @@ export class ORM {
           docstatus: 0,
         });
 
-        const auditName = await this.generateName(auditMeta, auditDoc, now);
+        const auditName = await this.naming.generateName(db, auditMeta, auditDoc, now);
 
         // Capture the persisted parent and child rows. Reading the child
         // rows back from this transaction records the exact data committed,
@@ -1979,159 +1982,6 @@ export class ORM {
   private docGetter(doc: Document): (k: string) => unknown {
     return (k) =>
       k === "owner" ? doc.owner : k === "name" ? doc.name : doc.get(k);
-  }
-
-  // ===========================================================================
-  // Naming
-  // ===========================================================================
-
-  private async nextSeries(pattern: string, now: Date): Promise<string> {
-    const match = pattern.match(/^(.*?)(#+)$/);
-
-    if (!match) {
-      throw new ValidationError(`Invalid naming series: ${pattern}`);
-    }
-
-    const template = match[1];
-    const hashes = match[2];
-
-    if (template === undefined || hashes === undefined) {
-      throw new ValidationError(`Invalid naming series: ${pattern}`);
-    }
-
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Kolkata",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    })
-      .formatToParts(now)
-      .reduce<Record<string, string>>((result, part) => {
-        if (part.type !== "literal") result[part.type] = part.value;
-        return result;
-      }, {});
-
-    const yearValue = parts.year;
-    const monthValue = parts.month;
-    const dayValue = parts.day;
-
-    if (!yearValue || !monthValue || !dayValue) {
-      throw new Error("Failed to resolve date for naming series");
-    }
-
-    const year = Number(yearValue);
-    const month = Number(monthValue);
-
-    const financialYear = month >= 4 ? year : year - 1;
-    const financialMonth = month >= 4 ? month - 3 : month + 9;
-
-    const tokens: Record<string, string> = {
-      YYYY: String(year),
-      YY: String(year).slice(-2),
-      MM: monthValue,
-      DD: dayValue,
-      FYY: String(financialYear).slice(-2),
-      FMM: pad2(financialMonth),
-    };
-
-    const prefix = template.replace(
-      /FYY|FMM|YYYY|YY|MM|DD/g,
-      (token) => tokens[token]!,
-    );
-
-    // Use the active query connection. Running DDL through this.db here
-    // would acquire a second pool connection and can deadlock when the pool
-    // has only one connection and this method is already inside a transaction.
-    await this.q.execute(
-      "CREATE TABLE IF NOT EXISTS nodra_series (name TEXT PRIMARY KEY, counter BIGINT NOT NULL DEFAULT 0)",
-    );
-
-    const rows = await this.q.query<{ counter: string | number }>(
-      `INSERT INTO nodra_series (name, counter)
-     VALUES ($1, 1)
-     ON CONFLICT (name)
-     DO UPDATE SET counter = nodra_series.counter + 1
-     RETURNING counter`,
-      [prefix],
-    );
-
-    if (!rows[0]) {
-      throw new Error(`Failed to generate naming series for "${prefix}"`);
-    }
-
-    return prefix + String(rows[0].counter).padStart(hashes.length, "0");
-  }
-
-  /**
-   * Legacy naming (doctypes without `autoname`).
-   */
-  private async generateName(
-    meta: DocTypeDefinition,
-    doc: Document,
-    now: Date,
-  ): Promise<string> {
-    switch (meta.naming_rule) {
-      case "field": {
-        const field = meta.naming_field;
-
-        if (!field) {
-          throw new ValidationError(
-            `DocType "${meta.name}": naming_field is required`,
-          );
-        }
-
-        const value = doc.get(field);
-
-        if (typeof value !== "string" || !value.trim()) {
-          throw new ValidationError(
-            `DocType "${meta.name}": field "${field}" is required for naming`,
-          );
-        }
-
-        return value.trim();
-      }
-
-      case "hash":
-        return generateHash(10);
-
-      case "series":
-        if (!meta.naming_series) {
-          throw new ValidationError(
-            `DocType "${meta.name}": naming_series is required`,
-          );
-        }
-
-        return this.nextSeries(meta.naming_series, now);
-
-      case "autoincrement":
-        return this.nextCounter(`__AUTO__:${meta.name}`);
-    }
-  }
-
-  /**Next Counter */
-  private async nextCounter(key: string): Promise<string> {
-    // Keep table creation on the current connection for transaction safety.
-    await this.q.execute(
-      `CREATE TABLE IF NOT EXISTS nodra_series (
-        name TEXT PRIMARY KEY,
-        counter BIGINT NOT NULL DEFAULT 0
-      )`,
-    );
-
-    const rows = await this.q.query<{ counter: string | number }>(
-      `INSERT INTO nodra_series (name, counter)
-     VALUES ($1, 1)
-     ON CONFLICT (name)
-     DO UPDATE SET counter = nodra_series.counter + 1
-     RETURNING counter`,
-      [key],
-    );
-
-    if (!rows[0]) {
-      throw new Error(`Failed to generate counter for "${key}"`);
-    }
-
-    return String(rows[0].counter);
   }
 
   // ===========================================================================
