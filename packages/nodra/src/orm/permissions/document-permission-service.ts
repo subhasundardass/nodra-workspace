@@ -34,7 +34,7 @@ export class DocumentPermissionService {
   ) {}
 
   session(): SessionContext | undefined {
-    return (this.options.getSession ?? getSession)();
+    return this.getSession();
   }
 
   user(): string | undefined {
@@ -86,7 +86,7 @@ export class DocumentPermissionService {
     s: SessionContext | undefined,
     get: (k: string) => unknown,
   ): void {
-    if (!this.options.enforcePermissions || !s || s.user === "Administrator")
+    if (!this.enforcePermissions || !s || s.user === "Administrator")
       return;
     const up = s.userPermissions;
     if (!up) return;
@@ -123,7 +123,7 @@ export class DocumentPermissionService {
   }
 
   /** SQL conditions that restrict list queries to what the session may read. */
-  permClauses(meta: DocTypeDefinition, ctx: Ctx): string[] {
+  permClauses(meta: DocTypeDefinition, ctx: PermissionQueryContext): string[] {
     const a = this.access(meta, "read");
     if (a.bypass) return [];
     const s = a.s!;
