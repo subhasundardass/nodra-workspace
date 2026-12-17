@@ -96,7 +96,13 @@ const getFormattedFileType = (fileType: string, fileName: string): string => {
     .replace('document.', '')
     .replace('presentation.', '')
     .replace('application.', '')
-    .split('.')[0] ?? ext || 'FILE';
+    (typePart.replace('vnd.openxmlformats-officedocument.', '')
+      .replace('vnd.ms-', '')
+      .replace('x-', '')
+      .replace('document.', '')
+      .replace('presentation.', '')
+      .replace('application.', '')
+      .split('.')[0] ?? ext) || 'FILE';
 
   return cleanType.toUpperCase().substring(0, 8);
 };
