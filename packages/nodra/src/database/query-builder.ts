@@ -537,7 +537,7 @@ export class QueryBuilder {
       if (this.isWhereClause(condition)) {
         params.push(condition.value);
 
-        fragment = `${condition.column} ${condition.operator} $${params.length}`;
+        fragment = `${condition.column} ${condition.operator} ${params.length}`;
       } else if (this.isWhereInClause(condition)) {
         // Empty-list semantics:
         // x IN []     -> FALSE
@@ -547,7 +547,7 @@ export class QueryBuilder {
         } else {
           const placeholders = condition.values.map((value) => {
             params.push(value);
-            return `$${params.length}`;
+            return `${params.length}`;
           });
 
           const keyword = condition.negated ? "NOT IN" : "IN";
@@ -567,7 +567,7 @@ export class QueryBuilder {
         params.push(betweenCondition.to);
         const toIndex = params.length;
 
-        fragment = `${betweenCondition.column} BETWEEN $${fromIndex} AND $${toIndex}`;
+        fragment = `${betweenCondition.column} BETWEEN ${fromIndex} AND ${toIndex}`;
       }
 
       if (index === 0) {
@@ -577,7 +577,20 @@ export class QueryBuilder {
       }
     }
 
-    return ` WHERE ${parts.join(" ")}`;
+    // Preserve the fluent chain's left-to-right boolean semantics. Without
+    // grouping, SQL gives AND higher precedence than OR and can change results.
+    const hasOr = this.conditions.some((condition) => condition.connector === "OR");
+    if (!hasOr) {
+      return ` WHERE ${parts.join(" ")}`;
+    }
+
+    let expression = parts[0]!;
+    for (let index = 1; index < parts.length; index++) {
+      const connector = this.conditions[index]!.connector;
+      expression = `(${expression} ${connector} ${parts[index]})`;
+    }
+
+    return ` WHERE ${expression}`;
   }
 
   private buildOrderByClause(): string {
