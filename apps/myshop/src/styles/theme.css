@@ -20,9 +20,9 @@ body {
 
 .dark[data-theme],
 [data-theme].dark {
-  --border: color-mix(in oklab, var(--foreground) 18%, var(--background));
-  --input: color-mix(in oklab, var(--foreground) 25%, var(--background));
-  --sidebar-border: color-mix(in oklab, var(--foreground) 19%, var(--sidebar));
+  --border: color-mix(in oklab, var(--foreground) 16%, var(--background));
+  --input: color-mix(in oklab, var(--foreground) 21%, var(--background));
+  --sidebar-border: color-mix(in oklab, var(--foreground) 16%, var(--sidebar));
 }
 
 /* ERP content should remain readable; muted colors are reserved for metadata. */

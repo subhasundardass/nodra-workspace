@@ -74,7 +74,7 @@ export default function WorkspaceTabs() {
 
   return (
     <div
-      className="flex h-[34px] shrink-0 items-stretch gap-0 overflow-x-auto border-b bg-muted/40 px-2"
+      className="flex h-8 shrink-0 items-stretch gap-0 overflow-x-auto border-b bg-muted/40 px-2"
       role="tablist"
       aria-label="Open workspace pages"
     >
