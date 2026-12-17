@@ -1152,6 +1152,12 @@ export class ORM {
           this.fieldPermissions.assertWriteAccess(meta, doc, changedFields);
         }
 
+        // Child DocTypes have their own field permissions. A writable parent
+        // Table field must not implicitly grant access to every child column.
+        if (mode !== "cancel" && withChildren && this.options.enforceFieldPermissions) {
+          this.assertChildTableWriteAccess(meta, doc, beforeChildren);
+        }
+
         // ---------------------------------------------------------------
         // WORKFLOW SECURITY GUARDS
         // ---------------------------------------------------------------
@@ -1388,6 +1394,70 @@ export class ORM {
     await doc.onChange();
 
     return doc;
+  }
+
+  /**
+   * Enforce child DocType field permissions for rows submitted through a
+   * parent Table field. Existing rows are compared with their locked
+   * persisted snapshots; new rows treat every supplied field as a write.
+   */
+  private assertChildTableWriteAccess(
+    meta: DocTypeDefinition,
+    doc: Document,
+    storedChildren: Row,
+  ): void {
+    for (const tableField of meta.fields.filter(isTable)) {
+      const submitted = doc.get(tableField.fieldname);
+      if (!Array.isArray(submitted)) continue;
+
+      const childMeta = this.registry.get(opts(tableField));
+      if (!childMeta.field_permissions?.length) continue;
+
+      const persistedRows = Array.isArray(storedChildren[tableField.fieldname])
+        ? (storedChildren[tableField.fieldname] as Row[])
+        : [];
+      const persistedByName = new Map(
+        persistedRows
+          .filter((row) => typeof row.name === "string")
+          .map((row) => [row.name as string, row]),
+      );
+
+      for (const value of submitted) {
+        if (!value || typeof value !== "object") continue;
+        const row: Row =
+          value instanceof Document
+            ? value.getData()
+            : (value as Row);
+        const previous =
+          typeof row.name === "string"
+            ? persistedByName.get(row.name)
+            : undefined;
+
+        const changedFields = childMeta.fields
+          .filter(
+            (field) =>
+              row[field.fieldname] !== undefined &&
+              !this.sameFieldValue(
+                row[field.fieldname],
+                previous?.[field.fieldname],
+              ),
+          )
+          .map((field) => field.fieldname);
+
+        if (changedFields.length === 0) continue;
+
+        const childDoc = new Document(childMeta, {
+          ...(previous ?? {}),
+          ...row,
+          _isNew: !previous,
+        });
+        this.fieldPermissions.assertWriteAccess(
+          childMeta,
+          childDoc,
+          changedFields,
+        );
+      }
+    }
   }
 
   // ===========================================================================
