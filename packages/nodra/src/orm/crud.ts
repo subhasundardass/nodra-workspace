@@ -1749,13 +1749,13 @@ export class ORM {
     if (user) data.modified_by = user;
 
     const sets = Object.keys(data).map(
-      (col, index) => `${ident(col)} = ${index + 1}`,
+      (col, index) => `${ident(col)} = $${index + 1}`,
     );
     const params: unknown[] = Object.keys(data).map((col) => data[col]);
     params.push(name);
 
     const rows = await this.q.query<Row>(
-      `UPDATE ${tableName} SET ${sets.join(", ")} WHERE name = ${params.length} RETURNING *`,
+      `UPDATE ${tableName} SET ${sets.join(", ")} WHERE name = $${params.length} RETURNING *`,
       params,
     );
     const updated = rows[0];
