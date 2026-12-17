@@ -66,7 +66,7 @@ export default function AppSidebar() {
         {filteredGroups.map((group) => (
           <SidebarGroup key={group.label || "ungrouped"} className="px-1 py-0">
             {group.label && (
-              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarGroupLabel className="!h-6 !text-[14px] !font-medium rounded-md bg-sidebar-accent/60 text-sidebar-accent-foreground">{group.label}</SidebarGroupLabel>
             )}
 
             <AppSidebarTree items={group.items} />
