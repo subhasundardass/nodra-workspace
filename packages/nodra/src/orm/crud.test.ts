@@ -5,6 +5,7 @@ import { DocTypeRegistry } from "../core/doctype/registry";
 import type { DocTypeDefinition } from "../core/doctype/schema";
 import { ORM } from "./crud";
 import { ChildTableRepository } from "./child-table/repository";
+import { LinkValidator } from "./links/link-validator";
 import type { ORMOptions } from "./crud";
 
 function createMeta(): DocTypeDefinition {
@@ -203,11 +204,9 @@ describe("ORM batched Link validation", () => {
       party_type: "Party",
       party: "PTY-001",
     });
-    const validate = (orm as unknown as {
-      validateLinks: (document: Document, definition: DocTypeDefinition) => Promise<void>;
-    }).validateLinks.bind(orm);
+    const validator = new LinkValidator();
 
-    await expect(validate(doc, meta)).resolves.toBeUndefined();
+    await expect(validator.validate(db, doc, meta)).resolves.toBeUndefined();
 
     expect(query).toHaveBeenCalledTimes(1);
     expect(query).toHaveBeenCalledWith(
@@ -230,11 +229,9 @@ describe("ORM batched Link validation", () => {
     registry.register(meta);
     const orm = new ORM(db, registry);
     const doc = new Document(meta, { customer: "PTY-MISSING" });
-    const validate = (orm as unknown as {
-      validateLinks: (document: Document, definition: DocTypeDefinition) => Promise<void>;
-    }).validateLinks.bind(orm);
+    const validator = new LinkValidator();
 
-    await expect(validate(doc, meta)).rejects.toThrow(
+    await expect(validator.validate(db, doc, meta)).rejects.toThrow(
       "Could not find customer: Party PTY-MISSING",
     );
   });
