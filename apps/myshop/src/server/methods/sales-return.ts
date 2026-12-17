@@ -2,6 +2,7 @@ import { Document, type MethodRegistry } from "nodra";
 import type { ORM } from "nodra/orm/crud";
 import { getNodra } from "../nodra-app";
 import { serialise } from "../http";
+import { StockService } from "../services/stock.service";
 
 type Data = Record<string, unknown>;
 const text = (value: unknown) => String(value ?? "").trim();
@@ -199,9 +200,7 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
       const location = locationType === "Factory" ? text(data.receiving_factory) : text(data.receiving_warehouse);
       const locationDoc = await tx.getDoc(locationType, location);
       if (!locationDoc) throw new Error("The receiving location no longer exists.");
-      const meta = app.registry.get("StockLedger");
-      const buyer = text(data.buyer);
-      const date = text(data.return_date);
+      const stockService = new StockService(tx);
       for (const row of rows) {
         const itemId = text(row.sales_invoice_item);
         const source = currentById.get(itemId);
@@ -209,18 +208,13 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
         if (!source || bags <= 0 || quantity <= 0 || bags > source.available_bags || quantity - source.available_kgs > 0.000001) {
           throw new Error(`Returnable quantity changed for Lot ${text(row.lot)}. Reopen the Sales Return and review quantities.`);
         }
-        const duplicate = await tx.getList("StockLedger", { filters: { voucher_type: "SalesReturn", voucher_no: name, voucher_detail_no: itemId, movement_type: "Return In" }, limit: 1 });
-        if (duplicate.length) throw new Error(`Stock receipt already exists for Sales Return ${name}.`);
         const description = `Sales Return ${name} received against Sales Invoice ${invoiceName}. Buyer: ${buyer}. Lot: ${source.lot}. Received at: ${location}.`;
-        await tx.insert(new Document(meta, {
-          posting_date: date, lot: source.lot, location_type: locationType,
-          factory: locationType === "Factory" ? location : "",
-          warehouse: locationType === "Warehouse" ? location : "",
-          movement_type: "Return In", bags, quantity,
+        await stockService.moveStock({
+          lot: source.lot, movement_type: "Return In", bags, quantity,
+          destination: { location_type: locationType as "Factory" | "Warehouse", ...(locationType === "Factory" ? { factory: location } : { warehouse: location }) },
           voucher_type: "SalesReturn", voucher_no: name, voucher_detail_no: itemId,
-          sales_invoice: invoiceName, buyer,
-          is_reversal: false, against_ledger: "", remarks: description,
-        }));
+          posting_date: date, sales_invoice: invoiceName, buyer, remarks: description,
+        });
       }
       await tx.transition(doc, "Confirm");
     });
@@ -239,27 +233,26 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
       const invoiceName = text(data.sales_invoice);
       const originals = await tx.getList("StockLedger", { filters: { voucher_type: "SalesReturn", voucher_no: name, movement_type: "Return In", is_reversal: false }, limit: 10000 });
       if (!originals.length) throw new Error("No original stock receipt entries were found; cancellation was stopped to protect stock history.");
-      const meta = tx.registry.get("StockLedger");
+      const stockService = new StockService(tx);
       for (const entry of originals) {
         const ledgerName = text(entry.get("name"));
         const alreadyReversed = await tx.getList("StockLedger", { filters: { against_ledger: ledgerName, is_reversal: true }, limit: 1 });
         if (alreadyReversed.length) throw new Error(`Stock receipt ${ledgerName} has already been reversed.`);
         const lot = text(entry.get("lot"));
-        const locationType = text(entry.get("location_type"));
+        const locationType = text(entry.get("location_type")) as "Factory" | "Warehouse";
         const location = locationType === "Factory" ? text(entry.get("factory")) : text(entry.get("warehouse"));
         const bags = Math.abs(num(entry.get("bags")));
         const quantity = Math.abs(num(entry.get("quantity")));
         const description = `Stock reversal for cancelled Sales Return ${name}. Reverses the original receipt against Sales Invoice ${invoiceName}.`;
-        await tx.insert(new Document(meta, {
-          posting_date: new Date().toISOString().slice(0, 10), lot,
-          location_type: locationType, factory: locationType === "Factory" ? location : "",
-          warehouse: locationType === "Warehouse" ? location : "",
-          movement_type: "Return Out", bags: -bags, quantity: -quantity,
+        await stockService.moveStock({
+          lot, movement_type: "Return Out", bags, quantity,
+          source: { location_type: locationType, ...(locationType === "Factory" ? { factory: location } : { warehouse: location }) },
           voucher_type: "SalesReturn", voucher_no: name,
           voucher_detail_no: text(entry.get("voucher_detail_no")),
+          posting_date: new Date().toISOString().slice(0, 10),
           sales_invoice: invoiceName, buyer: text(data.buyer),
           is_reversal: true, against_ledger: ledgerName, remarks: description,
-        }));
+        });
       }
       await tx.transition(doc, "Cancel");
     });
