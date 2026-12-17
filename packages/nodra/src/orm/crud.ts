@@ -575,9 +575,7 @@ export class ORM {
 
       // Order by.
       for (const sort of parseOrderBy(options?.orderBy ?? "")) {
-
         qb.orderBy(sort.field, sort.direction);
-
       }
 
       qb.limit(1);
@@ -719,9 +717,7 @@ export class ORM {
 
     // Order by
     for (const sort of parseOrderBy(options?.orderBy ?? "")) {
-
       qb.orderBy(sort.field, sort.direction);
-
     }
 
     // Pagination
