@@ -6,7 +6,7 @@ import { LinkField } from "@/components/doctype/fields/link-field";
 
 type ReturnItem = { sales_invoice_item:string; lot:string; mark_brand:string; grade:string; available_bags:number; available_kgs:number; rate:number; return_bags:number; return_kgs:number; default_factory?:string; };
 type InvoiceItems = { buyer:string; broker:string; items:ReturnItem[] };
-export const Route = createFileRoute("/dashboard/billing/sales-returns/new" as any)({ component: NewSalesReturn });
+export const Route = createFileRoute("/dashboard/billing/sales-returns/new")({ component: NewSalesReturn });
 function NewSalesReturn() {
   const navigate=useNavigate();
   const [invoice,setInvoice]=useState(""); const [loaded,setLoaded]=useState(false); const [loading,setLoading]=useState(false); const [saving,setSaving]=useState(false);
