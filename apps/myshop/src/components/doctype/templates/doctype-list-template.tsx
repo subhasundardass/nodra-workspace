@@ -359,13 +359,13 @@ export function DocTypeListTemplate<TRecord extends object>({
               (totalCount ?? visibleRecordCount) === 1 ? "record" : "records"
             }`
           }
-          actions={toolbarActions}
           toolbarContent={
             <DocTypeListToolbar
               table={table}
               doctypeName={listName}
               onRefresh={onRefresh}
               loading={loading}
+              actions={toolbarActions}
             />
           }
         />

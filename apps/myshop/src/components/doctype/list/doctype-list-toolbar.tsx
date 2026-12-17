@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Table } from "@tanstack/react-table";
+import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 import { Download, Filter, RotateCcw, Search, X, Columns3 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ export type DocTypeListToolbarProps<TData> = {
   doctypeName: string;
   onRefresh?: () => void;
   loading?: boolean;
+  actions?: GlobalToolbarAction[];
 };
 
 const operators: {
@@ -84,6 +86,7 @@ export function DocTypeListToolbar<TData>({
   doctypeName,
   onRefresh,
   loading = false,
+  actions = [],
 }: DocTypeListToolbarProps<TData>) {
   const [search, setSearch] = useState("");
   const [rules, setRules] = useState<FilterRule[]>([]);
@@ -409,6 +412,25 @@ export function DocTypeListToolbar<TData>({
               Reset
             </Button>
           )}
+
+          {actions.filter((action) => !action.hidden).map((action) => {
+            const Icon = action.icon;
+
+            return (
+              <Button
+                key={action.id}
+                type="button"
+                size="sm"
+                variant={action.variant ?? "outline"}
+                className="shrink-0"
+                disabled={action.disabled}
+                onClick={action.onClick}
+              >
+                {Icon && <Icon className="mr-2 size-4" />}
+                {action.label}
+              </Button>
+            );
+          })}
         </div>
       </div>
 
