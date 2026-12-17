@@ -19,6 +19,7 @@ import { recordAuditLog } from "./audit-log";
 import { hasFieldPermission } from "../permissions/field-permission";
 import type { UserContext } from "../permissions/permission";
 import { ChildTableRepository } from "./child-table/repository";
+import { DocumentLifecycleHooks } from "./lifecycle/document-hooks";
 import type { Queryable, Row } from "./child-table/repository";
 
 import {
@@ -137,6 +138,7 @@ export class ORM {
   private readonly registry: DocTypeRegistry;
   private readonly options: ORMOptions;
   private readonly childTables: ChildTableRepository;
+  private readonly lifecycleHooks: DocumentLifecycleHooks;
   /** Where queries run: the pool-backed Database, or one transaction client. */
   private q: Queryable;
   private inTx = false;
@@ -152,6 +154,7 @@ export class ORM {
     this.registry = registry;
     this.options = options;
     this.childTables = new ChildTableRepository(registry, !!options.childTables);
+    this.lifecycleHooks = new DocumentLifecycleHooks(registry, options.documentEventHooks);
   }
 
   /**
@@ -350,10 +353,10 @@ export class ORM {
     }
 
     // Lifecycle: pre-validation
-    await this.runDocumentEventHook(doc, "before_validate");
+    await this.lifecycleHooks.runEvent(doc, "before_validate");
     await doc.beforeValidate();
     await doc.validate();
-    await this.runDocumentEventHook(doc, "validate");
+    await this.lifecycleHooks.runEvent(doc, "validate");
 
     // Framework validation
     validateDocument(doc, meta);
@@ -366,9 +369,9 @@ export class ORM {
 
     // Lifecycle: pre-insert/save
     await doc.beforeInsert();
-    await this.runDocumentEventHook(doc, "before_insert");
+    await this.lifecycleHooks.runEvent(doc, "before_insert");
     await doc.beforeSave();
-    await this.runDocumentEventHook(doc, "before_save");
+    await this.lifecycleHooks.runEvent(doc, "before_save");
 
     this.assertFieldWriteAccess(
       meta,
@@ -456,10 +459,10 @@ export class ORM {
 
     // Lifecycle: post-save/insert
     await doc.afterSave();
-    await this.runDocumentEventHook(doc, "after_save");
+    await this.lifecycleHooks.runEvent(doc, "after_save");
     await doc.afterInsert();
-    await this.runDocumentEventHook(doc, "after_insert");
-    await this.runDocumentEventHook(doc, "on_update");
+    await this.lifecycleHooks.runEvent(doc, "after_insert");
+    await this.lifecycleHooks.runEvent(doc, "on_update");
 
     return doc;
   }
@@ -1060,10 +1063,10 @@ export class ORM {
     // Run validation for updates and submissions.
     // Cancellation follows its dedicated lifecycle.
     if (mode !== "cancel") {
-      await this.runDocumentEventHook(doc, "before_validate");
+      await this.lifecycleHooks.runEvent(doc, "before_validate");
       await doc.beforeValidate();
       await doc.validate();
-      await this.runDocumentEventHook(doc, "validate");
+      await this.lifecycleHooks.runEvent(doc, "validate");
 
       validateDocument(doc, meta);
 
@@ -1076,17 +1079,17 @@ export class ORM {
 
     if (mode === "update") {
       await doc.beforeSave();
-      await this.runDocumentEventHook(doc, "before_save");
+      await this.lifecycleHooks.runEvent(doc, "before_save");
     }
 
     if (mode === "submit") {
-      await this.hook(doc, "beforeSubmit");
-      await this.runDocumentEventHook(doc, "before_submit");
+      await this.lifecycleHooks.callController(doc, "beforeSubmit");
+      await this.lifecycleHooks.runEvent(doc, "before_submit");
     }
 
     if (mode === "cancel") {
-      await this.hook(doc, "beforeCancel");
-      await this.runDocumentEventHook(doc, "before_cancel");
+      await this.lifecycleHooks.callController(doc, "beforeCancel");
+      await this.lifecycleHooks.runEvent(doc, "before_cancel");
     }
 
     const withChildren = this.childTables.hasChildren(meta);
@@ -1381,16 +1384,16 @@ export class ORM {
     // Run post-persistence lifecycle hooks.
     if (mode === "update") {
       await doc.afterSave();
-      await this.runDocumentEventHook(doc, "after_save");
-      await this.runDocumentEventHook(doc, "on_update");
+      await this.lifecycleHooks.runEvent(doc, "after_save");
+      await this.lifecycleHooks.runEvent(doc, "on_update");
     } else if (mode === "submit") {
       await doc.afterSave();
-      await this.runDocumentEventHook(doc, "after_save");
-      await this.hook(doc, "onSubmit");
-      await this.runDocumentEventHook(doc, "on_submit");
+      await this.lifecycleHooks.runEvent(doc, "after_save");
+      await this.lifecycleHooks.callController(doc, "onSubmit");
+      await this.lifecycleHooks.runEvent(doc, "on_submit");
     } else {
-      await this.hook(doc, "onCancel");
-      await this.runDocumentEventHook(doc, "on_cancel");
+      await this.lifecycleHooks.callController(doc, "onCancel");
+      await this.lifecycleHooks.runEvent(doc, "on_cancel");
     }
 
     await doc.onChange();
@@ -1454,7 +1457,7 @@ export class ORM {
       // Lifecycle: pre-delete. The parent row remains locked while the
       // controller validates deletion and while child/audit rows are removed.
       await loaded.beforeDelete();
-      await this.runDocumentEventHook(loaded, "before_delete");
+      await this.lifecycleHooks.runEvent(loaded, "before_delete");
 
       const before: Record<string, unknown> = {
         name: loaded.name,
@@ -1525,7 +1528,7 @@ export class ORM {
     // Post-delete hooks run after the delete statement but before the outer
     // transaction commits, so failures can still roll back the deletion.
     await doc.afterDelete();
-    await this.runDocumentEventHook(doc, "after_delete");
+    await this.lifecycleHooks.runEvent(doc, "after_delete");
   }
 
   // ===========================================================================
@@ -2333,40 +2336,6 @@ export class ORM {
   private safeColumn(name: string): string {
     if (!IDENT.test(name)) throw new Error(`Invalid field name: ${name}`);
     return name; // unchanged from original: interpolated as-is
-  }
-
-  private async hook(doc: Document, name: string): Promise<void> {
-    const fn = (doc as unknown as Record<string, unknown>)[name];
-    if (typeof fn === "function") await (fn as () => Promise<void>).call(doc);
-  }
-
-  /**
-   * Execute configured application hooks and apply supported field mutations
-   * back to the live Document instance.
-   */
-  private async runDocumentEventHook(doc: Document, event: string): Promise<void> {
-    const handler = this.options.documentEventHooks;
-    if (!handler) return;
-
-    const data = doc.getData();
-    await handler(doc.doctype, event, data);
-
-    const meta = this.registry.get(doc.doctype);
-    const allowed = new Set([
-      "owner",
-      "creation",
-      "modified",
-      "modified_by",
-      "docstatus",
-      "idx",
-      ...meta.fields.map((field) => field.fieldname),
-    ]);
-
-    for (const [fieldname, value] of Object.entries(data)) {
-      if (allowed.has(fieldname)) {
-        doc.set(fieldname, value);
-      }
-    }
   }
 
   private isSubmittable(meta: DocTypeDefinition): boolean {
