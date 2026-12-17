@@ -27,13 +27,45 @@ export interface Cond {
   value: unknown;
 }
 
+function invalidFilter(message: string): never {
+  throw new TypeError(`Invalid filter: ${message}`);
+}
+
+function normalizeOperator(value: unknown): Operator {
+  if (typeof value !== "string" || !OPS.has(value.toLowerCase())) {
+    return invalidFilter(`unsupported operator "${String(value)}"`);
+  }
+  return value.toLowerCase() as Operator;
+}
+
 function isOpValue(v: unknown): v is [string, unknown] {
-  return (
-    Array.isArray(v) &&
-    v.length === 2 &&
-    typeof v[0] === "string" &&
-    OPS.has(v[0].toLowerCase())
-  );
+  if (!Array.isArray(v) || typeof v[0] !== "string") return false;
+  const operatorLike = OPS.has(v[0].toLowerCase());
+  if (operatorLike && v.length !== 2) {
+    invalidFilter(`operator value for "${v[0]}" must contain exactly two items`);
+  }
+  return operatorLike;
+}
+
+function validateCondition(
+  doctype: unknown,
+  field: unknown,
+  operator: unknown,
+  value: unknown,
+): Cond {
+  if (doctype !== undefined && (typeof doctype !== "string" || !doctype.trim())) {
+    invalidFilter("DocType must be a non-empty string");
+  }
+  if (typeof field !== "string" || !field.trim()) {
+    invalidFilter("field must be a non-empty string");
+  }
+
+  return {
+    ...(doctype === undefined ? {} : { doctype }),
+    field,
+    op: normalizeOperator(operator),
+    value,
+  };
 }
 
 /** True when the call uses anything the original ORM could not do. */
@@ -56,16 +88,29 @@ export function isAdvanced(o?: Partial<ListOptions>): boolean {
 
 export function normalize(filters?: Filters): Cond[] {
   if (!filters) return [];
+
   if (Array.isArray(filters)) {
-    return filters.map((f) =>
-      f.length === 4
-        ? { doctype: f[0], field: f[1], op: f[2], value: f[3] }
-        : { field: f[0], op: f[1] as Operator, value: f[2] },
-    );
+    return filters.map((tuple) => {
+      if (!Array.isArray(tuple)) {
+        return invalidFilter("tuple entries must be arrays");
+      }
+
+      if (tuple.length === 3) {
+        return validateCondition(undefined, tuple[0], tuple[1], tuple[2]);
+      }
+
+      if (tuple.length === 4) {
+        return validateCondition(tuple[0], tuple[1], tuple[2], tuple[3]);
+      }
+
+      return invalidFilter("tuples must contain three or four items");
+    });
   }
-  return Object.entries(filters).map(([field, v]) =>
-    isOpValue(v)
-      ? { field, op: v[0].toLowerCase() as Operator, value: v[1] }
-      : { field, op: "=" as Operator, value: v },
-  );
+
+  return Object.entries(filters).map(([field, value]) => {
+    if (isOpValue(value)) {
+      return validateCondition(undefined, field, value[0], value[1]);
+    }
+    return validateCondition(undefined, field, "=", value);
+  });
 }

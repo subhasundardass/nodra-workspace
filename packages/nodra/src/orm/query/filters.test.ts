@@ -35,6 +35,36 @@ describe("ORM filter normalization", () => {
   it("returns an empty list when filters are omitted", () => {
     expect(normalize()).toEqual([]);
   });
+  it("rejects malformed tuple lengths and unsupported operators", () => {
+    expect(() => normalize([["status", "Open"] as never])).toThrow(
+      "tuples must contain three or four items",
+    );
+    expect(() => normalize([["status", "contains", "Open"] as never])).toThrow(
+      'unsupported operator "contains"',
+    );
+    expect(() => normalize([["", "=", "Open"] as never])).toThrow(
+      "field must be a non-empty string",
+    );
+  });
+
+  it("rejects malformed operator-shaped object values instead of treating them as equality", () => {
+    expect(() => normalize({ status: [">", "Open", "extra"] })).toThrow(
+      'operator value for ">" must contain exactly two items',
+    );
+  });
+
+  it("preserves ordinary array-valued equality filters", () => {
+    expect(normalize({ tags: ["green", "black"] })).toEqual([
+      { field: "tags", op: "=", value: ["green", "black"] },
+    ]);
+  });
+
+  it("normalizes operator names to lowercase in tuple filters", () => {
+    expect(normalize([["amount", "BETWEEN", [10, 20]] as never])).toEqual([
+      { field: "amount", op: "between", value: [10, 20] },
+    ]);
+  });
+
 });
 
 describe("ORM advanced list detection", () => {
