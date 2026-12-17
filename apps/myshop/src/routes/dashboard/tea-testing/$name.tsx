@@ -150,7 +150,7 @@ function TeaTestingRoute() {
         isUpdate ? "Testing record updated." : "Testing record created.",
       );
 
-      await navigate({ to: "/dashboard/tea-testing" });
+      await navigate({ to: "/dashboard/tea-testing", search: { page: 1, pageSize: 20 } });
       await router.invalidate();
     } catch (error) {
       console.error("TeaTesting save failed:", error);
@@ -173,11 +173,11 @@ function TeaTestingRoute() {
       initialValues={initialValues}
       saving={saving}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/tea-testing" })}
+      onCancel={() => navigate({ to: "/dashboard/tea-testing", search: { page: 1, pageSize: 20 } })}
 
       onWorkflowAction={async (action) => {
         if (action === "Confirm") {
-          await navigate({ to: "/dashboard/tea-testing" });
+          await navigate({ to: "/dashboard/tea-testing", search: { page: 1, pageSize: 20 } });
           await router.invalidate();
         }
       }}
