@@ -434,7 +434,7 @@ export function DocTypeListToolbar<TData>({
         </div>
       </div>
 
-
+      {rules.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 border-none py-1.5">
           {rules.map((rule) => {
             const label = getColumnLabel(table, rule.field);
