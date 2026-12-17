@@ -17,7 +17,7 @@ export class AuditLogService {
     private readonly naming: NamingSeriesService,
   ) {}
 
-  async generateName(db: Queryable, user: string | null, now: Date): Promise<string> {
+  async generateName(db: Queryable, user: string | null | undefined, now: Date): Promise<string> {
     const meta = this.registry.get("Audit Log");
     const actor = user ?? DEFAULT_USER;
     const auditDoc = new Document(meta, {
