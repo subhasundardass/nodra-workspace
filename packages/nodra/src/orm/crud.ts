@@ -140,7 +140,8 @@ export class ORM {
   private readonly options: ORMOptions;
   private readonly childTables: ChildTableRepository;
   private readonly lifecycleHooks: DocumentLifecycleHooks;
-  private readonly naming: NamingSeriesService;\n  private readonly auditLogs: AuditLogService;
+  private readonly naming: NamingSeriesService;
+  private readonly auditLogs: AuditLogService;
   private readonly mapper: DocumentMapper;
   private readonly fieldPermissions: FieldPermissionService;
   private readonly linkValidator = new LinkValidator();
@@ -160,7 +161,8 @@ export class ORM {
     this.options = options;
     this.childTables = new ChildTableRepository(registry, !!options.childTables);
     this.lifecycleHooks = new DocumentLifecycleHooks(registry, options.documentEventHooks);
-    this.naming = new NamingSeriesService();\n    this.auditLogs = new AuditLogService(registry, this.naming);
+    this.naming = new NamingSeriesService();
+    this.auditLogs = new AuditLogService(registry, this.naming);
     this.mapper = new DocumentMapper(!!options.childTables, options.documentFactory);
     this.fieldPermissions = new FieldPermissionService(
       registry,
