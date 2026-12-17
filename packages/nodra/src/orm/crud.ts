@@ -54,6 +54,7 @@ export type {
 
 import type {
   Operator,
+  FilterTuple,
   Filters,
   ListOptions,
   ORMOptions,
