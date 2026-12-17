@@ -17,6 +17,7 @@ import { QueryBuilder } from "../database/query-builder";
 import { withTransaction } from "../database/transaction";
 import { recordAuditLog } from "./audit-log";
 import { FieldPermissionService } from "./permissions/field-permission-service";
+import { LinkValidator } from "./links/link-validator";
 import { ChildTableRepository } from "./child-table/repository";
 import { DocumentLifecycleHooks } from "./lifecycle/document-hooks";
 import { NamingSeriesService } from "./naming/series";
@@ -142,6 +143,7 @@ export class ORM {
   private readonly naming: NamingSeriesService;
   private readonly mapper: DocumentMapper;
   private readonly fieldPermissions: FieldPermissionService;
+  private readonly linkValidator = new LinkValidator();
   /** Where queries run: the pool-backed Database, or one transaction client. */
   private q: Queryable;
   private inTx = false;
@@ -372,7 +374,7 @@ export class ORM {
     validateDocument(doc, meta);
 
     if (this.options.validateLinks) {
-      await this.validateLinks(doc, meta);
+      await this.linkValidator.validate(this.q, doc, meta);
     }
 
     this.checkUserPerms(meta, a.s, this.docGetter(doc));
@@ -1081,7 +1083,7 @@ export class ORM {
       validateDocument(doc, meta);
 
       if (this.options.validateLinks) {
-        await this.validateLinks(doc, meta);
+        await this.linkValidator.validate(this.q, doc, meta);
       }
 
       this.checkUserPerms(meta, access.s, this.docGetter(doc));
@@ -2260,60 +2262,6 @@ export class ORM {
     return n;
   }
 
-  /** Link / Dynamic Link existence check, batched by target DocType. */
-  private async validateLinks(
-    doc: Document,
-    meta: DocTypeDefinition,
-  ): Promise<void> {
-    const valuesByTarget = new Map<
-      string,
-      Array<{ fieldname: string; value: string }>
-    >();
-
-    for (const field of meta.fields) {
-      const rawValue = doc.get(field.fieldname);
-      if (rawValue === undefined || rawValue === null || rawValue === "") {
-        continue;
-      }
-
-      let target: string | undefined;
-      if (ftype(field) === "Link") {
-        target = opts(field);
-      } else if (ftype(field) === "DynamicLink") {
-        const dynamicTarget = doc.get(opts(field));
-        target =
-          typeof dynamicTarget === "string" && dynamicTarget.trim()
-            ? dynamicTarget
-            : undefined;
-      }
-
-      if (!target) continue;
-
-      const entries = valuesByTarget.get(target) ?? [];
-      entries.push({ fieldname: field.fieldname, value: String(rawValue) });
-      valuesByTarget.set(target, entries);
-    }
-
-    // One indexed lookup per target DocType, regardless of how many Link
-    // fields point to it. Use this.q so validation stays on the active
-    // transaction connection and observes the same database snapshot.
-    for (const [target, entries] of valuesByTarget) {
-      const requestedNames = [...new Set(entries.map((entry) => entry.value))];
-      const rows = await this.q.query<{ name: string }>(
-        `SELECT name FROM ${toTableName(target)} WHERE name = ANY($1)`,
-        [requestedNames],
-      );
-      const foundNames = new Set(rows.map((row) => row.name));
-
-      for (const entry of entries) {
-        if (!foundNames.has(entry.value)) {
-          throw new Error(
-            `Could not find ${entry.fieldname}: ${target} ${entry.value}`,
-          );
-        }
-      }
-    }
-  }
 
   /**
    * Runs `fn` inside withTransaction (BEGIN/COMMIT/ROLLBACK on one pooled client)
