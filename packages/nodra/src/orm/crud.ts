@@ -16,6 +16,7 @@ import { QueryBuilder } from "../database/query-builder";
 import { withTransaction } from "../database/transaction";
 import { AuditLogService } from "./audit/audit-log-service";
 import { FieldPermissionService } from "./permissions/field-permission-service";
+import { DocumentPermissionService } from "./permissions/document-permission-service";
 import { LinkValidator } from "./links/link-validator";
 import { ChildTableRepository } from "./child-table/repository";
 import { DocumentLifecycleHooks } from "./lifecycle/document-hooks";
@@ -74,7 +75,6 @@ interface PermRule {
   cancel?: boolean;
   if_owner?: boolean;
 }
-type PType = "read" | "write" | "create" | "delete" | "submit" | "cancel";
 type Mode = "update" | "submit" | "cancel";
 
 type Field = DocTypeDefinition["fields"][number];
@@ -141,6 +141,7 @@ export class ORM {
   private readonly auditLogs: AuditLogService;
   private readonly mapper: DocumentMapper;
   private readonly fieldPermissions: FieldPermissionService;
+  private readonly documentPermissions: DocumentPermissionService;
   private readonly linkValidator = new LinkValidator();
   /** Where queries run: the pool-backed Database, or one transaction client. */
   private q: Queryable;
@@ -162,6 +163,10 @@ export class ORM {
     this.naming = new NamingSeriesService();
     this.auditLogs = new AuditLogService(registry, this.naming);
     this.mapper = new DocumentMapper(!!options.childTables, options.documentFactory);
+    this.documentPermissions = new DocumentPermissionService(
+      !!options.enforcePermissions,
+      options.getSession ?? getSession,
+    );
     this.fieldPermissions = new FieldPermissionService(
       registry,
       !!options.enforceFieldPermissions,
@@ -309,8 +314,8 @@ export class ORM {
     const meta = this.registry.get(doc.doctype);
     this.assertNotVirtual(meta, "insert into");
     const now = new Date();
-    const user = this.user();
-    const a = this.access(meta, "create");
+    const user = this.documentPermissions.user();
+    const a = this.documentPermissions.access(meta, "create");
 
     // Generate the name before workflow initialization.
     if (!doc.name) {
@@ -371,7 +376,7 @@ export class ORM {
       await this.linkValidator.validate(this.q, doc, meta);
     }
 
-    this.checkUserPerms(meta, a.s, this.docGetter(doc));
+    this.documentPermissions.checkUserPerms(meta, a.s, this.documentPermissions.docGetter(doc));
 
     // Lifecycle: pre-insert/save
     await this.lifecycleHooks.beforeInsert(doc);
@@ -475,7 +480,7 @@ export class ORM {
       throw new NotFoundError(doctype, name);
     }
 
-    this.checkDocAccess(meta, "read", (k) => row[k]);
+    this.documentPermissions.checkDocAccess(meta, "read", (k) => row[k]);
 
     const children = this.childTables.hasChildren(meta)
       ? await this.childTables.loadChildren(this.q, meta, name)
@@ -585,7 +590,7 @@ export class ORM {
     }
 
     // Check read permission on the matched document.
-    this.checkDocAccess(meta, "read", (key) => row![key]);
+    this.documentPermissions.checkDocAccess(meta, "read", (key) => row![key]);
 
     // Load child tables.
     const children =
@@ -1022,7 +1027,7 @@ export class ORM {
     this.assertNotVirtual(meta, mode);
     const now = new Date();
     const tableName = toTableName(meta.name);
-    const user = this.user();
+    const user = this.documentPermissions.user();
     const submittable = this.isSubmittable(meta);
     const loadedModified: unknown = doc.modified;
     const workflow = createWorkflowLifecycle(meta);
@@ -1041,7 +1046,7 @@ export class ORM {
     }
 
     const ptype: PType = mode === "update" ? "write" : mode;
-    const access = this.access(meta, ptype);
+    const access = this.documentPermissions.access(meta, ptype);
 
     doc.modified = now;
     doc.modified_by = user ?? (doc.modified_by || DEFAULT_USER);
@@ -1055,7 +1060,7 @@ export class ORM {
         await this.linkValidator.validate(this.q, doc, meta);
       }
 
-      this.checkUserPerms(meta, access.s, this.docGetter(doc));
+      this.documentPermissions.checkUserPerms(meta, access.s, this.documentPermissions.docGetter(doc));
     }
 
     if (mode === "update") {
@@ -1120,7 +1125,7 @@ export class ORM {
           beforeChildren = await this.childTables.loadChildren(db, meta, doc.name);
         }
 
-        this.checkDocAccess(meta, ptype, (key) => stored![key]);
+        this.documentPermissions.checkDocAccess(meta, ptype, (key) => stored![key]);
 
         if (mode !== "cancel") {
           const changedFields = meta.fields
@@ -1458,7 +1463,7 @@ export class ORM {
     const meta = this.registry.get(doctype);
     this.assertNotVirtual(meta, "delete from");
     const tableName = toTableName(doctype);
-    const user = this.user();
+    const user = this.documentPermissions.user();
     const now = new Date();
     const shouldAudit = meta.name !== "Audit Log";
 
@@ -1475,8 +1480,8 @@ export class ORM {
         throw new NotFoundError(meta.name, name);
       }
 
-      this.checkDocAccess(meta, "read", (key) => stored[key]);
-      this.checkDocAccess(meta, "delete", (key) => stored[key]);
+      this.documentPermissions.checkDocAccess(meta, "read", (key) => stored[key]);
+      this.documentPermissions.checkDocAccess(meta, "delete", (key) => stored[key]);
 
       const children = this.childTables.hasChildren(meta)
         ? await this.childTables.loadChildren(db, meta, name)
@@ -1575,7 +1580,7 @@ export class ORM {
         filters,
         orFilters,
         ctx,
-        this.permClauses(meta, ctx),
+        this.documentPermissions.permClauses(meta, ctx),
       );
       const joins = [...ctx.joins.values()].join(" ");
       const row = await this.q.queryOne<{ count: string }>(
@@ -1628,7 +1633,7 @@ export class ORM {
       options.filters,
       options.orFilters,
       ctx,
-      this.permClauses(meta, ctx),
+      this.documentPermissions.permClauses(meta, ctx),
     );
     const group = options.groupBy
       ? ` GROUP BY ${options.groupBy
@@ -1772,7 +1777,7 @@ export class ORM {
     );
     if (!stored) throw new NotFoundError(meta.name, name);
 
-    this.checkDocAccess(meta, "write", (key) => stored[key]);
+    this.documentPermissions.checkDocAccess(meta, "write", (key) => stored[key]);
 
     if (this.options.enforceFieldPermissions && meta.field_permissions?.length) {
       const permissionDoc = this.mapper.rowToDocument(meta, {
@@ -1783,7 +1788,7 @@ export class ORM {
     }
 
     const now = new Date();
-    const user = this.user();
+    const user = this.documentPermissions.user();
     const data: Row = { ...updates, modified: now };
     if (user) data.modified_by = user;
 
@@ -1850,159 +1855,6 @@ export class ORM {
     return rows.length > 0;
   }
 
-  // ===========================================================================
-  // Session + permissions
-  // ===========================================================================
-
-  private session(): SessionContext | undefined {
-    return (this.options.getSession ?? getSession)();
-  }
-
-  private user(): string | undefined {
-    return this.session()?.user;
-  }
-
-  /** Resolve what the current session may do. Throws PermissionError when denied. */
-  private access(
-    meta: DocTypeDefinition,
-    ptype: PType,
-  ): { bypass: boolean; ownerOnly: boolean; s?: SessionContext } {
-    if (!this.options.enforcePermissions)
-      return { bypass: true, ownerOnly: false };
-    const s = this.session();
-    if (!s)
-      throw new PermissionError(`No session: cannot ${ptype} ${meta.name}`);
-    if (s.user === "Administrator")
-      return { bypass: true, ownerOnly: false, s };
-
-    const rules = (
-      (meta as { permissions?: PermRule[] }).permissions ?? []
-    ).filter((r) => r[ptype] && s.roles.includes(r.role));
-    if (rules.length === 0) {
-      throw new PermissionError(
-        `${s.user} has no ${ptype} permission on ${meta.name}`,
-      );
-    }
-    return { bypass: false, ownerOnly: rules.every((r) => r.if_owner), s };
-  }
-
-  /** Per-document check: if_owner rules + user permissions on Link values. */
-  private checkDocAccess(
-    meta: DocTypeDefinition,
-    ptype: PType,
-    get: (k: string) => unknown,
-  ): void {
-    const a = this.access(meta, ptype);
-    if (a.bypass) return;
-    if (a.ownerOnly && get("owner") !== a.s!.user) {
-      throw new PermissionError(
-        `${a.s!.user} can only ${ptype} their own ${meta.name}`,
-      );
-    }
-    this.checkUserPerms(meta, a.s, get);
-  }
-
-  private checkUserPerms(
-    meta: DocTypeDefinition,
-    s: SessionContext | undefined,
-    get: (k: string) => unknown,
-  ): void {
-    if (!this.options.enforcePermissions || !s || s.user === "Administrator")
-      return;
-    const up = s.userPermissions;
-    if (!up) return;
-
-    const own = up[meta.name];
-    const nm = get("name");
-    if (own && nm !== undefined && nm !== "" && !own.includes(String(nm))) {
-      throw new PermissionError(
-        `${s.user} is not permitted to access ${meta.name} ${String(nm)}`,
-      );
-    }
-    for (const f of meta.fields) {
-      const type = ftype(f);
-      if (type !== "Link" && type !== "DynamicLink") continue;
-      // A Dynamic Link stores its target DocType in the field named by
-      // `options`; apply the same user-permission rule as a static Link once
-      // that target is known.
-      const target = type === "Link" ? opts(f) : get(opts(f));
-      if (typeof target !== "string" || target.length === 0) continue;
-      const allowed = up[target];
-      const v = get(f.fieldname);
-      if (
-        allowed &&
-        v !== undefined &&
-        v !== null &&
-        v !== "" &&
-        !allowed.includes(String(v))
-      ) {
-        throw new PermissionError(
-          `${s.user} is not permitted to use ${target} ${String(v)}`,
-        );
-      }
-    }
-  }
-
-  /** SQL conditions that restrict list queries to what the session may read. */
-  private permClauses(meta: DocTypeDefinition, ctx: Ctx): string[] {
-    const a = this.access(meta, "read");
-    if (a.bypass) return [];
-    const s = a.s!;
-    const out: string[] = [];
-    if (a.ownerOnly) out.push(`t."owner" = ${ctx.p(s.user)}`);
-    const up = s.userPermissions ?? {};
-    const own = up[meta.name];
-    if (own) out.push(`t."name" = ANY(${ctx.p(own)})`);
-    for (const f of meta.fields) {
-      const type = ftype(f);
-      if (type === "Link") {
-        const allowed = up[opts(f)];
-        if (!allowed) continue;
-        const col = `t.${ident(f.fieldname)}`;
-        out.push(`(${col} = ANY(${ctx.p(allowed)}) OR ${col} IS NULL)`);
-        continue;
-      }
-
-      if (type === "DynamicLink") {
-        const targetField = opts(f);
-        if (!targetField) continue;
-
-        const targetCol = `t.${ident(targetField)}`;
-        const valueCol = `t.${ident(f.fieldname)}`;
-        // A dynamic target can name any DocType. Restrict rows for each
-        // target that has a user-permission list; leave other targets alone,
-        // matching the behavior of static Links without a configured list.
-        for (const [target, allowed] of Object.entries(up)) {
-          out.push(
-            `(${targetCol} IS DISTINCT FROM ${ctx.p(target)} OR ` +
-              `${valueCol} = ANY(${ctx.p(allowed)}) OR ${valueCol} IS NULL)`,
-          );
-        }
-      }
-    }
-    return out;
-  }
-
-  private async assertDocAccess(
-    meta: DocTypeDefinition,
-    name: string,
-    ptype: PType,
-  ): Promise<void> {
-    const a = this.access(meta, ptype);
-    if (a.bypass) return;
-    const row = await this.q.queryOne<Row>(
-      `SELECT * FROM ${toTableName(meta.name)} WHERE name = $1`,
-      [name],
-    );
-    if (!row) throw new NotFoundError(meta.name, name);
-    this.checkDocAccess(meta, ptype, (k) => row[k]);
-  }
-
-  private docGetter(doc: Document): (k: string) => unknown {
-    return (k) =>
-      k === "owner" ? doc.owner : k === "name" ? doc.name : doc.get(k);
-  }
-
   private assertNotVirtual(meta: DocTypeDefinition, operation: string): void {
     if (meta.is_virtual) {
       throw new Error(
@@ -2052,7 +1904,7 @@ export class ORM {
       o.filters,
       o.orFilters,
       ctx,
-      this.permClauses(meta, ctx),
+      this.documentPermissions.permClauses(meta, ctx),
     );
     const group = o.groupBy
       ? ` GROUP BY ${o.groupBy
