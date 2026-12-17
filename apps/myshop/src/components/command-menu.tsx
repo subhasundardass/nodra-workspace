@@ -132,7 +132,7 @@ export default function CommandMenu({ children }: { children: React.ReactNode })
 
   const navigateTo = React.useCallback(
     (url: string) => {
-      runAndClose(() => router.navigate({ to: url }));
+      runAndClose(() => router.history.push(url));
     },
     [router, runAndClose]
   );
