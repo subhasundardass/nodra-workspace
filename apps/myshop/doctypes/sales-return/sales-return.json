@@ -1,0 +1,193 @@
+{
+  "name": "SalesReturn",
+  "module": "App",
+  "description": "Return of goods against a confirmed Sales Invoice",
+  "naming_rule": "series",
+  "naming_series": "SRYY#####",
+  "is_submittable": true,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "sales_invoice",
+    "buyer"
+  ],
+  "fields": [
+    {
+      "fieldname": "return_date",
+      "label": "Return Date",
+      "fieldtype": "Date",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "sales_invoice",
+      "label": "Sales Invoice",
+      "fieldtype": "Link",
+      "options": "SalesInvoice",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "buyer",
+      "label": "Buyer",
+      "fieldtype": "Link",
+      "options": "Party",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "broker",
+      "label": "Broker",
+      "fieldtype": "Link",
+      "options": "Broker"
+    },
+    {
+      "fieldname": "receiving_location_type",
+      "label": "Receiving Location Type",
+      "fieldtype": "Select",
+      "options": [
+        "Factory",
+        "Warehouse"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "receiving_factory",
+      "label": "Receiving Factory",
+      "fieldtype": "Link",
+      "options": "Factory"
+    },
+    {
+      "fieldname": "receiving_warehouse",
+      "label": "Receiving Warehouse",
+      "fieldtype": "Link",
+      "options": "Warehouse"
+    },
+    {
+      "fieldname": "reason",
+      "label": "Reason",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    },
+    {
+      "fieldname": "items",
+      "label": "Return Items",
+      "fieldtype": "Table",
+      "options": "SalesReturnItem",
+      "reqd": true
+    },
+    {
+      "fieldname": "total_bags",
+      "label": "Total Bags",
+      "fieldtype": "Int",
+      "read_only": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "total_kgs",
+      "label": "Total Kgs",
+      "fieldtype": "Float",
+      "precision": 3,
+      "read_only": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "return_amount",
+      "label": "Return Amount",
+      "fieldtype": "Currency",
+      "read_only": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "workflow_state",
+      "label": "Workflow State",
+      "fieldtype": "Select",
+      "options": [
+        "Draft",
+        "Confirmed",
+        "Cancelled"
+      ],
+      "default": "Draft",
+      "read_only": true,
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    }
+  ],
+  "workflow": {
+    "state_field": "workflow_state",
+    "states": [
+      {
+        "state": "Draft",
+        "doc_status": 0,
+        "is_initial": true,
+        "color": "gray"
+      },
+      {
+        "state": "Confirmed",
+        "doc_status": 51,
+        "color": "green"
+      },
+      {
+        "state": "Cancelled",
+        "doc_status": 98,
+        "is_final": true,
+        "color": "red"
+      }
+    ],
+    "transitions": [
+      {
+        "from": "Draft",
+        "action": "Confirm",
+        "to": "Confirmed",
+        "roles": [
+          "System Manager",
+          "Administrator"
+        ]
+      },
+      {
+        "from": "Confirmed",
+        "action": "Cancel",
+        "to": "Cancelled",
+        "roles": [
+          "System Manager",
+          "Administrator"
+        ]
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false,
+      "cancel": true
+    },
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false,
+      "cancel": true
+    },
+    {
+      "role": "Operator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false,
+      "cancel": false
+    }
+  ]
+}
