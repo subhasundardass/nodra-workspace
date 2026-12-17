@@ -74,7 +74,7 @@ export default function WorkspaceTabs() {
 
   return (
     <div
-      className="flex h-9 shrink-0 items-stretch gap-0 overflow-x-auto border-b bg-muted/40 px-2"
+      className="flex h-[34px] shrink-0 items-stretch gap-0 overflow-x-auto border-b bg-muted/40 px-2"
       role="tablist"
       aria-label="Open workspace pages"
     >
@@ -100,7 +100,7 @@ export default function WorkspaceTabs() {
               title={`Close ${tab.title}`}
               disabled={tabs.length <= 1}
               onClick={() => closeTab(tab.path)}
-              className="ml-2 grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground opacity-60 hover:bg-muted hover:text-foreground disabled:invisible group-hover:opacity-100"
+              className="ml-1.5 grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground opacity-60 hover:bg-muted hover:text-foreground disabled:invisible group-hover:opacity-100"
             >
               <X className="size-3" />
             </button>
