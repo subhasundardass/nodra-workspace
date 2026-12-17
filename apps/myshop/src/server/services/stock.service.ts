@@ -585,8 +585,8 @@ export class StockService {
 
           is_reversal: is_reversal ?? false,
           against_ledger: against_ledger ?? "",
-          sales_invoice: sales_invoice ?? "",
-          buyer: buyer ?? "",
+          ...(sales_invoice ? { sales_invoice } : {}),
+          ...(buyer ? { buyer } : {}),
           remarks: remarks ?? "",
         });
 
