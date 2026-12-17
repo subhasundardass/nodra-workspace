@@ -1,5 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Warehouse } from ".";
+import type { Warehouse } from ".";
+export type { Warehouse } from ".";
 
 export function createColumns(): ColumnDef<Warehouse>[] {
   return [

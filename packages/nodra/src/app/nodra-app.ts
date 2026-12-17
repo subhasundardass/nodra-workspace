@@ -35,6 +35,9 @@ import { ResourceAPI } from "../api/resource";
 import { registerAppMethods } from "./identity";
 import { discoverWorkflowHooks } from "../orm/workflow-hook-loader";
 import { injectStandardFields } from "../core/doctype/schema";
+import { EventEmitter } from "../events/emitter";
+import { HookRegistryManager } from "../hooks/registry";
+import type { HookHandlerResolver, HooksConfig } from "../hooks/types";
 
 const require = createRequire(import.meta.url);
 
@@ -54,6 +57,12 @@ export interface NodraAppOptions {
   methodModules?: Modules;
 
   workflowHookModules?: Modules;
+
+  /** Application hook configurations loaded during startup. */
+  applicationHooks?: Array<{ appName: string; config: HooksConfig }>;
+
+  /** Resolves configured hook paths against eagerly imported application modules. */
+  hookHandlerResolver?: HookHandlerResolver;
 
   /**
    * Redis key prefix for sessions.
@@ -110,6 +119,8 @@ export class NodraApp {
   readonly ormOptions: ORMOptions;
   readonly sessions: SessionManager;
   readonly auth: AuthService;
+  readonly events: EventEmitter;
+  readonly hooks: HookRegistryManager;
 
   private constructor(config: NodraConfig, options: NodraAppOptions) {
     this.config = config;
@@ -117,11 +128,21 @@ export class NodraApp {
 
     this.registry = new DocTypeRegistry();
     this.controllers = new DocTypeControllerRegistry();
+    this.events = new EventEmitter();
+    this.hooks = new HookRegistryManager(this.events, options.hookHandlerResolver);
+    for (const applicationHook of options.applicationHooks ?? []) {
+      this.hooks.registerAppHooks(applicationHook.appName, applicationHook.config);
+    }
     const workflowHooks = discoverWorkflowHooks(
       options.workflowHookModules ?? {},
     );
 
-    this.ormOptions = ormOptionsFromEnv(workflowHooks);
+    this.ormOptions = {
+      ...ormOptionsFromEnv(workflowHooks),
+      documentFactory: (meta, data) => this.controllers.create(meta, data),
+      documentEventHooks: (doctype, event, doc) =>
+        this.hooks.executeDocHooks(doctype, event, doc),
+    };
     this.orm = new ORM(this.db, this.registry, this.ormOptions);
 
     this.resource = new ResourceAPI(this.orm, this.registry, (doctype, data) =>
@@ -130,6 +151,9 @@ export class NodraApp {
 
     this.logger = createLogger(config.logging);
     this.methods = new DefaultMethodRegistry();
+    this.methods.setOverrideResolver?.((method) =>
+      this.hooks.getMethodOverride(method),
+    );
 
     const sessionStore = new RedisSessionStore(
       config.redis.url,
@@ -139,7 +163,9 @@ export class NodraApp {
     this.sessions = new SessionManager(sessionStore);
 
     const users = new ORMAuthUserRepository(this.orm);
-    this.auth = new AuthService(users, this.sessions);
+    this.auth = new AuthService(users, this.sessions, async (context) => {
+      await this.hooks.executeBootHooks(context);
+    });
   }
 
   /**

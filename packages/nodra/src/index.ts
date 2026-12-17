@@ -58,6 +58,7 @@ export type {
   BootHookHandler,
   ScheduledHookHandler,
   MethodOverrideHandler,
+  HookHandlerResolver,
 } from "./hooks";
 
 // Workflow
@@ -175,6 +176,8 @@ export type {
 
 // Apps
 export {
+  NodraApp,
+  createGetNodra,
   DefaultAppLoader,
   DefaultAppRegistry,
   DefaultAppInstaller,
@@ -182,6 +185,7 @@ export {
 } from "./app";
 
 export type {
+  NodraAppOptions,
   AppManifest,
   App,
   InstallOptions,

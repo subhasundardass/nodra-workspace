@@ -18,7 +18,7 @@ app.resource.delete("Loan", name)
 
 import type { DocTypeRegistry } from "../core/doctype/registry.js";
 import { Document } from "../core/document/document.js";
-import type { ORM, ListOptions } from "../orm/crud.js";
+import type { Filters, ORM, ListOptions } from "../orm/crud.js";
 
 export interface ResourceListOptions extends ListOptions {}
 
@@ -84,7 +84,7 @@ export class ResourceAPI {
   ): Promise<ResourceListResult> {
     const [data, totalCount] = await Promise.all([
       this.orm.getList(doctype, options),
-      this.orm.getCount(doctype, options?.filters),
+      this.orm.getListCount(doctype, options),
     ]);
 
     return {
@@ -133,6 +133,69 @@ export class ResourceAPI {
     }
 
     return this.orm.update(doc);
+  }
+
+  /**
+   * Get the first document matching the supplied filters.
+   */
+  async getFirst(
+    doctype: string,
+    options?: {
+      filters?: Record<string, unknown>;
+      fields?: string[];
+      orderBy?: string;
+    },
+  ): Promise<Document | null> {
+    return this.orm.getFirst(doctype, options);
+  }
+
+  /**
+   * Count documents matching the supplied filters.
+   */
+  async count(
+    doctype: string,
+    filters?: Filters,
+    orFilters?: Filters,
+  ): Promise<number> {
+    return this.orm.getCount(doctype, filters, orFilters);
+  }
+
+  /**
+   * Check whether a document matching a name or filters exists.
+   */
+  async exists(
+    doctype: string,
+    nameOrFilters: string | Filters,
+  ): Promise<boolean> {
+    return this.orm.exists(doctype, nameOrFilters);
+  }
+
+  /**
+   * Submit a submittable document through the ORM lifecycle.
+   */
+  async submit(doctype: string, name: string): Promise<Document> {
+    const doc = await this.orm.getDoc(doctype, name);
+    return this.orm.submit(doc);
+  }
+
+  /**
+   * Cancel a submitted document through the ORM lifecycle.
+   */
+  async cancel(doctype: string, name: string): Promise<Document> {
+    const doc = await this.orm.getDoc(doctype, name);
+    return this.orm.cancel(doc);
+  }
+
+  /**
+   * Execute a configured workflow transition on the latest document.
+   */
+  async transition(
+    doctype: string,
+    name: string,
+    action: string,
+  ): Promise<Document> {
+    const doc = await this.orm.getDoc(doctype, name);
+    return this.orm.transition(doc, action);
   }
 
   /**

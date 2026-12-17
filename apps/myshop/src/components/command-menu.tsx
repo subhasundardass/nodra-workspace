@@ -74,7 +74,8 @@ export default function CommandMenu({ children }: { children: React.ReactNode })
   const cycleTheme = React.useCallback(() => {
     const currentIndex = THEMES.findIndex((t) => t.value === activeTheme);
     const nextIndex = (currentIndex + 1) % THEMES.length;
-    setActiveTheme(THEMES[nextIndex].value);
+    const nextTheme = THEMES[nextIndex] ?? THEMES[0];
+    if (nextTheme) setActiveTheme(nextTheme.value);
   }, [activeTheme, setActiveTheme]);
 
   const toggleDarkLight = React.useCallback(() => {
@@ -131,7 +132,7 @@ export default function CommandMenu({ children }: { children: React.ReactNode })
 
   const navigateTo = React.useCallback(
     (url: string) => {
-      runAndClose(() => router.navigate({ to: url }));
+      runAndClose(() => router.history.push(url));
     },
     [router, runAndClose]
   );

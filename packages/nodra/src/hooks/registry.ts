@@ -5,18 +5,21 @@
  */
 
 import type { 
-  HooksConfig, 
-  RegisteredHook, 
-  HookRegistry
+  HooksConfig,
+  RegisteredHook,
+  HookRegistry,
+  HookHandlerResolver,
 } from './types';
 import type { EventEmitter } from '../events/emitter';
 
 export class HookRegistryManager {
   private registry: HookRegistry;
-  private eventEmitter: EventEmitter;
+  private readonly eventEmitter: EventEmitter;
+  private readonly resolveHandler: HookHandlerResolver;
 
-  constructor(eventEmitter: EventEmitter) {
+  constructor(eventEmitter: EventEmitter, resolveHandler?: HookHandlerResolver) {
     this.eventEmitter = eventEmitter;
+    this.resolveHandler = resolveHandler ?? (() => undefined);
     this.registry = {
       docHooks: new Map(),
       bootHooks: [],
@@ -57,34 +60,28 @@ export class HookRegistryManager {
     doctype: string,
     event: string,
     doc: Record<string, unknown>,
-    context: Record<string, unknown> = {}
+    context: Record<string, unknown> = {},
   ): Promise<void> {
     const key = `${doctype}:${event}`;
     const hooks = [
       ...(this.registry.docHooks.get(key) || []),
-      ...(this.registry.docHooks.get(`*:${event}`) || []), // Wildcard doctype
+      ...(this.registry.docHooks.get(`*:${event}`) || []),
     ];
 
-    // Sort by priority
     const sortedHooks = [...hooks].sort((a, b) => b.priority - a.priority);
 
     for (const hook of sortedHooks) {
-      try {
-        if (typeof hook.handler === 'function') {
-          await Promise.resolve(hook.handler(doc, { 
-            type: `doc:${event}`,
-            timestamp: new Date(),
-            doctype,
-            name: doc['name'] as string,
-            operation: event as 'insert' | 'update' | 'delete' | 'submit' | 'cancel',
-            data: doc,
-            context
-          }));
-        }
-      } catch (error) {
-        console.error(`[HookRegistry] Error in doc hook ${hook['name']}:`, error);
-        // Continue with other hooks
-      }
+      await Promise.resolve(
+        hook.handler(doc, {
+          type: `doc:${event}`,
+          timestamp: new Date(),
+          doctype,
+          name: doc["name"] as string,
+          operation: event as "insert" | "update" | "delete" | "submit" | "cancel",
+          data: doc,
+          context,
+        }),
+      );
     }
   }
 
@@ -188,11 +185,9 @@ export class HookRegistryManager {
         }
 
         for (const handlerPath of handlerList) {
-          // In a real implementation, this would dynamically import the handler
-          // For now, we'll register a placeholder
           const hook: RegisteredHook = {
             name: `${appName}:${handlerPath}`,
-            handler: this.createPlaceholderHandler(handlerPath),
+            handler: this.getHandler(appName, handlerPath),
             app: appName,
             priority: 100, // Default priority
           };
@@ -222,7 +217,7 @@ export class HookRegistryManager {
         for (const handlerPath of handlerList) {
           const hook: RegisteredHook = {
             name: `${appName}:${handlerPath}`,
-            handler: this.createPlaceholderHandler(handlerPath),
+            handler: this.getHandler(appName, handlerPath),
             app: appName,
             priority: 100,
           };
@@ -247,7 +242,7 @@ export class HookRegistryManager {
         for (const handlerPath of handlerList) {
           const hook: RegisteredHook = {
             name: `${appName}:${handlerPath}`,
-            handler: this.createPlaceholderHandler(handlerPath),
+            handler: this.getHandler(appName, handlerPath),
             app: appName,
             priority: 100,
           };
@@ -267,7 +262,7 @@ export class HookRegistryManager {
     for (const handlerPath of handlerList) {
       const hook: RegisteredHook = {
         name: `${appName}:${handlerPath}`,
-        handler: this.createPlaceholderHandler(handlerPath),
+        handler: this.getHandler(appName, handlerPath),
         app: appName,
         priority: 100,
       };
@@ -283,7 +278,7 @@ export class HookRegistryManager {
     for (const [originalMethod, overrideMethod] of Object.entries(overrides)) {
       const hook: RegisteredHook = {
         name: `${appName}:${overrideMethod}`,
-        handler: this.createPlaceholderHandler(overrideMethod),
+        handler: this.getHandler(appName, overrideMethod),
         app: appName,
         priority: 100,
       };
@@ -293,17 +288,19 @@ export class HookRegistryManager {
   }
 
   /**
-   * Create a placeholder handler for development
-   * In production, this would dynamically import the actual handler function
+   * Resolve a configured application handler during registration.
+   * Missing handlers fail startup instead of silently registering no-op hooks.
    */
-  private createPlaceholderHandler(handlerPath: string): (...args: unknown[]) => Promise<unknown> {
-    return async (...args: unknown[]) => {
-      console.debug(`[HookRegistry] Executing hook: ${handlerPath}`, args);
-      // In a real implementation, this would:
-      // 1. Parse the handler path (e.g., 'my_app.handlers.todo.after_save')
-      // 2. Dynamically import the module
-      // 3. Return the actual handler function
-      return undefined;
-    };
+  private getHandler(
+    appName: string,
+    handlerPath: string,
+  ): (...args: unknown[]) => Promise<unknown> | unknown {
+    const handler = this.resolveHandler(appName, handlerPath);
+    if (typeof handler !== "function") {
+      throw new Error(
+        `Unable to resolve hook "${handlerPath}" for app "${appName}"`,
+      );
+    }
+    return handler;
   }
 }

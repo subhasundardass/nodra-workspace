@@ -7,7 +7,7 @@ import {
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
 
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 
 import type { DocTypeDefinition } from "nodra";
 import {
@@ -16,6 +16,9 @@ import {
 } from "@/features/salebook/columns";
 
 export const Route = createFileRoute("/dashboard/salebook/")({
+  pendingMs: 0,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   validateSearch: (search: Record<string, unknown>) => {
     const page = Number(search.page);
     const pageSize = Number(search.pageSize);

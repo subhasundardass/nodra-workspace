@@ -1,0 +1,435 @@
+import { describe, expect, it, vi } from "vitest";
+import type { Database } from "../database/connection";
+import { Document } from "../core/document/document";
+import { DocTypeRegistry } from "../core/doctype/registry";
+import type { DocTypeDefinition } from "../core/doctype/schema";
+import { ORM } from "./crud";
+import type { ORMOptions } from "./crud";
+
+function createMeta(): DocTypeDefinition {
+  return {
+    name: "Audit Log",
+    module: "Core",
+    naming_rule: "field",
+    naming_field: "name",
+    is_submittable: false,
+    is_child: false,
+    is_single: false,
+    is_tree: false,
+    is_virtual: false,
+    fields: [
+      { fieldname: "action", fieldtype: "Data", label: "Action" },
+    ],
+    permissions: [],
+  };
+}
+
+function createOrm(
+  meta: DocTypeDefinition = createMeta(),
+  options: ORMOptions = {},
+) {
+  const statements: string[] = [];
+  const client = {
+    query: vi.fn(async (sql: string, _params?: unknown[]) => {
+      statements.push(sql);
+      return {
+        rows: sql.includes("INSERT INTO nodra_series")
+          ? [{ counter: 1 }]
+          : [],
+        rowCount: 0,
+      };
+    }),
+    release: vi.fn(),
+  };
+  const pool = {
+    connect: vi.fn().mockResolvedValue(client),
+  };
+  const db = {
+    getPool: () => pool,
+  } as unknown as Database;
+  const registry = new DocTypeRegistry();
+  registry.register(meta);
+  const orm = new ORM(db, registry, options);
+
+  return {
+    orm,
+    statements,
+    client,
+  };
+}
+
+class FailingBeforeValidateDocument extends Document {
+  async beforeValidate(): Promise<void> {
+    throw new Error("validation hook failed");
+  }
+}
+
+class FailingAfterSaveDocument extends Document {
+  async afterSave(): Promise<void> {
+    throw new Error("after-save hook failed");
+  }
+}
+
+describe("ORM document lifecycle transactions", () => {
+  it("rolls back insert when a pre-validation hook fails", async () => {
+    const { orm, statements, client } = createOrm();
+    const doc = new FailingBeforeValidateDocument(createMeta(), {
+      name: "AUD-001",
+    });
+
+    await expect(orm.insert(doc)).rejects.toThrow("validation hook failed");
+
+    expect(statements).toEqual(["BEGIN", "ROLLBACK"]);
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+
+  it("runs application document hooks in lifecycle order and applies mutations", async () => {
+    const events: string[] = [];
+    const meta = createMeta();
+    const { orm, client } = createOrm(meta, {
+      documentEventHooks: async (_doctype, event, data) => {
+        events.push(event);
+        if (event === "before_save") {
+          data.action = "updated by app hook";
+        }
+      },
+    });
+    const doc = new Document(meta, { name: "AUD-003", action: "original" });
+
+    await orm.insert(doc);
+
+    expect(events).toEqual([
+      "before_validate",
+      "validate",
+      "before_insert",
+      "before_save",
+      "after_save",
+      "after_insert",
+      "on_update",
+    ]);
+    const insertCall = client.query.mock.calls.find(([sql]) =>
+      sql.includes("INSERT INTO tab_audit_log"),
+    );
+    expect(insertCall?.[1]).toContain("updated by app hook");
+  });
+
+  it("rolls back insert when an application document hook fails", async () => {
+    const { orm, statements } = createOrm(createMeta(), {
+      documentEventHooks: async (_doctype, event) => {
+        if (event === "before_save") throw new Error("application hook failed");
+      },
+    });
+    const doc = new Document(createMeta(), { name: "AUD-004" });
+
+    await expect(orm.insert(doc)).rejects.toThrow("application hook failed");
+    expect(statements).toEqual(["BEGIN", "ROLLBACK"]);
+  });
+
+  it("initializes naming series on the active transaction connection", async () => {
+    const meta = {
+      ...createMeta(),
+      naming_rule: "autoincrement" as const,
+    };
+    const { orm, statements } = createOrm(meta);
+    const doc = new FailingBeforeValidateDocument(meta);
+
+    await expect(orm.insert(doc)).rejects.toThrow("validation hook failed");
+
+    expect(statements[0]).toBe("BEGIN");
+    expect(
+      statements.some((sql) =>
+        sql.includes("CREATE TABLE IF NOT EXISTS nodra_series"),
+      ),
+    ).toBe(true);
+    expect(
+      statements.some((sql) => sql.includes("INSERT INTO nodra_series")),
+    ).toBe(true);
+    expect(statements.at(-1)).toBe("ROLLBACK");
+  });
+
+  it("rolls back insert when a post-save hook fails", async () => {
+    const { orm, statements, client } = createOrm();
+    const doc = new FailingAfterSaveDocument(createMeta(), {
+      name: "AUD-002",
+    });
+
+    await expect(orm.insert(doc)).rejects.toThrow("after-save hook failed");
+
+    expect(statements[0]).toBe("BEGIN");
+    expect(statements.some((sql) => sql.startsWith("INSERT INTO"))).toBe(true);
+    expect(statements.at(-1)).toBe("ROLLBACK");
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+
+  it("rolls back update when a pre-validation hook fails", async () => {
+    const { orm, statements, client } = createOrm();
+    const doc = new FailingBeforeValidateDocument(createMeta(), {
+      name: "AUD-001",
+      _isNew: false,
+    });
+
+    await expect(orm.update(doc)).rejects.toThrow("validation hook failed");
+
+    expect(statements).toEqual(["BEGIN", "ROLLBACK"]);
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+});
+
+
+describe("ORM batched Link validation", () => {
+  it("checks multiple Link fields to the same DocType with one query", async () => {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Link Validation Test",
+      fields: [
+        { fieldname: "customer", fieldtype: "Link", label: "Customer", options: "Party" },
+        { fieldname: "supplier", fieldtype: "Link", label: "Supplier", options: "Party" },
+        { fieldname: "party_type", fieldtype: "Data", label: "Party Type" },
+        { fieldname: "party", fieldtype: "DynamicLink", label: "Party", options: "party_type" },
+      ],
+    };
+    const query = vi.fn(async () => [
+      { name: "PTY-001" },
+      { name: "PTY-002" },
+    ]);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+    const doc = new Document(meta, {
+      customer: "PTY-001",
+      supplier: "PTY-002",
+      party_type: "Party",
+      party: "PTY-001",
+    });
+    const validate = (orm as unknown as {
+      validateLinks: (document: Document, definition: DocTypeDefinition) => Promise<void>;
+    }).validateLinks.bind(orm);
+
+    await expect(validate(doc, meta)).resolves.toBeUndefined();
+
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledWith(
+      "SELECT name FROM tab_party WHERE name = ANY($1)",
+      [["PTY-001", "PTY-002"]],
+    );
+  });
+
+  it("reports the field whose linked document does not exist", async () => {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Missing Link Test",
+      fields: [
+        { fieldname: "customer", fieldtype: "Link", label: "Customer", options: "Party" },
+      ],
+    };
+    const query = vi.fn(async () => [{ name: "PTY-001" }]);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+    const doc = new Document(meta, { customer: "PTY-MISSING" });
+    const validate = (orm as unknown as {
+      validateLinks: (document: Document, definition: DocTypeDefinition) => Promise<void>;
+    }).validateLinks.bind(orm);
+
+    await expect(validate(doc, meta)).rejects.toThrow(
+      "Could not find customer: Party PTY-MISSING",
+    );
+  });
+});
+
+
+describe("ORM batched child inserts", () => {
+  it("inserts child rows in one statement and preserves omitted-field defaults", async () => {
+    const childMeta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Invoice Item",
+      is_child: true,
+      fields: [
+        { fieldname: "item_code", fieldtype: "Data", label: "Item Code" },
+        { fieldname: "description", fieldtype: "Data", label: "Description" },
+      ],
+    };
+    const parentMeta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Sales Invoice",
+      fields: [
+        { fieldname: "items", fieldtype: "Table", label: "Items", options: "Invoice Item" },
+      ],
+    };
+    const registry = new DocTypeRegistry();
+    registry.register(parentMeta);
+    registry.register(childMeta);
+
+    const execute = vi.fn(async () => 2);
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+    const db = { execute, query } as unknown as Database;
+    const orm = new ORM(db, registry);
+    const doc = new Document(parentMeta, {
+      name: "INV-001",
+      owner: "Administrator",
+      modified_by: "Administrator",
+      items: [
+        { name: "ITEM-001", item_code: "TEA-001" },
+        { name: "ITEM-002", item_code: "TEA-002", description: "Black tea" },
+      ],
+    });
+    const saveChildren = (orm as unknown as {
+      saveChildren: (
+        database: unknown,
+        document: Document,
+        definition: DocTypeDefinition,
+        timestamp: Date,
+      ) => Promise<void>;
+    }).saveChildren.bind(orm);
+
+    await saveChildren(db, doc, parentMeta, new Date("2026-12-15T00:00:00.000Z"));
+
+    expect(execute).toHaveBeenCalledOnce();
+    expect(query).toHaveBeenCalledOnce();
+    const [sql, params] = query.mock.calls[0]!;
+    expect(sql).toContain("INSERT INTO tab_invoice_item");
+    expect(sql).toContain("VALUES");
+    expect(sql).toContain("DEFAULT");
+    expect(sql.match(/\), \(/g)).toHaveLength(1);
+    expect(params).toContain("ITEM-001");
+    expect(params).toContain("ITEM-002");
+    expect(params).toContain("TEA-001");
+    expect(params).toContain("TEA-002");
+    expect(params).toContain("Black tea");
+  });
+});
+
+
+describe("ORM list result counts", () => {
+  it("counts grouped rows in the database without applying pagination", async () => {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "List Count Test",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+        { fieldname: "factory", fieldtype: "Data", label: "Factory" },
+      ],
+    };
+    const queryOne = vi.fn(async (_sql: string, _params?: unknown[]) => ({ count: "3" }));
+    const db = { queryOne } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+
+    const count = await orm.getListCount(meta.name, {
+      fields: ["status"],
+      filters: { factory: "F-001" },
+      groupBy: "status",
+      orderBy: "status desc",
+      limit: 10,
+      offset: 20,
+    });
+
+    expect(count).toBe(3);
+    expect(queryOne).toHaveBeenCalledOnce();
+    const [sql, params] = queryOne.mock.calls[0]!;
+    expect(sql).toContain("SELECT COUNT(*) AS count FROM (SELECT");
+    expect(sql).toContain('GROUP BY t."status"');
+    expect(sql).toContain('t."factory" = $1');
+    expect(sql).not.toContain("LIMIT");
+    expect(sql).not.toContain("OFFSET");
+    expect(params).toEqual(["F-001"]);
+  });
+
+  it("counts distinct selected values rather than source documents", async () => {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Distinct List Count Test",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+      ],
+    };
+    const queryOne = vi.fn(async (_sql: string, _params?: unknown[]) => ({ count: "2" }));
+    const db = { queryOne } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+
+    const count = await orm.getListCount(meta.name, {
+      fields: ["status"],
+      distinct: true,
+    });
+
+    expect(count).toBe(2);
+    expect(queryOne).toHaveBeenCalledOnce();
+    expect(queryOne.mock.calls[0]![0]).toContain("SELECT DISTINCT");
+  });
+});
+
+
+describe("ORM stable pagination and sort validation", () => {
+  function makeQueryRows() {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Pagination Test",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+      ],
+    };
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+    const queryRows = (options: Parameters<ORM["getList"]>[1]) =>
+      (orm as unknown as {
+        queryRows: (doctype: string, options: NonNullable<Parameters<ORM["getList"]>[1]>) => Promise<unknown[]>;
+      }).queryRows(meta.name, options ?? {});
+    return { query, queryRows };
+  }
+
+  it("routes ordinary paginated getList calls through deterministic ordering", async () => {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Ordinary Pagination Test",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+      ],
+    };
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry);
+
+    await orm.getList(meta.name, { limit: 25, offset: 25 });
+
+    expect(query).toHaveBeenCalledOnce();
+    expect(query.mock.calls[0]![0]).toContain("ORDER BY t.name ASC");
+    expect(query.mock.calls[0]![0]).toContain("LIMIT 25 OFFSET 25");
+  });
+
+  it("adds document name as a deterministic tie-breaker for paginated lists", async () => {
+    const { query, queryRows } = makeQueryRows();
+
+    await queryRows({ fields: ["status"], orderBy: "status desc", limit: 20, offset: 40 });
+
+    expect(query).toHaveBeenCalledOnce();
+    expect(query.mock.calls[0]![0]).toContain('ORDER BY t."status" DESC, t.name ASC');
+  });
+
+  it("does not add a document tie-breaker to distinct or grouped result sets", async () => {
+    const { query, queryRows } = makeQueryRows();
+
+    await queryRows({ fields: ["status"], distinct: true, orderBy: "status", limit: 20 });
+
+    expect(query.mock.calls[0]![0]).toContain('ORDER BY t."status" ASC');
+    expect(query.mock.calls[0]![0]).not.toContain("t.name ASC");
+  });
+
+  it("rejects unsupported sort directions instead of silently treating them as ascending", async () => {
+    const { query, queryRows } = makeQueryRows();
+
+    await expect(queryRows({ orderBy: "status sideways" })).rejects.toThrow(
+      "Invalid orderBy direction: sideways",
+    );
+    expect(query).not.toHaveBeenCalled();
+  });
+});

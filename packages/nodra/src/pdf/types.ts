@@ -1,4 +1,5 @@
 import type { jsPDF } from "jspdf";
+import type { PdfMargins } from "./pdf-layout";
 
 export type PdfColumn<T> = {
   header: string;
@@ -23,6 +24,13 @@ export type PdfCompanyDetails = {
   gstin?: string;
 };
 
+/** Options consumed by the shared PDF header renderer. */
+export type PdfHeaderOptions = {
+  title: string;
+  subtitle?: string;
+  company?: PdfCompanyDetails;
+};
+
 export type PdfOptions<T> = {
   title: string;
   subtitle?: string;
@@ -32,6 +40,7 @@ export type PdfOptions<T> = {
   groups?: PdfGroup<T>[];
   filename?: string;
   footerText?: string;
+  margins?: Partial<PdfMargins>;
   orientation?: "portrait" | "landscape";
   format?: string | number[];
 };

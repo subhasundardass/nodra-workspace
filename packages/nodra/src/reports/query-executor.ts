@@ -2,87 +2,92 @@
  * Query report executor
  */
 
-import type { Pool } from 'pg';
+import type { Pool } from "pg";
 import type {
   QueryReportDefinition,
   ReportContext,
   ReportResult,
   ReportRow,
-} from './types';
+} from "./types";
 
 /**
- * Query report executor
+ * Query reports execute in a PostgreSQL READ ONLY transaction. This makes
+ * the database enforce the read-only contract instead of relying on a small
+ * set of SQL regular expressions.
  */
 export class QueryReportExecutor {
   constructor(private pool: Pool) {}
 
-  /**
-   * Execute a query report
-   */
   async execute(
     report: QueryReportDefinition,
-    context: ReportContext
+    context: ReportContext,
   ): Promise<ReportResult> {
-    // Extract filter values in the order they appear in the query
+    this.validateReport(report);
+
     const filterValues = this.extractFilterValues(report, context);
+    const client = await this.pool.connect();
+    let transactionStarted = false;
 
-    // Execute the query
-    const result = await this.pool.query(report.query, filterValues);
+    try {
+      await client.query("BEGIN READ ONLY");
+      transactionStarted = true;
 
-    return {
-      columns: report.columns,
-      data: result.rows as ReportRow[],
-      total_count: result.rowCount ?? 0,
-    };
+      const result = await client.query(report.query, filterValues);
+
+      await client.query("COMMIT");
+      transactionStarted = false;
+
+      return {
+        columns: report.columns,
+        data: result.rows as ReportRow[],
+        total_count: result.rowCount ?? 0,
+      };
+    } catch (error) {
+      if (transactionStarted) {
+        try {
+          await client.query("ROLLBACK");
+        } catch {
+          // Preserve the original query or transaction error.
+        }
+      }
+
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
-  /**
-   * Extract filter values for parameterized query
-   */
   private extractFilterValues(
     report: QueryReportDefinition,
-    context: ReportContext
+    context: ReportContext,
   ): unknown[] {
-    if (!report.filters || report.filters.length === 0) {
-      return [];
-    }
+    if (!report.filters?.length) return [];
 
-    // Extract values in the order filters are defined
     return report.filters.map((filter) => {
       const value = context.filters[filter.fieldname];
-      // Return null for undefined values to work with SQL NULL checks
       return value !== undefined ? value : null;
     });
   }
 
-  /**
-   * Validate report definition
-   */
   validateReport(report: QueryReportDefinition): void {
-    if (!report.name) {
-      throw new Error('Report name is required');
+    if (!report.name) throw new Error("Report name is required");
+    if (!report.query?.trim()) throw new Error("Report query is required");
+    if (!report.columns?.length) {
+      throw new Error("Report must have at least one column");
     }
 
-    if (!report.query) {
-      throw new Error('Report query is required');
+    const query = report.query.trim();
+    const statement = query.replace(
+      /^(?:\s+|--[^\r\n]*(?:\r?\n|$)|\/\*[\s\S]*?\*\/)+/,
+      "",
+    );
+
+    if (!/^(select|with)\b/i.test(statement)) {
+      throw new Error("Query reports must use a SELECT or read-only WITH query");
     }
 
-    if (!report.columns || report.columns.length === 0) {
-      throw new Error('Report must have at least one column');
-    }
-
-    // Basic SQL injection check
-    const dangerousPatterns = [
-      /;\s*drop\s+/i,
-      /;\s*delete\s+/i,
-      /;\s*truncate\s+/i,
-      /;\s*alter\s+/i,
-    ];
-
-    for (const pattern of dangerousPatterns) {
-      if (pattern.test(report.query)) {
-        throw new Error('Query contains potentially dangerous SQL statements');
-      }
+    if (query.replace(/;\s*$/, "").includes(";")) {
+      throw new Error("Query reports must contain exactly one SQL statement");
     }
   }
 }

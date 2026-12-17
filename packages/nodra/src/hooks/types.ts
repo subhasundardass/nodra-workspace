@@ -94,7 +94,9 @@ export interface HookContext {
 
 // --- Built-in Hook Events ---
 
-export interface DocHookEvent extends DocumentEvent {
+export interface DocHookEvent extends Omit<DocumentEvent, "operation"> {
+  /** Framework lifecycle event, e.g. before_save or on_submit. */
+  operation: string;
   context: HookContext;
 }
 
@@ -141,3 +143,12 @@ export interface HookRegistry {
   scheduledHooks: Map<string, RegisteredHook[]>;
   methodOverrides: Map<string, RegisteredHook>;
 }
+/**
+ * Resolves a configured handler path to an application-exported function.
+ * Applications typically implement this with their eager import.meta.glob()
+ * module map so handlers are resolved during startup, not at event time.
+ */
+export type HookHandlerResolver = (
+  appName: string,
+  handlerPath: string,
+) => ((...args: unknown[]) => Promise<unknown> | unknown) | undefined;

@@ -141,8 +141,14 @@ export interface ORMOptions {
   staleCheck?: boolean;
   /** Override where the session comes from (default: runWithSession / AsyncLocalStorage). */
   getSession?: () => SessionContext | undefined;
-  /**Workflow Action Hook */
+  /** Workflow action handlers keyed by configured action name. */
   workflowHooks?: WorkflowActionHooks;
+  /** Application DocType event hooks, invoked inside the ORM lifecycle. */
+  documentEventHooks?: (
+    doctype: string,
+    event: string,
+    doc: Record<string, unknown>,
+  ) => Promise<void>;
   /**
    * Creates the registered controller for a DocType.
    * Falls back to Document when no controller is registered.
@@ -291,8 +297,10 @@ function isAdvanced(o?: Partial<ListOptions>): boolean {
     }
   }
   if (o.fields?.some((f) => f.includes(".") || f.includes("("))) return true;
-  if (o.orderBy && (o.orderBy.includes(".") || o.orderBy.includes(",")))
-    return true;
+  // Use the validated query compiler for every sorted or paginated list.
+  // This ensures deterministic tie-breaking and consistent sort validation
+  // instead of falling back to the legacy single-column query path.
+  if (o.orderBy || o.limit !== undefined || o.offset !== undefined) return true;
   return false;
 }
 
@@ -335,8 +343,6 @@ export class ORM {
   /** Where queries run: the pool-backed Database, or one transaction client. */
   private q: Queryable;
   private inTx = false;
-  /** Shared with transaction-scoped copies so the series table is created once. */
-  private seriesState: { ready?: Promise<void> } = {};
   private readonly workflowTransitionDocs = new Set<string>();
 
   constructor(
@@ -366,7 +372,6 @@ export class ORM {
       const scoped = new ORM(this.db, this.registry, this.options);
       scoped.q = client;
       scoped.inTx = true;
-      scoped.seriesState = this.seriesState;
       return fn(scoped);
     });
   }
@@ -481,6 +486,13 @@ export class ORM {
    */
 
   async insert(doc: Document): Promise<Document> {
+    // Keep naming, validation, lifecycle hooks, document/child writes, audit
+    // logging, and post-save hooks in one atomic unit. Nested calls already
+    // bound to a transaction reuse that transaction.
+    if (!this.inTx) {
+      return this.transaction((tx) => tx.insert(doc));
+    }
+
     const meta = this.registry.get(doc.doctype);
     this.assertNotVirtual(meta, "insert into");
     const now = new Date();
@@ -540,8 +552,10 @@ export class ORM {
     }
 
     // Lifecycle: pre-validation
+    await this.runDocumentEventHook(doc, "before_validate");
     await doc.beforeValidate();
     await doc.validate();
+    await this.runDocumentEventHook(doc, "validate");
 
     // Framework validation
     validateDocument(doc, meta);
@@ -554,7 +568,9 @@ export class ORM {
 
     // Lifecycle: pre-insert/save
     await doc.beforeInsert();
+    await this.runDocumentEventHook(doc, "before_insert");
     await doc.beforeSave();
+    await this.runDocumentEventHook(doc, "before_save");
 
     this.assertFieldWriteAccess(
       meta,
@@ -600,7 +616,12 @@ export class ORM {
 
         const auditName = await this.generateName(auditMeta, auditDoc, now);
 
-        // Capture the persisted document's values.
+        // Capture the persisted parent and child rows. Reading the child
+        // rows back from this transaction records the exact data committed,
+        // including generated child names and normalized database values.
+        const afterChildren = withChildren
+          ? await this.loadChildren(db, meta, doc.name)
+          : {};
         const after: Record<string, unknown> = {
           name: doc.name,
           owner: doc.owner,
@@ -608,10 +629,11 @@ export class ORM {
           modified: doc.modified,
           modified_by: doc.modified_by,
           docstatus: doc.docstatus,
+          ...afterChildren,
         };
 
         for (const field of meta.fields) {
-          if (field.fieldtype === "Table") continue;
+          if (isTable(field)) continue;
 
           const value = doc.get(field.fieldname);
           if (value !== undefined) {
@@ -636,7 +658,10 @@ export class ORM {
 
     // Lifecycle: post-save/insert
     await doc.afterSave();
+    await this.runDocumentEventHook(doc, "after_save");
     await doc.afterInsert();
+    await this.runDocumentEventHook(doc, "after_insert");
+    await this.runDocumentEventHook(doc, "on_update");
 
     return doc;
   }
@@ -781,7 +806,10 @@ export class ORM {
         ? await this.loadChildren(this.q, meta, row.name)
         : {};
 
-    return this.rowToDocument(meta, row, children);
+    return this.rowToDocument(
+      meta,
+      this.filterReadableFields(meta, { ...row, ...children }),
+    );
   }
 
   /**
@@ -931,7 +959,10 @@ export class ORM {
             ? (childrenByParent.get(row.name) ?? {})
             : {};
 
-        return this.rowToDocument(meta, row, children);
+        return this.rowToDocument(
+          meta,
+          this.filterReadableFields(meta, { ...row, ...children }),
+        );
       });
     };
 
@@ -1266,6 +1297,13 @@ export class ORM {
    */
 
   private async persist(doc: Document, mode: Mode): Promise<Document> {
+    // Run the full lifecycle in one transaction, not only the final SQL
+    // statements. This keeps validation, controller hooks, row locks,
+    // child-table persistence, audit logging, and post-save hooks atomic.
+    if (!this.inTx) {
+      return this.transaction((tx) => tx.persist(doc, mode));
+    }
+
     const meta = this.registry.get(doc.doctype);
     this.assertNotVirtual(meta, mode);
     const now = new Date();
@@ -1297,8 +1335,10 @@ export class ORM {
     // Run validation for updates and submissions.
     // Cancellation follows its dedicated lifecycle.
     if (mode !== "cancel") {
+      await this.runDocumentEventHook(doc, "before_validate");
       await doc.beforeValidate();
       await doc.validate();
+      await this.runDocumentEventHook(doc, "validate");
 
       validateDocument(doc, meta);
 
@@ -1311,14 +1351,17 @@ export class ORM {
 
     if (mode === "update") {
       await doc.beforeSave();
+      await this.runDocumentEventHook(doc, "before_save");
     }
 
     if (mode === "submit") {
       await this.hook(doc, "beforeSubmit");
+      await this.runDocumentEventHook(doc, "before_submit");
     }
 
     if (mode === "cancel") {
       await this.hook(doc, "beforeCancel");
+      await this.runDocumentEventHook(doc, "before_cancel");
     }
 
     const withChildren = this.hasChildren(meta);
@@ -1347,6 +1390,8 @@ export class ORM {
       let storedStatus = 0;
       let stored: Row | null = null;
 
+      let beforeChildren: Row = {};
+
       if (needsStored) {
         stored = await db.queryOne<Row>(
           `SELECT * FROM ${tableName} WHERE name = $1 FOR UPDATE`,
@@ -1355,6 +1400,11 @@ export class ORM {
 
         if (!stored) {
           throw new NotFoundError(meta.name, doc.name);
+        }
+
+        // Preserve the original child rows before saveChildren replaces them.
+        if (withChildren && shouldAudit) {
+          beforeChildren = await this.loadChildren(db, meta, doc.name);
         }
 
         this.checkDocAccess(meta, ptype, (key) => stored![key]);
@@ -1560,8 +1610,10 @@ export class ORM {
         await this.saveChildren(db, doc, meta, now, onlyTables);
       }
 
-      // Audit the update in the same transaction as the document write.
-      if (mode === "update" && shouldAudit && stored) {
+      // Audit update, submit, and cancel in the same transaction as the
+      // document write. Include child rows so changes to Table fields are
+      // visible in the audit trail as well as parent-column changes.
+      if (shouldAudit && stored) {
         const auditMeta = this.registry.get("Audit Log");
 
         const auditDoc = new Document(auditMeta, {
@@ -1573,15 +1625,19 @@ export class ORM {
         });
 
         const auditName = await this.generateName(auditMeta, auditDoc, now);
+        const afterChildren =
+          withChildren && mode !== "cancel"
+            ? await this.loadChildren(db, meta, doc.name)
+            : beforeChildren;
 
         await recordAuditLog(db, {
           name: auditName,
           referenceDoctype: meta.name,
           referenceName: doc.name,
-          action: "update",
+          action: mode,
           user: user ?? DEFAULT_USER,
-          before: stored,
-          after: row,
+          before: { ...stored, ...beforeChildren },
+          after: { ...row, ...afterChildren },
         });
       }
     });
@@ -1600,11 +1656,16 @@ export class ORM {
     // Run post-persistence lifecycle hooks.
     if (mode === "update") {
       await doc.afterSave();
+      await this.runDocumentEventHook(doc, "after_save");
+      await this.runDocumentEventHook(doc, "on_update");
     } else if (mode === "submit") {
       await doc.afterSave();
+      await this.runDocumentEventHook(doc, "after_save");
       await this.hook(doc, "onSubmit");
+      await this.runDocumentEventHook(doc, "on_submit");
     } else {
       await this.hook(doc, "onCancel");
+      await this.runDocumentEventHook(doc, "on_cancel");
     }
 
     await doc.onChange();
@@ -1622,86 +1683,99 @@ export class ORM {
    */
 
   async deleteDoc(doctype: string, name: string): Promise<void> {
+    // Include the post-delete lifecycle hook in the same transaction as the
+    // locked delete and audit record. A hook failure must roll back deletion.
+    if (!this.inTx) {
+      return this.transaction((tx) => tx.deleteDoc(doctype, name));
+    }
+
     const meta = this.registry.get(doctype);
     this.assertNotVirtual(meta, "delete from");
-
-    // Load the document before deletion so its data remains available.
-    const doc = await this.getDoc(doctype, name);
     const tableName = toTableName(doctype);
     const user = this.user();
     const now = new Date();
-
-    this.checkDocAccess(meta, "delete", this.docGetter(doc));
-
-    if (this.isSubmittable(meta) && Number(doc.docstatus) === 1) {
-      throw new DocStatusError(
-        `${doctype} ${name} is submitted. Cancel it before deleting.`,
-      );
-    }
-
-    // Lifecycle: pre-delete
-    await doc.beforeDelete();
-
-    const withChildren = this.hasChildren(meta);
     const shouldAudit = meta.name !== "Audit Log";
 
-    // Build a snapshot before removing the document.
-    const before: Record<string, unknown> = {
-      name: doc.name,
-      owner: doc.owner,
-      creation: doc.creation,
-      modified: doc.modified,
-      modified_by: doc.modified_by,
-      docstatus: doc.docstatus,
-    };
+    // Read, authorize, run hooks, and delete under the same row lock.
+    // This prevents a concurrent submit/update from changing the document
+    // after the delete checks have passed.
+    const doc = await this.run(true, async (db) => {
+      const stored = await db.queryOne<Row>(
+        `SELECT * FROM ${tableName} WHERE name = $1 FOR UPDATE`,
+        [name],
+      );
 
-    for (const field of meta.fields) {
-      if (field.fieldtype === "Table") {
-        const value = doc.get(field.fieldname);
+      if (!stored) {
+        throw new NotFoundError(meta.name, name);
+      }
+
+      this.checkDocAccess(meta, "read", (key) => stored[key]);
+      this.checkDocAccess(meta, "delete", (key) => stored[key]);
+
+      const children = this.hasChildren(meta)
+        ? await this.loadChildren(db, meta, name)
+        : {};
+      const loaded = this.rowToDocument(
+        meta,
+        this.filterReadableFields(meta, { ...stored, ...children }),
+      );
+
+      if (this.isSubmittable(meta) && Number(stored.docstatus ?? 0) === 1) {
+        throw new DocStatusError(
+          `${doctype} ${name} is submitted. Cancel it before deleting.`,
+        );
+      }
+
+      // Lifecycle: pre-delete. The parent row remains locked while the
+      // controller validates deletion and while child/audit rows are removed.
+      await loaded.beforeDelete();
+      await this.runDocumentEventHook(loaded, "before_delete");
+
+      const before: Record<string, unknown> = {
+        name: loaded.name,
+        owner: loaded.owner,
+        creation: loaded.creation,
+        modified: loaded.modified,
+        modified_by: loaded.modified_by,
+        docstatus: loaded.docstatus,
+      };
+
+      for (const field of meta.fields) {
+        const value = loaded.get(field.fieldname);
         if (value !== undefined) {
           before[field.fieldname] = value;
         }
-        continue;
       }
 
-      const value = doc.get(field.fieldname);
-      if (value !== undefined) {
-        before[field.fieldname] = value;
+      let auditName: string | undefined;
+
+      if (shouldAudit) {
+        const auditMeta = this.registry.get("Audit Log");
+        const auditDoc = new Document(auditMeta, {
+          owner: user ?? DEFAULT_USER,
+          creation: now,
+          modified: now,
+          modified_by: user ?? DEFAULT_USER,
+          docstatus: 0,
+        });
+
+        auditName = await this.generateName(auditMeta, auditDoc, now);
       }
-    }
 
-    // Generate the audit name before entering the deletion transaction.
-    let auditName: string | undefined;
-
-    if (shouldAudit) {
-      const auditMeta = this.registry.get("Audit Log");
-      const auditDoc = new Document(auditMeta, {
-        owner: user ?? DEFAULT_USER,
-        creation: now,
-        modified: now,
-        modified_by: user ?? DEFAULT_USER,
-        docstatus: 0,
-      });
-
-      auditName = await this.generateName(auditMeta, auditDoc, now);
-    }
-
-    // Force a transaction so deletion and its audit entry are atomic.
-    await this.run(true, async (db) => {
-      if (withChildren) {
+      if (this.hasChildren(meta)) {
         for (const field of meta.fields.filter(isTable)) {
           await db.execute(
             `DELETE FROM ${toTableName(opts(field))}
-           WHERE parent = $1
-             AND parenttype = $2
-             AND parentfield = $3`,
+             WHERE parent = $1
+               AND parenttype = $2
+               AND parentfield = $3`,
             [name, meta.name, field.fieldname],
           );
         }
       }
 
       const deleted = await db.query<Row>(
-        `DELETE FROM ${tableName} WHERE name = $1 RETURNING *`,
+        `DELETE FROM ${tableName} WHERE name = $1 RETURNING name`,
         [name],
       );
 
@@ -1719,10 +1793,14 @@ export class ORM {
           before,
         });
       }
+
+      return loaded;
     });
 
-    // Lifecycle: post-delete
+    // Post-delete hooks run after the delete statement but before the outer
+    // transaction commits, so failures can still roll back the deletion.
     await doc.afterDelete();
+    await this.runDocumentEventHook(doc, "after_delete");
   }
 
   // ===========================================================================
@@ -1772,6 +1850,49 @@ export class ORM {
     return Number(row?.count ?? 0);
   }
 
+  /**
+   * Count the rows returned by a list query, including grouped and distinct
+   * result sets. Ordinary document counts continue through getCount() so
+   * existing callers retain their established behavior.
+   */
+  async getListCount(doctype: string, options: ListOptions = {}): Promise<number> {
+    const hasAggregate = !!options.fields?.some((field) => AGG.test(field.trim()));
+    if (!options.groupBy && !options.distinct && !hasAggregate) {
+      return this.getCount(doctype, options.filters, options.orFilters);
+    }
+
+    const meta = this.registry.get(doctype);
+    this.assertNotVirtual(meta, "count records in");
+
+    const ctx = new Ctx();
+    const aggAliases = new Set<string>();
+    const numeric: string[] = [];
+    const fields = options.fields?.length ? options.fields : ["*"];
+    const select = fields
+      .map((field) => this.selectExpr(meta, field, ctx, aggAliases, numeric))
+      .join(", ");
+    const where = this.buildWhere(
+      meta,
+      options.filters,
+      options.orFilters,
+      ctx,
+      this.permClauses(meta, ctx),
+    );
+    const group = options.groupBy
+      ? ` GROUP BY ${options.groupBy
+          .split(",")
+          .map((field) => this.ref(meta, field.trim(), ctx))
+          .join(", ")}`
+      : "";
+    const joins = [...ctx.joins.values()].join(" ");
+    const row = await this.q.queryOne<{ count: string | number }>(
+      `SELECT COUNT(*) AS count FROM (SELECT ${options.distinct ? "DISTINCT " : ""}${select} FROM ${toTableName(doctype)} t ${joins}${where}${group}) AS list_count`,
+      ctx.params,
+    );
+
+    return Number(row?.count ?? 0);
+  }
+
   /** Frappe-style alias of getCount. */
   count(
     doctype: string,
@@ -1796,7 +1917,8 @@ export class ORM {
     if (
       typeof nameOrFilters === "string" &&
       typeof fieldname === "string" &&
-      !this.options.enforcePermissions
+      !this.options.enforcePermissions &&
+      (!this.options.enforceFieldPermissions || !meta.field_permissions?.length)
     ) {
       const meta = this.registry.get(doctype);
       this.assertNotVirtual(meta, "read from");
@@ -1844,8 +1966,6 @@ export class ORM {
     const now = new Date();
     const user = this.user();
 
-    await this.assertDocAccess(meta, name, "write");
-
     const updates: Row =
       typeof fieldname === "string" ? { [fieldname]: value } : fieldname;
 
@@ -1853,6 +1973,53 @@ export class ORM {
 
     if (cols.length === 0) {
       return;
+    }
+
+    const protectedFields = new Set([
+      "name",
+      "owner",
+      "creation",
+      "modified",
+      "modified_by",
+      "idx",
+      "parent",
+      "parenttype",
+      "parentfield",
+    ]);
+
+    const writableColumns = new Set(
+      meta.fields.filter(hasColumn).map((field) => field.fieldname),
+    );
+
+    for (const col of cols) {
+      if (protectedFields.has(col)) {
+        throw new ValidationError(
+          `Cannot change framework-managed field "${meta.name}.${col}" with setValue().`,
+        );
+      }
+
+      if (!writableColumns.has(col)) {
+        throw new ValidationError(
+          `Cannot set unknown or non-column field "${meta.name}.${col}" with setValue().`,
+        );
+      }
+    }
+
+    if (this.options.enforceFieldPermissions && meta.field_permissions?.length) {
+      const stored = await this.q.queryOne<Row>(
+        `SELECT * FROM ${tableName} WHERE name = $1`,
+        [name],
+      );
+
+      if (!stored) {
+        throw new NotFoundError(meta.name, name);
+      }
+
+      this.checkDocAccess(meta, "write", (key) => stored[key]);
+      const permissionDoc = this.rowToDocument(meta, { ...stored, ...updates });
+      this.assertFieldWriteAccess(meta, permissionDoc, cols);
+    } else {
+      await this.assertDocAccess(meta, name, "write");
     }
 
     if (cols.includes("docstatus")) {
@@ -2144,13 +2311,12 @@ export class ORM {
       (token) => tokens[token]!,
     );
 
-    this.seriesState.ready ??= this.db
-      .execute(
-        "CREATE TABLE IF NOT EXISTS nodra_series (name TEXT PRIMARY KEY, counter BIGINT NOT NULL DEFAULT 0)",
-      )
-      .then(() => undefined);
-
-    await this.seriesState.ready;
+    // Use the active query connection. Running DDL through this.db here
+    // would acquire a second pool connection and can deadlock when the pool
+    // has only one connection and this method is already inside a transaction.
+    await this.q.execute(
+      "CREATE TABLE IF NOT EXISTS nodra_series (name TEXT PRIMARY KEY, counter BIGINT NOT NULL DEFAULT 0)",
+    );
 
     const rows = await this.q.query<{ counter: string | number }>(
       `INSERT INTO nodra_series (name, counter)
@@ -2216,16 +2382,13 @@ export class ORM {
 
   /**Next Counter */
   private async nextCounter(key: string): Promise<string> {
-    this.seriesState.ready ??= this.db
-      .execute(
-        `CREATE TABLE IF NOT EXISTS nodra_series (
+    // Keep table creation on the current connection for transaction safety.
+    await this.q.execute(
+      `CREATE TABLE IF NOT EXISTS nodra_series (
         name TEXT PRIMARY KEY,
         counter BIGINT NOT NULL DEFAULT 0
       )`,
-      )
-      .then(() => undefined);
-
-    await this.seriesState.ready;
+    );
 
     const rows = await this.q.query<{ counter: string | number }>(
       `INSERT INTO nodra_series (name, counter)
@@ -2333,7 +2496,8 @@ export class ORM {
       }
     }
 
-    const doc = new Document(meta, data);
+    const doc =
+      this.options.documentFactory?.(meta, data) ?? new Document(meta, data);
     doc.markAsClean();
 
     return doc;
@@ -2451,6 +2615,35 @@ export class ORM {
     if (typeof fn === "function") await (fn as () => Promise<void>).call(doc);
   }
 
+  /**
+   * Execute configured application hooks and apply supported field mutations
+   * back to the live Document instance.
+   */
+  private async runDocumentEventHook(doc: Document, event: string): Promise<void> {
+    const handler = this.options.documentEventHooks;
+    if (!handler) return;
+
+    const data = doc.getData();
+    await handler(doc.doctype, event, data);
+
+    const meta = this.registry.get(doc.doctype);
+    const allowed = new Set([
+      "owner",
+      "creation",
+      "modified",
+      "modified_by",
+      "docstatus",
+      "idx",
+      ...meta.fields.map((field) => field.fieldname),
+    ]);
+
+    for (const [fieldname, value] of Object.entries(data)) {
+      if (allowed.has(fieldname)) {
+        doc.set(fieldname, value);
+      }
+    }
+  }
+
   private isSubmittable(meta: DocTypeDefinition): boolean {
     return !!(meta as { is_submittable?: boolean | number }).is_submittable;
   }
@@ -2482,7 +2675,23 @@ export class ORM {
           .map((s) => this.ref(meta, s.trim(), ctx))
           .join(", ")}`
       : "";
-    const order = this.buildOrder(meta, o.orderBy, ctx, aggAliases);
+    let order = this.buildOrder(meta, o.orderBy, ctx, aggAliases);
+    const hasAggregate = !!o.fields?.some((field) => AGG.test(field.trim()));
+    // Add a unique tie-breaker for paginated document lists only. Grouped,
+    // distinct and aggregate queries must retain their exact result semantics.
+    if (
+      (o.limit !== undefined || o.offset !== undefined) &&
+      !o.groupBy &&
+      !o.distinct &&
+      !hasAggregate
+    ) {
+      const ordersByName = (o.orderBy ?? "")
+        .split(",")
+        .some((part) => part.trim().split(/\s+/)[0] === "name");
+      if (!ordersByName) {
+        order = order ? `${order}, t.name ASC` : " ORDER BY t.name ASC";
+      }
+    }
     const joins = [...ctx.joins.values()].join(" ");
 
     let tail = "";
@@ -2555,7 +2764,14 @@ export class ORM {
       .map((s) => s.trim())
       .filter(Boolean)
       .map((s) => {
-        const [path, dir] = s.split(/\s+/) as [string, string?];
+        const tokens = s.split(/\s+/);
+        if (tokens.length > 2) {
+          throw new Error(`Invalid orderBy expression: ${s}`);
+        }
+        const [path, dir] = tokens as [string, string?];
+        if (dir !== undefined && !["asc", "desc"].includes(dir.toLowerCase())) {
+          throw new Error(`Invalid orderBy direction: ${dir}`);
+        }
         const col = aggAliases.has(path)
           ? `"${path}"`
           : this.ref(meta, path, ctx);
@@ -2703,66 +2919,133 @@ export class ORM {
     now: Date,
     only?: Set<string>,
   ): Promise<void> {
-    for (const f of meta.fields.filter(isTable)) {
-      if (only && !only.has(f.fieldname)) continue;
-      const rows = doc.get(f.fieldname) as Row[] | undefined;
+    for (const field of meta.fields.filter(isTable)) {
+      if (only && !only.has(field.fieldname)) continue;
+      const rows = doc.get(field.fieldname) as Row[] | undefined;
       if (rows === undefined) continue; // not loaded/touched: leave existing rows alone
 
-      const child = this.registry.get(opts(f));
+      const child = this.registry.get(opts(field));
       const table = toTableName(child.name);
       await db.execute(
         `DELETE FROM ${table} WHERE parent = $1 AND parenttype = $2 AND parentfield = $3`,
-        [doc.name, meta.name, f.fieldname],
+        [doc.name, meta.name, field.fieldname],
       );
 
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i]!;
+      if (rows.length === 0) continue;
+
+      // Preserve the previous per-row default semantics while combining rows
+      // into multi-value INSERT statements. DEFAULT is used for fields omitted
+      // from an individual child row, rather than coercing them to NULL.
+      const base: Row = {
+        name: "",
+        parent: doc.name,
+        parenttype: meta.name,
+        parentfield: field.fieldname,
+        idx: 0,
+        owner: doc.owner,
+        creation: now,
+        modified: now,
+        modified_by: doc.modified_by,
+        docstatus: 0,
+      };
+      const childFields = child.fields.filter(hasColumn);
+      const columns = [
+        ...Object.keys(base),
+        ...childFields
+          .map((childField) => childField.fieldname)
+          .filter((fieldname) => !Object.prototype.hasOwnProperty.call(base, fieldname)),
+      ];
+
+      const values = rows.map((row, index) => {
         const data: Row = {
-          name: (r["name"] as string) || generateHash(10),
-          parent: doc.name,
-          parenttype: meta.name,
-          parentfield: f.fieldname,
-          idx: i + 1,
-          owner: doc.owner,
-          creation: now,
-          modified: now,
-          modified_by: doc.modified_by,
-          docstatus: 0,
+          ...base,
+          name: (row["name"] as string) || generateHash(10),
+          idx: index + 1,
         };
-        for (const cf of child.fields) {
-          if (hasColumn(cf) && r[cf.fieldname] !== undefined)
-            data[cf.fieldname] = r[cf.fieldname];
+        for (const childField of childFields) {
+          if (row[childField.fieldname] !== undefined) {
+            data[childField.fieldname] = row[childField.fieldname];
+          }
         }
-        const cols = Object.keys(data);
+        return data;
+      });
+
+      // PostgreSQL supports at most 65,535 bind parameters per statement.
+      // Leave headroom for driver/protocol variations and large child schemas.
+      const batchSize = Math.max(1, Math.floor(60_000 / columns.length));
+      for (let offset = 0; offset < values.length; offset += batchSize) {
+        const batch = values.slice(offset, offset + batchSize);
+        const params: unknown[] = [];
+        const tuples = batch.map((data) => {
+          const cells = columns.map((column) => {
+            if (!Object.prototype.hasOwnProperty.call(data, column)) {
+              return "DEFAULT";
+            }
+            params.push(data[column]);
+            return `$${params.length}`;
+          });
+          return `(${cells.join(", ")})`;
+        });
+
         await db.query(
-          `INSERT INTO ${table} (${cols.map(ident).join(", ")}) VALUES (${cols.map((_, k) => `$${k + 1}`).join(", ")})`,
-          cols.map((c) => data[c]),
+          `INSERT INTO ${table} (${columns.map(ident).join(", ")}) VALUES ${tuples.join(", ")}`,
+          params,
         );
       }
     }
   }
 
-  /** Link / Dynamic Link existence check, like Frappe's validate_links. */
+  /** Link / Dynamic Link existence check, batched by target DocType. */
   private async validateLinks(
     doc: Document,
     meta: DocTypeDefinition,
   ): Promise<void> {
-    for (const f of meta.fields) {
-      const value = doc.get(f.fieldname);
-      if (value === undefined || value === null || value === "") continue;
+    const valuesByTarget = new Map<
+      string,
+      Array<{ fieldname: string; value: string }>
+    >();
+
+    for (const field of meta.fields) {
+      const rawValue = doc.get(field.fieldname);
+      if (rawValue === undefined || rawValue === null || rawValue === "") {
+        continue;
+      }
+
       let target: string | undefined;
-      if (ftype(f) === "Link") target = opts(f);
-      else if (ftype(f) === "Dynamic Link")
-        target = doc.get(opts(f)) as string | undefined;
+      if (ftype(field) === "Link") {
+        target = opts(field);
+      } else if (ftype(field) === "DynamicLink") {
+        const dynamicTarget = doc.get(opts(field));
+        target =
+          typeof dynamicTarget === "string" && dynamicTarget.trim()
+            ? dynamicTarget
+            : undefined;
+      }
+
       if (!target) continue;
-      const row = await this.q.queryOne<{ name: string }>(
-        `SELECT name FROM ${toTableName(target)} WHERE name = $1`,
-        [String(value)],
+
+      const entries = valuesByTarget.get(target) ?? [];
+      entries.push({ fieldname: field.fieldname, value: String(rawValue) });
+      valuesByTarget.set(target, entries);
+    }
+
+    // One indexed lookup per target DocType, regardless of how many Link
+    // fields point to it. Use this.q so validation stays on the active
+    // transaction connection and observes the same database snapshot.
+    for (const [target, entries] of valuesByTarget) {
+      const requestedNames = [...new Set(entries.map((entry) => entry.value))];
+      const rows = await this.q.query<{ name: string }>(
+        `SELECT name FROM ${toTableName(target)} WHERE name = ANY($1)`,
+        [requestedNames],
       );
-      if (row === null) {
-        throw new Error(
-          `Could not find ${f.fieldname}: ${target} ${String(value)}`,
-        );
+      const foundNames = new Set(rows.map((row) => row.name));
+
+      for (const entry of entries) {
+        if (!foundNames.has(entry.value)) {
+          throw new Error(
+            `Could not find ${entry.fieldname}: ${target} ${entry.value}`,
+          );
+        }
       }
     }
   }

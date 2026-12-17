@@ -3,7 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 import { Printer } from "lucide-react";
@@ -22,6 +22,9 @@ type SaleListResponse = {
 };
 
 export const Route = createFileRoute("/dashboard/reports/sale/")({
+  pendingMs: 0,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   loader: async () => {
     const result = await callMethod<SaleListResponse>("sale.report.index", {
       limit: 1000,

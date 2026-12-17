@@ -1,41 +1,83 @@
 # Dependencies
 node_modules/
+.pnp/
+.pnp.*
 .pnpm-store/
+
+# Package manager debug / local caches
+.npm/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
 
 # Build output
 dist/
 build/
 .output/
+.next/
+.nuxt/
+.svelte-kit/
+.vercel/
+.netlify/
+.turbo/
+.parcel-cache/
+.cache/
 coverage/
 
-# Environment files
+# Framework and compiler caches / generated local metadata
+.tanstack/
+.vite/
+*.tsbuildinfo
+apps/myshop/.nitro/types/nitro-imports.d.ts
+apps/myshop/src/routeTree.gen.ts
+
+# Environment and secrets
 .env
 .env.*
 !.env.example
+!.env.*.example
+*.pem
+*.key
 
-# Logs
+# Logs and diagnostic output
 *.log
 npm-debug.log*
+yarn-debug.log*
 pnpm-debug.log*
+lerna-debug.log*
 
-# OS/editor
+# Test and browser automation output
+playwright-report/
+test-results/
+.nyc_output/
+
+# Local databases and runtime files
+*.sqlite
+*.sqlite3
+*.db
+*.pid
+*.pid.lock
+cookies.txt
+
+# Temporary files and archives
+tmp/
+temp/
+*.tmp
+*.bak
+*.zip
+
+# Operating system
 .DS_Store
+.DS_Store?
 Thumbs.db
-.vscode/
+Desktop.ini
+
+# Editors
 .idea/
 *.swp
 *.swo
+*~
 
-# Temporary files
-tmp/
-temp/
-
-# Runtime data
-*.pid
-cookies.txt
-pnpm-lock.yaml
-apps/myshop/.nitro/types/nitro-imports.d.ts
-apps/myshop/src/routeTree.gen.ts
-docker.zip
-docker.zip
-docker.zip
+# Local tool state
+.eslintcache
+.stylelintcache

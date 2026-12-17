@@ -66,7 +66,7 @@ function EditLotRoute() {
       });
 
       toast.success("Lot updated successfully.");
-      await navigate({ to: "/dashboard/lot" });
+      await navigate({ to: "/dashboard/lot", search: { page: 1, pageSize: 20 } });
     } finally {
       setSaving(false);
     }
@@ -79,10 +79,10 @@ function EditLotRoute() {
       initialValues={document}
       saving={saving}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/lot" })}
+      onCancel={() => navigate({ to: "/dashboard/lot", search: { page: 1, pageSize: 20 } })}
       onWorkflowAction={async (action) => {
         if (action === "Confirm") {
-          await navigate({ to: "/dashboard/lot" });
+          await navigate({ to: "/dashboard/lot", search: { page: 1, pageSize: 20 } });
           await router.invalidate();
         }
       }}

@@ -3,7 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 
 import { StockReportFilter } from "@/features/reports/stock/stock-report-filter";
 import {
@@ -50,6 +50,9 @@ function toDateKey(value: string | null | undefined): string {
 }
 
 export const Route = createFileRoute("/dashboard/reports/stock/")({
+  pendingMs: 0,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   loader: async () => {
     const result = (await callMethod("stock.report.index", {
       limit: 10000,

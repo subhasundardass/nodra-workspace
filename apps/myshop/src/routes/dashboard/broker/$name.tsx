@@ -52,7 +52,7 @@ function BrokerDetailRoute() {
 
       toast.success("Broker updated successfully");
 
-      navigate({ to: "/dashboard/broker" });
+      navigate({ to: "/dashboard/broker", search: { page: 1, pageSize: 20 } });
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to update broker",
@@ -70,7 +70,7 @@ function BrokerDetailRoute() {
       initialValues={doc}
       saving={saving}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/broker" })}
+      onCancel={() => navigate({ to: "/dashboard/broker", search: { page: 1, pageSize: 20 } })}
     >
       {(form) => <BrokerForm form={form} />}
     </DocTypeFormTemplate>
