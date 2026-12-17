@@ -105,7 +105,7 @@ function TreeNode({
             asChild
             tooltip={item.title}
             isActive={isActive}
-            className="h-8 min-h-8 gap-2 px-2 text-[14px] font-medium hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]"
+            className="h-8 min-h-8 gap-2 px-2 !text-[14px] font-medium hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]"
           >
             <Link to={(item.url || "#") as any}>
               {Icon && <Icon />}
@@ -163,7 +163,7 @@ function TreeNode({
             <SidebarMenuButton
               tooltip={item.title}
               isActive={activeBranch}
-              className="h-8 min-h-8 group/tree px-2 text-[14px] font-medium bg-sidebar-accent/40 hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]"
+              className="h-8 min-h-8 group/tree px-2 !text-[14px] font-medium bg-sidebar-accent/40 hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]"
             >
               {Icon && <Icon />}
               <span>{item.title}</span>
@@ -197,7 +197,7 @@ function TreeNode({
           <button
             type="button"
             className={[
-              "group/tree flex min-h-8 h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[14px] font-medium text-sidebar-foreground/90 bg-sidebar-accent/30 hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]",
+              "group/tree flex min-h-8 h-8 w-full items-center gap-2 rounded-md px-2 text-left !text-[14px] font-medium text-sidebar-foreground/90 bg-sidebar-accent/30 hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]",
               // "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               activeBranch ? "font-medium _text-sidebar-accent-foreground" : "",
             ].join(" ")}
@@ -251,7 +251,7 @@ function TreeNode({
         to={(item.url || "#") as any}
         aria-label={item.title}
         className={[
-          "flex min-h-8 h-8 w-full items-center gap-2 rounded-md px-2 text-[14px] font-medium transition-colors",
+          "flex min-h-8 h-8 w-full items-center gap-2 rounded-md px-2 !text-[14px] font-medium transition-colors",
           "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
           isActive
             ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
