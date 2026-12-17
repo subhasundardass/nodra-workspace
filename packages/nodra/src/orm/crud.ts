@@ -1448,21 +1448,13 @@ export class ORM {
       await loaded.beforeDelete();
       await this.lifecycleHooks.runEvent(loaded, "before_delete");
 
+      // Audit the complete persisted snapshot, not the permission-filtered
+      // Document passed to lifecycle hooks. Field-level read restrictions
+      // must not silently remove columns or child rows from the audit trail.
       const before: Record<string, unknown> = {
-        name: loaded.name,
-        owner: loaded.owner,
-        creation: loaded.creation,
-        modified: loaded.modified,
-        modified_by: loaded.modified_by,
-        docstatus: loaded.docstatus,
+        ...stored,
+        ...children,
       };
-
-      for (const field of meta.fields) {
-        const value = loaded.get(field.fieldname);
-        if (value !== undefined) {
-          before[field.fieldname] = value;
-        }
-      }
 
       let auditName: string | undefined;
 
