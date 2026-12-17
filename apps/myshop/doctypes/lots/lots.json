@@ -109,6 +109,12 @@
       "in_list_view": true
     },
     {
+      "fieldname": "remarks",
+      "fieldtype": "SmallText",
+      "label": "Remarks",
+      "reqd": false
+    },
+    {
       "fieldname": "workflow_state",
       "fieldtype": "Data",
       "label": "Status",
