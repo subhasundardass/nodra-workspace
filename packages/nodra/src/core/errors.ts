@@ -16,10 +16,14 @@ function sourceFromStack(stack?: string): ErrorSource | undefined {
     if (frame.includes("node:internal") || frame.includes("/node_modules/") || frame.includes("\\node_modules\\")) continue;
     const match = /(.+):(\d+):(\d+)$/.exec(frame);
     if (!match) continue;
-    const file = match[1].replace(/^file:\/\//, "");
+    const filePart = match[1];
+    const linePart = match[2];
+    const columnPart = match[3];
+    if (!filePart || !linePart || !columnPart) continue;
+    const file = filePart.replace(/^file:\/\//, "");
     if (/[\\/]core[\\/]errors\.(?:[cm]?js|ts)$/.test(file)) continue;
-    const line = Number(match[2]);
-    const column = Number(match[3]);
+    const line = Number(linePart);
+    const column = Number(columnPart);
     if (file && line > 0 && column > 0) return { file, line, column };
   }
   return undefined;
