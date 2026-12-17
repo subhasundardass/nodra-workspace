@@ -45,7 +45,7 @@ function NewSalesReturn() {
   return <div className="mx-auto max-w-6xl space-y-3 p-3 md:p-4">
     <div><h1 className="text-lg font-semibold">New Sales Return</h1><p className="text-sm text-muted-foreground">Create a return against a confirmed Sales Invoice.</p></div>
     <section className="grid gap-3 rounded-md border bg-card p-3 md:grid-cols-3">
-      <label className="space-y-1 text-sm">Sales Invoice<div className="flex gap-2"><input className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2" value={invoice} onChange={e=>{setInvoice(e.target.value);setLoaded(false)}} placeholder="Invoice No."/><button type="button" onClick={loadInvoice} disabled={loading} className="h-8 rounded-md border px-3">{loading?"Loading…":"Load"}</button></div></label>
+      <label className="space-y-1 text-sm">Sales Invoice<div className="flex gap-2"><LinkField doctype="SalesInvoice" value={invoice} onChange={value=>{setInvoice(value);setLoaded(false);setItems([])}} placeholder="Select Sales Invoice" className="min-w-0 flex-1"/><button type="button" onClick={loadInvoice} disabled={loading||!invoice} className="h-8 rounded-md border px-3">{loading?"Loading…":"Load"}</button></div></label>
       <label className="space-y-1 text-sm">Return Date<input type="date" className="h-8 w-full rounded-md border bg-background px-2" value={returnDate} onChange={e=>setReturnDate(e.target.value)}/></label>
       <label className="space-y-1 text-sm">Buyer<input readOnly className="h-8 w-full rounded-md border bg-muted px-2" value={buyer}/></label>
       <label className="space-y-1 text-sm">Broker<input readOnly className="h-8 w-full rounded-md border bg-muted px-2" value={broker}/></label>
