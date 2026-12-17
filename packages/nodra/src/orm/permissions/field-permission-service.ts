@@ -210,6 +210,75 @@ export class FieldPermissionService {
     }
   }
 
+  /**
+   * Enforce child DocType field permissions for rows submitted through a
+   * parent Table field. Existing rows are compared with their persisted
+   * snapshots; new rows treat every supplied field as a write.
+   */
+  assertChildTableWriteAccess(
+    meta: DocTypeDefinition,
+    doc: Document,
+    storedChildren: Row,
+  ): void {
+    for (const tableField of meta.fields.filter(isTable)) {
+      const submitted = doc.get(tableField.fieldname);
+      if (!Array.isArray(submitted)) continue;
+
+      const childMeta = this.registry.get(childDoctype(tableField));
+      if (!childMeta.field_permissions?.length) continue;
+
+      const persistedRows = Array.isArray(storedChildren[tableField.fieldname])
+        ? (storedChildren[tableField.fieldname] as Row[])
+        : [];
+      const persistedByName = new Map<string, Row>();
+      for (const persistedRow of persistedRows) {
+        if (typeof persistedRow.name === "string") {
+          persistedByName.set(persistedRow.name, persistedRow);
+        }
+      }
+
+      for (const value of submitted) {
+        if (!value || typeof value !== "object") continue;
+        const row: Row =
+          value instanceof Document ? value.getData() : (value as Row);
+        const previous =
+          typeof row.name === "string"
+            ? persistedByName.get(row.name)
+            : undefined;
+
+        const changedFields = childMeta.fields
+          .filter(
+            (field) =>
+              row[field.fieldname] !== undefined &&
+              !this.sameFieldValue(
+                row[field.fieldname],
+                previous?.[field.fieldname],
+              ),
+          )
+          .map((field) => field.fieldname);
+
+        if (changedFields.length === 0) continue;
+
+        const childDoc = new Document(childMeta, {
+          ...(previous ?? {}),
+          ...row,
+          _isNew: !previous,
+        });
+        this.assertWriteAccess(childMeta, childDoc, changedFields);
+      }
+    }
+  }
+
+  private sameFieldValue(left: unknown, right: unknown): boolean {
+    if (Object.is(left, right)) return true;
+    if (left === undefined || right === undefined) return false;
+    try {
+      return JSON.stringify(left) === JSON.stringify(right);
+    } catch {
+      return false;
+    }
+  }
+
   private permissionUser(meta: DocTypeDefinition): UserContext {
     const session = this.getSession();
     if (!session) {
