@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const poolMock = vi.hoisted(() => ({ query: vi.fn(), end: vi.fn() }));
-vi.mock('pg', () => ({ Pool: vi.fn(() => poolMock) }));
+vi.mock('pg', () => ({ Pool: vi.fn(function PoolMock() { return poolMock; }) }));
 
 import { JobQueueError, PostgresJobQueue } from './queue';
 
