@@ -16,16 +16,16 @@ export default function Header() {
   });
 
   return (
-    <header className="sticky top-0 z-20 flex h-9 shrink-0 items-center justify-between gap-2 border-b bg-background px-3">
-      <div className="flex min-w-0 items-center gap-2">
-        <SidebarTrigger className="-ml-1 size-7" />
+    <header className="sticky top-0 z-20 flex h-9 shrink-0 items-center justify-between gap-1.5 border-b bg-background px-2.5">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <SidebarTrigger className="-ml-1 size-6" />
         <Separator orientation="vertical" className="mr-1 h-4" />
         <div className="min-w-0 truncate">
           <Breadcrumbs />
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-0.5">
         <div className="hidden md:flex">
           <SearchInput />
         </div>
