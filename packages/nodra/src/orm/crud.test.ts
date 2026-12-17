@@ -751,7 +751,7 @@ describe("ORM child field write permissions", () => {
     const client = {
       query: vi.fn(async (sql: string) => {
         statements.push(sql);
-        const normalizedSql = sql.replace(/["\\s]+/g, " ").trim().toLowerCase();
+        const normalizedSql = sql.replace(/["\s]+/g, " ").trim().toLowerCase();
 
         if (
           normalizedSql.startsWith("select * from tab_employee ") &&
@@ -807,13 +807,13 @@ describe("ORM child field write permissions", () => {
     );
     expect(
       statements.some((sql) =>
-        sql.replace(/["\\s]+/g, " ").trim().toLowerCase()
+        sql.replace(/["\s]+/g, " ").trim().toLowerCase()
           .startsWith("select * from tab_employee "),
       ),
     ).toBe(true);
     expect(
       statements.some((sql) =>
-        sql.replace(/["\\s]+/g, " ").trim().toLowerCase()
+        sql.replace(/["\s]+/g, " ").trim().toLowerCase()
           .startsWith("select * from tab_employee_detail "),
       ),
     ).toBe(true);
