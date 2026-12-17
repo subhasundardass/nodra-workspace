@@ -33,6 +33,17 @@ export type {
 
 export type { NodraConfig } from "./core/config";
 
+// ORM public configuration and query types
+export type {
+  Operator,
+  FilterTuple,
+  Filters,
+  ListOptions,
+  ORMOptions,
+  RelationOptions,
+  GetAllOptions,
+} from "./orm/types";
+
 // Events
 export { EventEmitter, EVENT_PRIORITY_VALUES } from "./events";
 
