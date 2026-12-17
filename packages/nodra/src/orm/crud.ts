@@ -15,7 +15,7 @@ import { toTableName } from "../core/doctype/naming";
 import { NotFoundError, ValidationError } from "../core/errors";
 import { QueryBuilder } from "../database/query-builder";
 import { withTransaction } from "../database/transaction";
-import { recordAuditLog } from "./audit-log";
+import { AuditLogService } from "./audit/audit-log-service";
 import { FieldPermissionService } from "./permissions/field-permission-service";
 import { LinkValidator } from "./links/link-validator";
 import { ChildTableRepository } from "./child-table/repository";
@@ -140,7 +140,7 @@ export class ORM {
   private readonly options: ORMOptions;
   private readonly childTables: ChildTableRepository;
   private readonly lifecycleHooks: DocumentLifecycleHooks;
-  private readonly naming: NamingSeriesService;
+  private readonly naming: NamingSeriesService;\n  private readonly auditLogs: AuditLogService;
   private readonly mapper: DocumentMapper;
   private readonly fieldPermissions: FieldPermissionService;
   private readonly linkValidator = new LinkValidator();
@@ -160,7 +160,7 @@ export class ORM {
     this.options = options;
     this.childTables = new ChildTableRepository(registry, !!options.childTables);
     this.lifecycleHooks = new DocumentLifecycleHooks(registry, options.documentEventHooks);
-    this.naming = new NamingSeriesService();
+    this.naming = new NamingSeriesService();\n    this.auditLogs = new AuditLogService(registry, this.naming);
     this.mapper = new DocumentMapper(!!options.childTables, options.documentFactory);
     this.fieldPermissions = new FieldPermissionService(
       registry,
@@ -416,18 +416,6 @@ export class ORM {
       // Record creation only after the document and its children
       // have been written successfully.
       if (meta.name !== "Audit Log") {
-        const auditMeta = this.registry.get("Audit Log");
-
-        // Create an Audit Log document so naming follows its own DocType.
-        const auditDoc = new Document(auditMeta, {
-          owner: user ?? DEFAULT_USER,
-          creation: now,
-          modified: now,
-          modified_by: user ?? DEFAULT_USER,
-          docstatus: 0,
-        });
-
-        const auditName = await this.naming.generateName(db, auditMeta, auditDoc, now);
 
         // Capture the persisted parent and child rows. Reading the child
         // rows back from this transaction records the exact data committed,
@@ -454,14 +442,13 @@ export class ORM {
           }
         }
 
-        await recordAuditLog(db, {
-          name: auditName,
+        await this.auditLogs.record(db, {
           referenceDoctype: meta.name,
           referenceName: doc.name,
           action: "create",
           user: user ?? DEFAULT_USER,
           after,
-        });
+        }, now);
       }
     });
 
@@ -1354,31 +1341,19 @@ export class ORM {
       // document write. Include child rows so changes to Table fields are
       // visible in the audit trail as well as parent-column changes.
       if (shouldAudit && stored) {
-        const auditMeta = this.registry.get("Audit Log");
-
-        const auditDoc = new Document(auditMeta, {
-          owner: user ?? DEFAULT_USER,
-          creation: now,
-          modified: now,
-          modified_by: user ?? DEFAULT_USER,
-          docstatus: 0,
-        });
-
-        const auditName = await this.naming.generateName(db, auditMeta, auditDoc, now);
         const afterChildren =
           withChildren && mode !== "cancel"
             ? await this.childTables.loadChildren(db, meta, doc.name)
             : beforeChildren;
 
-        await recordAuditLog(db, {
-          name: auditName,
+        await this.auditLogs.record(db, {
           referenceDoctype: meta.name,
           referenceName: doc.name,
           action: mode,
           user: user ?? DEFAULT_USER,
           before: { ...stored, ...beforeChildren },
           after: { ...row, ...afterChildren },
-        });
+        }, now);
       }
     });
 
@@ -1490,16 +1465,7 @@ export class ORM {
       let auditName: string | undefined;
 
       if (shouldAudit) {
-        const auditMeta = this.registry.get("Audit Log");
-        const auditDoc = new Document(auditMeta, {
-          owner: user ?? DEFAULT_USER,
-          creation: now,
-          modified: now,
-          modified_by: user ?? DEFAULT_USER,
-          docstatus: 0,
-        });
-
-        auditName = await this.naming.generateName(db, auditMeta, auditDoc, now);
+        auditName = await this.auditLogs.generateName(db, user, now);
       }
 
       if (this.childTables.hasChildren(meta)) {
@@ -1524,7 +1490,7 @@ export class ORM {
       }
 
       if (shouldAudit && auditName) {
-        await recordAuditLog(db, {
+        await this.auditLogs.recordNamed(db, {
           name: auditName,
           referenceDoctype: meta.name,
           referenceName: name,
