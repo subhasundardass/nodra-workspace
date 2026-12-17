@@ -11,7 +11,7 @@ import type { DocTypeRegistry } from "../core/doctype/registry";
 import type { DocTypeDefinition } from "../core/doctype/schema";
 import { Document } from "../core/document/document";
 import { validateDocument } from "../core/validation/validator";
-import { generateHash, toTableName } from "../core/doctype/naming";
+import { toTableName } from "../core/doctype/naming";
 import { NotFoundError, ValidationError } from "../core/errors";
 import { QueryBuilder } from "../database/query-builder";
 import { withTransaction } from "../database/transaction";
@@ -109,7 +109,6 @@ const allowOnSubmit = (f: Field): boolean =>
   !!(f as { allow_on_submit?: boolean }).allow_on_submit;
 const toMs = (v: unknown): number =>
   v instanceof Date ? v.getTime() : new Date(v as string).getTime();
-const pad2 = (n: number): string => String(n).padStart(2, "0");
 
 /** Validate an identifier (injection-safe). Lowercase names are quoted, others left as-is. */
 function ident(name: string): string {
@@ -1355,7 +1354,7 @@ export class ORM {
           docstatus: 0,
         });
 
-        const auditName = await this.generateName(auditMeta, auditDoc, now);
+        const auditName = await this.naming.generateName(db, auditMeta, auditDoc, now);
         const afterChildren =
           withChildren && mode !== "cancel"
             ? await this.childTables.loadChildren(db, meta, doc.name)
@@ -1490,7 +1489,7 @@ export class ORM {
           docstatus: 0,
         });
 
-        auditName = await this.generateName(auditMeta, auditDoc, now);
+        auditName = await this.naming.generateName(db, auditMeta, auditDoc, now);
       }
 
       if (this.childTables.hasChildren(meta)) {
