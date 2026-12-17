@@ -359,6 +359,113 @@ describe("ORM list result counts", () => {
 });
 
 
+describe("ORM query field permissions", () => {
+  function createFieldPermissionOrm() {
+    const meta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Employee",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+        { fieldname: "salary", fieldtype: "Currency", label: "Salary" },
+      ],
+      field_permissions: [
+        { role: "Clerk", read: ["status"], write: ["status"] },
+      ],
+    };
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(meta);
+    const orm = new ORM(db, registry, {
+      enforceFieldPermissions: true,
+      getSession: () => ({ user: "clerk@example.com", roles: ["Clerk"] }),
+    });
+    return { orm, query, meta, registry, db };
+  }
+
+  it("rejects selecting a restricted field before executing SQL", async () => {
+    const { orm, query } = createFieldPermissionOrm();
+
+    await expect(
+      orm.getAll("Employee", { fields: ["salary"] }),
+    ).rejects.toThrow("not permitted to read Employee.salary");
+
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("rejects aggregate aliases over restricted fields", async () => {
+    const { orm, query } = createFieldPermissionOrm();
+
+    await expect(
+      orm.getAll("Employee", { fields: ["sum(salary) as total_salary"] }),
+    ).rejects.toThrow("not permitted to read Employee.salary");
+
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("rejects filtering and sorting by restricted fields", async () => {
+    const { orm, query } = createFieldPermissionOrm();
+
+    await expect(
+      orm.getAll("Employee", {
+        filters: { salary: [">", 1000] },
+        orderBy: "salary desc",
+      }),
+    ).rejects.toThrow("not permitted to read Employee.salary");
+
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("rejects restricted fields used only for grouping or counting", async () => {
+    const { orm, query } = createFieldPermissionOrm();
+
+    await expect(
+      orm.getListCount("Employee", { fields: ["salary"], groupBy: "salary" }),
+    ).rejects.toThrow("not permitted to read Employee.salary");
+    await expect(
+      orm.getCount("Employee", { salary: [">", 1000] }),
+    ).rejects.toThrow("not permitted to read Employee.salary");
+
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("allows selecting and aggregating fields granted to the role", async () => {
+    const { orm, query } = createFieldPermissionOrm();
+
+    await expect(
+      orm.getAll("Employee", { fields: ["status", "count(*) as total"] }),
+    ).resolves.toEqual([]);
+
+    expect(query).toHaveBeenCalledOnce();
+  });
+
+  it("fails closed for conditional field permissions in query expressions", async () => {
+    const { query, meta, registry, db } = createFieldPermissionOrm();
+    const conditionalMeta = {
+      ...meta,
+      field_permissions: [
+        {
+          role: "Clerk",
+          read: ["salary", "status"],
+          write: ["status"],
+          condition: "doc.owner === user.email",
+        },
+      ],
+    };
+    const conditionalRegistry = new DocTypeRegistry();
+    conditionalRegistry.register(conditionalMeta);
+    const orm = new ORM(db, conditionalRegistry, {
+      enforceFieldPermissions: true,
+      getSession: () => ({ user: "clerk@example.com", roles: ["Clerk"] }),
+    });
+
+    await expect(
+      orm.getAll("Employee", { fields: ["sum(salary) as total_salary"] }),
+    ).rejects.toThrow("not permitted to read Employee.salary");
+    expect(query).not.toHaveBeenCalled();
+  });
+});
+
 describe("ORM stable pagination and sort validation", () => {
   function makeQueryRows() {
     const meta: DocTypeDefinition = {
