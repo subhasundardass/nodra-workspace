@@ -204,7 +204,7 @@ export class ORM {
         );
       }
 
-      const session = tx.session();
+      const session = tx.documentPermissions.session();
 
       if (!session?.user) {
         throw new PermissionError(
@@ -224,7 +224,7 @@ export class ORM {
         throw new NotFoundError(meta.name, doc.name);
       }
 
-      tx.checkDocAccess(meta, "write", (key) => stored[key]);
+      tx.documentPermissions.checkDocAccess(meta, "write", (key: string) => stored[key]);
 
       const children = tx.childTables.hasChildren(meta)
         ? await tx.childTables.loadChildren(tx.q, meta, doc.name)
