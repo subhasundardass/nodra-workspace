@@ -751,7 +751,7 @@ describe("ORM child field write permissions", () => {
     const client = {
       query: vi.fn(async (sql: string) => {
         statements.push(sql);
-        if (sql.startsWith("SELECT * FROM tab_employee WHERE")) {
+        if (sql.includes("tab_employee") && sql.includes("FOR UPDATE")) {
           return {
             rows: [{ name: "EMP-1", status: "Active", docstatus: 0 }] as never[],
             rowCount: 1,
