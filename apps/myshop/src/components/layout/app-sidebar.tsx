@@ -37,12 +37,12 @@ export default function AppSidebar() {
   const filteredGroups = useFilteredNavGroups(navGroups);
 
   return (
-    <Sidebar variant="inset" collapsible="icon">
+    <Sidebar variant="sidebar" collapsible="icon">
       {/* Header */}
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
+            <SidebarMenuButton size="lg" className="h-9 px-2" asChild>
               <Link to="/dashboard/overview" aria-label="Dashboard">
                 <div className="bg-primary text-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center rounded-md">
                   <Leaf className="size-4" />
@@ -64,7 +64,7 @@ export default function AppSidebar() {
       {/* Navigation Tree */}
       <SidebarContent className="overflow-x-hidden">
         {filteredGroups.map((group) => (
-          <SidebarGroup key={group.label || "ungrouped"} className="py-0">
+          <SidebarGroup key={group.label || "ungrouped"} className="px-1 py-0">
             {group.label && (
               <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             )}
@@ -82,7 +82,7 @@ export default function AppSidebar() {
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
                   size="lg"
-                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                  className="h-9 px-2 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                 >
                   <div className="bg-muted flex aspect-square size-8 shrink-0 items-center justify-center rounded-full">
                     <Icons.account className="size-4" />
