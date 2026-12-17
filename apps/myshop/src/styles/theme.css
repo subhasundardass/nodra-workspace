@@ -11,22 +11,18 @@ body {
   --header-height: calc(var(--spacing, 0.25rem) * 12 + 1px);
 }
 
-/*
- * Increase structural contrast across themes. The previous neutral borders
- * were too subtle on lower-quality displays, especially around inputs,
- * tables, panels and the sidebar.
- */
+/* Keep structural borders visible without making the interface feel heavy. */
 :root[data-theme] {
-  --border: color-mix(in oklab, var(--foreground) 26%, var(--background));
-  --input: color-mix(in oklab, var(--foreground) 34%, var(--background));
-  --sidebar-border: color-mix(in oklab, var(--foreground) 24%, var(--sidebar));
+  --border: color-mix(in oklab, var(--foreground) 18%, var(--background));
+  --input: color-mix(in oklab, var(--foreground) 24%, var(--background));
+  --sidebar-border: color-mix(in oklab, var(--foreground) 18%, var(--sidebar));
 }
 
 .dark[data-theme],
 [data-theme].dark {
-  --border: color-mix(in oklab, var(--foreground) 24%, var(--background));
-  --input: color-mix(in oklab, var(--foreground) 36%, var(--background));
-  --sidebar-border: color-mix(in oklab, var(--foreground) 25%, var(--sidebar));
+  --border: color-mix(in oklab, var(--foreground) 18%, var(--background));
+  --input: color-mix(in oklab, var(--foreground) 25%, var(--background));
+  --sidebar-border: color-mix(in oklab, var(--foreground) 19%, var(--sidebar));
 }
 
 /* ERP content should remain readable; muted colors are reserved for metadata. */
