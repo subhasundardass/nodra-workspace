@@ -142,7 +142,7 @@ export function registerDispatchMethods(registry: MethodRegistry): void {
 
       const [saleBooks, dispatches, parties, brokers, transporters, lots] =
         await Promise.all([
-          app.orm.getList("SaleBook", { limit: 1000, offset: 0 }),
+          app.orm.getList("SaleBook", { limit: 10000, offset: 0 }),
           app.orm.getList("Dispatch", { limit: 1000, offset: 0 }),
           app.orm.getList("Party", { limit: 1000, offset: 0 }),
           app.orm.getList("Broker", { limit: 1000, offset: 0 }),
