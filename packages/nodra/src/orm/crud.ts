@@ -10,7 +10,6 @@ import type { Database } from "../database/connection";
 import type { DocTypeRegistry } from "../core/doctype/registry";
 import type { DocTypeDefinition } from "../core/doctype/schema";
 import { Document } from "../core/document/document";
-import { validateDocument } from "../core/validation/validator";
 import { toTableName } from "../core/doctype/naming";
 import { NotFoundError, ValidationError } from "../core/errors";
 import { QueryBuilder } from "../database/query-builder";
@@ -20,6 +19,7 @@ import { FieldPermissionService } from "./permissions/field-permission-service";
 import { LinkValidator } from "./links/link-validator";
 import { ChildTableRepository } from "./child-table/repository";
 import { DocumentLifecycleHooks } from "./lifecycle/document-hooks";
+import { DocumentValidationLifecycle } from "./lifecycle/document-validation";
 import { NamingSeriesService } from "./naming/series";
 import { DocumentMapper } from "./mapping/document-mapper";
 import type { Queryable, Row } from "./child-table/repository";
@@ -136,6 +136,7 @@ export class ORM {
   private readonly options: ORMOptions;
   private readonly childTables: ChildTableRepository;
   private readonly lifecycleHooks: DocumentLifecycleHooks;
+  private readonly validationLifecycle: DocumentValidationLifecycle;
   private readonly naming: NamingSeriesService;
   private readonly auditLogs: AuditLogService;
   private readonly mapper: DocumentMapper;
@@ -157,6 +158,7 @@ export class ORM {
     this.options = options;
     this.childTables = new ChildTableRepository(registry, !!options.childTables);
     this.lifecycleHooks = new DocumentLifecycleHooks(registry, options.documentEventHooks);
+    this.validationLifecycle = new DocumentValidationLifecycle(this.lifecycleHooks);
     this.naming = new NamingSeriesService();
     this.auditLogs = new AuditLogService(registry, this.naming);
     this.mapper = new DocumentMapper(!!options.childTables, options.documentFactory);
@@ -362,14 +364,8 @@ export class ORM {
       }
     }
 
-    // Lifecycle: pre-validation
-    await this.lifecycleHooks.runEvent(doc, "before_validate");
-    await doc.beforeValidate();
-    await doc.validate();
-    await this.lifecycleHooks.runEvent(doc, "validate");
-
-    // Framework validation
-    validateDocument(doc, meta);
+    // Run controller, application, and framework validation in lifecycle order.
+    await this.validationLifecycle.validate(doc, meta);
 
     if (this.options.validateLinks) {
       await this.linkValidator.validate(this.q, doc, meta);
@@ -1060,12 +1056,7 @@ export class ORM {
     // Run validation for updates and submissions.
     // Cancellation follows its dedicated lifecycle.
     if (mode !== "cancel") {
-      await this.lifecycleHooks.runEvent(doc, "before_validate");
-      await doc.beforeValidate();
-      await doc.validate();
-      await this.lifecycleHooks.runEvent(doc, "validate");
-
-      validateDocument(doc, meta);
+      await this.validationLifecycle.validate(doc, meta);
 
       if (this.options.validateLinks) {
         await this.linkValidator.validate(this.q, doc, meta);
