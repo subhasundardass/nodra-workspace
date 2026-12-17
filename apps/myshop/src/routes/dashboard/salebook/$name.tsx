@@ -138,7 +138,7 @@ function SaleEntryRoute() {
 
       toast.success("Sale Entry updated successfully.");
 
-      await navigate({ to: "/dashboard/salebook" });
+      await navigate({ to: "/dashboard/salebook", search: { page: 1, pageSize: 20 } });
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to update Sale Entry.",
@@ -197,7 +197,7 @@ function SaleEntryRoute() {
       }}
       saving={saving}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/salebook" })}
+      onCancel={() => navigate({ to: "/dashboard/salebook", search: { page: 1, pageSize: 20 } })}
     >
       {(form) => <SaleEntryForm form={form} lot={lot} isEdit availableLots={[]} />}
     </DocTypeFormTemplate>
