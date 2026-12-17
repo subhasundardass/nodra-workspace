@@ -89,20 +89,15 @@ const getFormattedFileType = (fileType: string, fileName: string): string => {
     return ext || 'FILE';
   }
 
-  const cleanType = typePart
-    .replace('vnd.openxmlformats-officedocument.', '')
-    .replace('vnd.ms-', '')
-    .replace('x-', '')
-    .replace('document.', '')
-    .replace('presentation.', '')
-    .replace('application.', '')
-    (typePart.replace('vnd.openxmlformats-officedocument.', '')
+  const cleanType =
+    typePart
+      .replace('vnd.openxmlformats-officedocument.', '')
       .replace('vnd.ms-', '')
       .replace('x-', '')
       .replace('document.', '')
       .replace('presentation.', '')
       .replace('application.', '')
-      .split('.')[0] ?? ext) || 'FILE';
+      .split('.')[0] ?? ext;
 
   return cleanType.toUpperCase().substring(0, 8);
 };
