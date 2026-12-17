@@ -42,7 +42,7 @@ export function GlobalToolbar({
   const visibleActions = actions.filter((action) => !action.hidden);
 
   return (
-    <header className="grid w-full min-w-0 grid-cols-1 gap-3 border-none bg-transparent pb-2 xl:grid-cols-[minmax(12rem,0.28fr)_minmax(0,1fr)] xl:items-center">
+    <header className="grid w-full min-w-0 grid-cols-1 gap-3 border-none bg-transparent pb-2 md:grid-cols-[minmax(10rem,0.25fr)_minmax(0,1fr)] md:items-center">
       {/* Page title */}
       <div className="flex min-w-0 items-start gap-3">
         {onBack && (
@@ -78,7 +78,7 @@ export function GlobalToolbar({
       </div>
 
       {/* Page controls */}
-      <div className="flex min-w-0 flex-wrap items-center justify-start gap-2 xl:justify-end">
+      <div className="flex min-w-0 flex-wrap items-center justify-start gap-2 md:justify-end">
         {toolbarContent && (
           <div className="w-full min-w-0 xl:flex-1">
             {toolbarContent}
