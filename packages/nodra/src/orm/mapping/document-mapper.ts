@@ -5,7 +5,7 @@ import type { Row } from "../child-table/repository";
 
 type Field = DocTypeDefinition["fields"][number];
 const isTable = (field: Field): boolean =>
-  field.fieldtype === "Table" || field.fieldtype === "Table MultiSelect";
+  field.fieldtype === "Table";
 
 /** Converts persisted parent rows to Documents and Documents back to row data. */
 export class DocumentMapper {
