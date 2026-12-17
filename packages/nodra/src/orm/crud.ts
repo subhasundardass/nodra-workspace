@@ -1674,33 +1674,40 @@ export class ORM {
     fieldname: string | Row,
     value?: unknown,
   ): Promise<void> {
+    // Authorization, mutation, and audit logging must observe one locked row
+    // and commit or roll back together.
+    if (!this.inTx) {
+      return this.transaction((tx) => tx.setValue(doctype, name, fieldname, value));
+    }
+
     const meta = this.registry.get(doctype);
     this.assertNotVirtual(meta, "update");
-    const tableName = toTableName(doctype);
-    const now = new Date();
-    const user = this.user();
-
+    const tableName = toTableName(meta.name);
     const updates: Row =
-      typeof fieldname === "string" ? { [fieldname]: value } : fieldname;
-
+      typeof fieldname === "string" ? { [fieldname]: value } : { ...fieldname };
     const cols = Object.keys(updates);
 
-    if (cols.length === 0) {
-      return;
+    if (cols.length === 0) return;
+
+    if (cols.includes("docstatus")) {
+      throw new DocStatusError(
+        `Cannot change docstatus through setValue(). ` +
+          `Use submit(), cancel() or a workflow transition.`,
+      );
+    }
+
+    const workflow = this.workflowComponents(meta);
+    if (workflow && cols.includes(workflow.stateField)) {
+      throw new WorkflowExecutionError(
+        `Cannot change "${workflow.stateField}" through setValue(). ` +
+          `Use orm.transition(doc, action).`,
+      );
     }
 
     const protectedFields = new Set([
-      "name",
-      "owner",
-      "creation",
-      "modified",
-      "modified_by",
-      "idx",
-      "parent",
-      "parenttype",
-      "parentfield",
+      "name", "owner", "creation", "modified", "modified_by", "idx",
+      "parent", "parenttype", "parentfield",
     ]);
-
     const writableColumns = new Set(
       meta.fields.filter(hasColumn).map((field) => field.fieldname),
     );
@@ -1711,7 +1718,6 @@ export class ORM {
           `Cannot change framework-managed field "${meta.name}.${col}" with setValue().`,
         );
       }
-
       if (!writableColumns.has(col)) {
         throw new ValidationError(
           `Cannot set unknown or non-column field "${meta.name}.${col}" with setValue().`,
@@ -1719,67 +1725,58 @@ export class ORM {
       }
     }
 
+    // Lock first, then authorize against the exact persisted state being
+    // updated. This prevents a permission-check/update race.
+    const stored = await this.q.queryOne<Row>(
+      `SELECT * FROM ${tableName} WHERE name = $1 FOR UPDATE`,
+      [name],
+    );
+    if (!stored) throw new NotFoundError(meta.name, name);
+
+    this.checkDocAccess(meta, "write", (key) => stored[key]);
+
     if (this.options.enforceFieldPermissions && meta.field_permissions?.length) {
-      const stored = await this.q.queryOne<Row>(
-        `SELECT * FROM ${tableName} WHERE name = $1`,
-        [name],
-      );
-
-      if (!stored) {
-        throw new NotFoundError(meta.name, name);
-      }
-
-      this.checkDocAccess(meta, "write", (key) => stored[key]);
-      const permissionDoc = this.mapper.rowToDocument(meta, { ...stored, ...updates });
+      const permissionDoc = this.mapper.rowToDocument(meta, {
+        ...stored,
+        ...updates,
+      });
       this.fieldPermissions.assertWriteAccess(meta, permissionDoc, cols);
-    } else {
-      await this.assertDocAccess(meta, name, "write");
     }
 
-    if (cols.includes("docstatus")) {
-      throw new DocStatusError(
-        `Cannot change docstatus through setValue(). ` +
-          `Use submit(), cancel() or a workflow transition.`,
-      );
-    }
+    const now = new Date();
+    const user = this.user();
+    const data: Row = { ...updates, modified: now };
+    if (user) data.modified_by = user;
 
-    // Workflow states must be changed using transition().
-    const workflow = this.workflowComponents(meta);
-
-    if (workflow && cols.includes(workflow.stateField)) {
-      throw new WorkflowExecutionError(
-        `Cannot change "${workflow.stateField}" through setValue(). ` +
-          `Use orm.transition(doc, action).`,
-      );
-    }
-
-    if (typeof fieldname === "string" && !user) {
-      await this.q.execute(
-        `UPDATE ${tableName} SET ${this.safeColumn(fieldname)} = $1, modified = $2 WHERE name = $3`,
-        [value, now, name],
-      );
-      return;
-    }
-
-    const sets = cols.map((col, index) => `${ident(col)} = $${index + 1}`);
-    const params: unknown[] = cols.map((col) => updates[col]);
-
-    let n = cols.length;
-
-    sets.push(`modified = $${++n}`);
-    params.push(now);
-
-    if (user) {
-      sets.push(`modified_by = $${++n}`);
-      params.push(user);
-    }
-
+    const sets = Object.keys(data).map(
+      (col, index) => `${ident(col)} = ${index + 1}`,
+    );
+    const params: unknown[] = Object.keys(data).map((col) => data[col]);
     params.push(name);
 
-    await this.q.execute(
-      `UPDATE ${tableName} SET ${sets.join(", ")} WHERE name = $${n + 1}`,
+    const rows = await this.q.query<Row>(
+      `UPDATE ${tableName} SET ${sets.join(", ")} WHERE name = ${params.length} RETURNING *`,
       params,
     );
+    const updated = rows[0];
+    if (!updated) throw new NotFoundError(meta.name, name);
+
+    // Keep setValue's documented no-hooks/no-validation behavior, while
+    // ensuring its audit entry shares the mutation transaction.
+    if (meta.name !== "Audit Log") {
+      await this.auditLogs.record(
+        this.q,
+        {
+          referenceDoctype: meta.name,
+          referenceName: name,
+          action: "update",
+          user: user ?? "Administrator",
+          before: stored,
+          after: updated,
+        },
+        now,
+      );
+    }
   }
 
   // ===========================================================================
