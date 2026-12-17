@@ -656,29 +656,29 @@ describe("ORM stable pagination and sort validation", () => {
 
 describe("ORM metadata-backed SQL identifiers", () => {
   it("rejects SQL fragments in selected field paths before querying", async () => {
-    const { orm, query } = createOrm();
+    const { orm, client } = createOrm();
     await expect(
       orm.getAll("Audit Log", { fields: ["action; DROP TABLE users"] }),
     ).rejects.toThrow("Invalid field path");
-    expect(query).not.toHaveBeenCalled();
+    expect(client.query).not.toHaveBeenCalled();
   });
 
   it("rejects unknown columns before querying", async () => {
-    const { orm, query } = createOrm();
+    const { orm, client } = createOrm();
     await expect(
       orm.getAll("Audit Log", { fields: ["not_a_real_field"] }),
     ).rejects.toThrow('Unknown or non-column field "Audit Log.not_a_real_field"');
-    expect(query).not.toHaveBeenCalled();
+    expect(client.query).not.toHaveBeenCalled();
   });
 
   it("validates fields used in ORDER BY and GROUP BY against metadata", async () => {
-    const { orm, query } = createOrm();
+    const { orm, client } = createOrm();
     await expect(
       orm.getAll("Audit Log", { orderBy: "missing_column desc" }),
     ).rejects.toThrow('Unknown or non-column field "Audit Log.missing_column"');
     await expect(
       orm.getAll("Audit Log", { groupBy: "missing_column" }),
     ).rejects.toThrow('Unknown or non-column field "Audit Log.missing_column"');
-    expect(query).not.toHaveBeenCalled();
+    expect(client.query).not.toHaveBeenCalled();
   });
 });
