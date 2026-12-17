@@ -947,7 +947,7 @@ describe("ORM pagination input validation", () => {
   });
 
   it("accepts zero limit and offset", async () => {
-    const query = vi.fn(async () => []);
+    const query = vi.fn(async (_sql: string, _params?: unknown[]): Promise<unknown[]> => []);
     const db = { query } as unknown as Database;
     const registry = new DocTypeRegistry();
     registry.register(createMeta());
