@@ -13,8 +13,8 @@ type SalesReturnRecord = {
   name: string;
   return_date: string | null;
   sales_invoice: string;
-  buyer_details?: { title?: string } | null;
-  broker_details?: { title?: string } | null;
+  buyer_title?: string;
+  broker_title?: string;
   total_bags: number;
   total_kgs: number;
   return_amount: number;
@@ -61,14 +61,14 @@ function createColumns(): ColumnDef<SalesReturnRecord>[] {
     },
     {
       id: "buyer",
-      accessorFn: (row) => row.buyer_details?.title ?? "",
+      accessorFn: (row) => row.buyer_title ?? "",
       header: ({ column }) => <DataTableColumnHeader column={column} title="Buyer" />,
       cell: ({ getValue }) => display(getValue()),
       size: 180,
     },
     {
       id: "broker",
-      accessorFn: (row) => row.broker_details?.title ?? "",
+      accessorFn: (row) => row.broker_title ?? "",
       header: ({ column }) => <DataTableColumnHeader column={column} title="Broker" />,
       cell: ({ getValue }) => display(getValue()),
       size: 150,
