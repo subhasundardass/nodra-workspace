@@ -42,7 +42,7 @@ export function GlobalToolbar({
   const visibleActions = actions.filter((action) => !action.hidden);
 
   return (
-    <header className="grid w-full min-w-0 grid-cols-1 gap-3 border-none bg-transparent pb-2 md:grid-cols-[25%_minmax(0,1fr)] md:items-center">
+    <header className="grid w-full min-w-0 grid-cols-1 gap-3 border-none bg-transparent pb-2 xl:grid-cols-[minmax(12rem,0.28fr)_minmax(0,1fr)] xl:items-center">
       {/* Left: Title - 25% */}
       <div className="flex min-w-0 items-start gap-3">
         {onBack && (
@@ -60,7 +60,7 @@ export function GlobalToolbar({
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-xl font-semibold tracking-tight">
+            <h1 className="min-w-0 break-words text-lg font-semibold tracking-tight sm:text-xl">
               {title}
             </h1>
 
@@ -78,8 +78,12 @@ export function GlobalToolbar({
       </div>
 
       {/* Right: Actions - 75% */}
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-        {toolbarContent}
+      <div className="flex min-w-0 flex-wrap items-center justify-start gap-2 xl:justify-end">
+        {toolbarContent && (
+          <div className="w-full min-w-0 xl:flex-1">
+            {toolbarContent}
+          </div>
+        )}
 
         {visibleActions.map((action) => {
           const Icon = action.icon;

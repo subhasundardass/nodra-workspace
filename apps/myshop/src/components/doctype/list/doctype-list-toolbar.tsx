@@ -228,8 +228,8 @@ export function DocTypeListToolbar<TData>({
 
   return (
     <div className="flex flex-col gap-3  p-0">
-      <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
-        <div className="relative min-w-0 flex-1 xl:max-w-xl">
+      <div className="flex min-w-0 flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+        <div className="relative w-full min-w-0 flex-1 xl:max-w-xl">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
@@ -250,10 +250,10 @@ export function DocTypeListToolbar<TData>({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Popover open={filterOpen} onOpenChange={setFilterOpen}>
             <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="sm">
+              <Button type="button" variant="outline" size="sm" className="shrink-0">
                 <Filter className="mr-2 size-4" />
                 Filters
                 {rules.length > 0 && (
@@ -342,7 +342,7 @@ export function DocTypeListToolbar<TData>({
 
           <Popover open={columnsOpen} onOpenChange={setColumnsOpen}>
             <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="sm">
+              <Button type="button" variant="outline" size="sm" className="shrink-0">
                 <Columns3 className="mr-2 size-4" />
                 Columns
               </Button>
@@ -385,7 +385,7 @@ export function DocTypeListToolbar<TData>({
             Export CSV
           </Button> */}
 
-          <Button type="button" variant="outline" size="sm" onClick={exportXls}>
+          <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={exportXls}>
             <Download className="mr-2 size-4" />
             Export XLS
           </Button>
