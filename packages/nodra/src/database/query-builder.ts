@@ -537,7 +537,7 @@ export class QueryBuilder {
       if (this.isWhereClause(condition)) {
         params.push(condition.value);
 
-        fragment = \`${condition.column} ${condition.operator} ${params.length}\`;
+        fragment = condition.column + " " + condition.operator + " $" + params.length;
       } else if (this.isWhereInClause(condition)) {
         // Empty-list semantics:
         // x IN []     -> FALSE
@@ -547,7 +547,7 @@ export class QueryBuilder {
         } else {
           const placeholders = condition.values.map((value) => {
             params.push(value);
-            return \`${params.length}\`;
+            return "$" + params.length;
           });
 
           const keyword = condition.negated ? "NOT IN" : "IN";
@@ -567,7 +567,7 @@ export class QueryBuilder {
         params.push(betweenCondition.to);
         const toIndex = params.length;
 
-        fragment = \`${betweenCondition.column} BETWEEN ${fromIndex} AND ${toIndex}\`;
+        fragment = betweenCondition.column + " BETWEEN $" + fromIndex + " AND $" + toIndex;
       }
 
       if (index === 0) {
