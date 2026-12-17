@@ -8,7 +8,6 @@
 
 import type { Database } from "../database/connection";
 import type { DocTypeRegistry } from "../core/doctype/registry";
-import type { WorkflowActionHooks } from "./workflow-hooks";
 import type { DocTypeDefinition } from "../core/doctype/schema";
 import { Document } from "../core/document/document";
 import { validateDocument } from "../core/validation/validator";
