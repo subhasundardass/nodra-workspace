@@ -724,3 +724,95 @@ describe("ORM setValue atomicity", () => {
     expect(client.query).toHaveBeenCalledWith("ROLLBACK");
   });
 });
+
+describe("ORM delete atomicity and permissions", () => {
+  it("locks and authorizes the persisted row before deleting it", async () => {
+    const { orm, client, statements } = createOrm();
+    client.query.mockImplementation(async (sql: string) => {
+      statements.push(sql);
+      if (sql.startsWith("SELECT *")) {
+        return { rows: [{ name: "AUD-DEL-1", action: "remove", docstatus: 0 }] as never[], rowCount: 1 };
+      }
+      if (sql.startsWith("DELETE FROM tab_audit_log")) {
+        return { rows: [{ name: "AUD-DEL-1" }] as never[], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+
+    await orm.deleteDoc("Audit Log", "AUD-DEL-1");
+
+    const lockIndex = statements.findIndex((sql) => sql.includes("FOR UPDATE"));
+    const deleteIndex = statements.findIndex((sql) => sql.startsWith("DELETE FROM tab_audit_log"));
+    expect(statements[0]).toBe("BEGIN");
+    expect(lockIndex).toBeGreaterThan(0);
+    expect(deleteIndex).toBeGreaterThan(lockIndex);
+    expect(statements.at(-1)).toBe("COMMIT");
+  });
+
+  it("rejects deletion of submitted documents before deleting parent or child rows", async () => {
+    const meta = { ...createMeta(), is_submittable: true };
+    const { orm, client, statements } = createOrm(meta);
+    client.query.mockImplementation(async (sql: string) => {
+      statements.push(sql);
+      if (sql.startsWith("SELECT *")) {
+        return { rows: [{ name: "AUD-DEL-2", action: "submitted", docstatus: 1 }] as never[], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+
+    await expect(orm.deleteDoc(meta.name, "AUD-DEL-2")).rejects.toThrow(
+      "is submitted. Cancel it before deleting",
+    );
+    expect(statements.some((sql) => sql.startsWith("DELETE FROM"))).toBe(false);
+    expect(client.query).toHaveBeenCalledWith("ROLLBACK");
+  });
+
+  it("checks delete permission against the locked persisted document", async () => {
+    const meta = {
+      ...createMeta(),
+      permissions: [{ role: "Reader", read: true }],
+    };
+    const { orm, client, statements } = createOrm(meta, {
+      enforcePermissions: true,
+      getSession: () => ({ user: "reader@example.com", roles: ["Reader"] }),
+    });
+    client.query.mockImplementation(async (sql: string) => {
+      statements.push(sql);
+      if (sql.startsWith("SELECT *")) {
+        return { rows: [{ name: "AUD-DEL-3", owner: "reader@example.com", action: "readable" }] as never[], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+
+    await expect(orm.deleteDoc(meta.name, "AUD-DEL-3")).rejects.toThrow(
+      "has no delete permission",
+    );
+    expect(statements.some((sql) => sql.startsWith("DELETE FROM"))).toBe(false);
+    expect(client.query).toHaveBeenCalledWith("ROLLBACK");
+  });
+
+  it("rolls back deletion when an after-delete application hook fails", async () => {
+    const { orm, client, statements } = createOrm(createMeta(), {
+      documentEventHooks: async (_doctype, event) => {
+        if (event === "after_delete") throw new Error("after-delete hook failed");
+      },
+    });
+    client.query.mockImplementation(async (sql: string) => {
+      statements.push(sql);
+      if (sql.startsWith("SELECT *")) {
+        return { rows: [{ name: "AUD-DEL-4", action: "remove", docstatus: 0 }] as never[], rowCount: 1 };
+      }
+      if (sql.startsWith("DELETE FROM tab_audit_log")) {
+        return { rows: [{ name: "AUD-DEL-4" }] as never[], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+
+    await expect(orm.deleteDoc("Audit Log", "AUD-DEL-4")).rejects.toThrow(
+      "after-delete hook failed",
+    );
+    expect(statements.some((sql) => sql.startsWith("DELETE FROM tab_audit_log"))).toBe(true);
+    expect(statements.at(-1)).toBe("ROLLBACK");
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+});
