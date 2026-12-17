@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DefaultMethodRegistry, formatMethodError, methodErrorStatus } from "./method";
+import { DefaultMethodRegistry, formatMethodError, methodErrorStatus, logging } from "./method";
 
 const request = {
   httpMethod: "POST",
@@ -109,5 +109,32 @@ describe("method error formatting", () => {
     expect(formatMethodError(error)).toMatchObject({
       code: "PERMISSION_DENIED", message: "Not allowed", httpStatus: 403,
     });
+  });
+});
+
+
+describe("method request IDs and diagnostics", () => {
+  it("keeps a supplied request ID in context and logs structured diagnostics", async () => {
+    const registry = new DefaultMethodRegistry();
+    const info = vi.fn();
+    const errorLog = vi.fn();
+    registry.use(logging({ info, error: errorLog }));
+    registry.register("sales.fail", () => { throw new Error("private failure"); });
+    await expect(registry.execute("sales.fail", { request, requestId: "req_sales_123" })).rejects.toThrow("private failure");
+    expect(errorLog).toHaveBeenCalledOnce();
+    expect(errorLog.mock.calls[0]?.[0]).toMatchObject({
+      requestId: "req_sales_123", ok: false,
+      err: { requestId: "req_sales_123", type: "InternalServerError", stack: expect.stringContaining("private failure") },
+    });
+  });
+  it("generates a request ID when the transport does not provide one", async () => {
+    const registry = new DefaultMethodRegistry();
+    let requestId = "";
+    registry.register("sales.read", (ctx) => { requestId = ctx.requestId; return "ok"; });
+    await registry.execute("sales.read", { request });
+    expect(requestId).toMatch(/^[0-9a-f-]{36}$/i);
+  });
+  it("includes request ID when formatting a transport response", () => {
+    expect(formatMethodError(new Error("private"), "req_api")).toMatchObject({ requestId: "req_api", httpStatus: 500 });
   });
 });

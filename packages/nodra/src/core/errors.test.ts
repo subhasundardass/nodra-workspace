@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AppError, AuthenticationError, DatabaseError, DuplicateError, MandatoryError, NodraError, NotFoundError, PermissionError, ValidationError, serializeError } from "./errors";
+import { AppError, AuthenticationError, DatabaseError, DuplicateError, MandatoryError, NodraError, NotFoundError, PermissionError, ValidationError, serializeError, formatErrorDiagnostic } from "./errors";
 
 describe("Nodra error hierarchy", () => {
   it("provides stable codes and HTTP statuses", () => {
@@ -35,4 +35,37 @@ describe("Nodra error hierarchy", () => {
     });
   });
   it("retains instanceof behavior", () => { expect(new NotFoundError("Invoice", "INV-1")).toBeInstanceOf(NodraError); });
+});
+
+
+describe("error source and diagnostics", () => {
+  it("captures a useful source frame without exposing it in API responses", () => {
+    const error = new ValidationError("Invalid input");
+    expect(error.source?.file).toContain("errors.test");
+    expect(error.source?.line).toBeGreaterThan(0);
+    expect(serializeError(error)).not.toHaveProperty("source");
+    expect(serializeError(error)).not.toHaveProperty("stack");
+  });
+  it("preserves an explicit source through a wrapper error", () => {
+    const source = { file: "apps/myshop/sales_invoice.ts", line: 42, column: 9 };
+    const original = new NodraError("Original failure", 400, { source });
+    const wrapped = new DatabaseError("Operation failed", { cause: original });
+    expect(wrapped.source).toEqual(source);
+    expect(formatErrorDiagnostic(wrapped, "req_test")).toMatchObject({
+      requestId: "req_test", source, cause: { type: "NodraError", source },
+    });
+  });
+  it("adds request IDs to safe responses without exposing diagnostics", () => {
+    const response = serializeError(new Error("private details"), "req_123");
+    expect(response).toMatchObject({ requestId: "req_123", httpStatus: 500 });
+    expect(response).not.toHaveProperty("source");
+    expect(response).not.toHaveProperty("stack");
+  });
+  it("formats unknown errors for trusted diagnostics", () => {
+    const error = new Error("driver detail");
+    expect(formatErrorDiagnostic(error, "req_diag")).toMatchObject({
+      type: "InternalServerError", requestId: "req_diag",
+      message: "An unexpected error occurred", stack: expect.stringContaining("driver detail"),
+    });
+  });
 });

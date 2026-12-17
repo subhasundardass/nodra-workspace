@@ -3,12 +3,37 @@
  * Unknown exceptions are sanitized by serializeError() at API boundaries.
  */
 export interface ErrorDetail { field: string; message: string }
-export interface ErrorJSON { type: string; code: string; message: string; httpStatus: number; details?: ErrorDetail[] }
-export interface NodraErrorOptions { code?: string; cause?: unknown }
+export interface ErrorSource { file: string; line: number; column?: number }
+export interface ErrorDiagnostic extends ErrorJSON { source?: ErrorSource; stack?: string; cause?: { type: string; message: string; source?: ErrorSource; stack?: string } }
+export interface ErrorJSON { type: string; code: string; message: string; httpStatus: number; requestId?: string; details?: ErrorDetail[] }
+export interface NodraErrorOptions { code?: string; cause?: unknown; source?: ErrorSource }
+
+
+function sourceFromStack(stack?: string): ErrorSource | undefined {
+  if (!stack) return undefined;
+  for (const rawFrame of stack.split("\n").slice(1)) {
+    const frame = rawFrame.trim().replace(/^at\s+/, "").replace(/^.*\(/, "").replace(/\)$/, "");
+    if (frame.includes("node:internal") || frame.includes("/node_modules/") || frame.includes("\\node_modules\\")) continue;
+    const match = /(.+):(\d+):(\d+)$/.exec(frame);
+    if (!match) continue;
+    const file = match[1].replace(/^file:\/\//, "");
+    if (/[\\/]core[\\/]errors\.(?:[cm]?js|ts)$/.test(file)) continue;
+    const line = Number(match[2]);
+    const column = Number(match[3]);
+    if (file && line > 0 && column > 0) return { file, line, column };
+  }
+  return undefined;
+}
+function getErrorSource(error: unknown): ErrorSource | undefined {
+  if (!(error instanceof Error)) return undefined;
+  if (error instanceof NodraError && error.source) return error.source;
+  return sourceFromStack(error.stack);
+}
 
 export class NodraError extends Error {
   public readonly httpStatus: number;
   public readonly code: string;
+  public readonly source?: ErrorSource;
   constructor(message: string, httpStatus = 500, options: NodraErrorOptions = {}) {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
     this.name = "NodraError";
@@ -20,6 +45,7 @@ export class NodraError extends Error {
       404: "NOT_FOUND",
       409: "INVALID_STATE",
     }[httpStatus] ?? "INTERNAL_ERROR");
+    this.source = options.source ?? getErrorSource(options.cause) ?? sourceFromStack(this.stack);
     Object.setPrototypeOf(this, new.target.prototype);
   }
   toJSON(): ErrorJSON {
@@ -102,16 +128,31 @@ export class AppError extends NodraError {
 }
 
 /** Build a safe API error body; never expose unknown exception messages or causes. */
-export function serializeError(error: unknown): ErrorJSON {
-  if (error instanceof NodraError) return error.toJSON();
+export function serializeError(error: unknown, requestId?: string): ErrorJSON {
+  if (error instanceof NodraError) return requestId ? { ...error.toJSON(), requestId } : error.toJSON();
   if (error && typeof error === "object" && "name" in error) {
     const value = error as { name?: unknown; message?: unknown };
     const name = typeof value.name === "string" ? value.name : "Error";
     const message = typeof value.message === "string" ? value.message : "Request failed";
-    if (name === "PermissionError") return { type: name, code: "PERMISSION_DENIED", message, httpStatus: 403 };
+    if (name === "PermissionError") return { type: name, code: "PERMISSION_DENIED", message, httpStatus: 403, ...(requestId ? { requestId } : {}) };
     if (name === "StaleDocumentError" || name === "DocStatusError" || name === "WorkflowExecutionError") {
-      return { type: name, code: "INVALID_STATE", message, httpStatus: 409 };
+      return { type: name, code: "INVALID_STATE", message, httpStatus: 409, ...(requestId ? { requestId } : {}) };
     }
   }
-  return { type: "InternalServerError", code: "INTERNAL_ERROR", message: "An unexpected error occurred", httpStatus: 500 };
+  return { type: "InternalServerError", code: "INTERNAL_ERROR", message: "An unexpected error occurred", httpStatus: 500, ...(requestId ? { requestId } : {}) };
+}
+
+
+/** Trusted server-side diagnostics. Never send this object to API consumers. */
+export function formatErrorDiagnostic(error: unknown, requestId?: string): ErrorDiagnostic {
+  const safe = serializeError(error, requestId);
+  if (!(error instanceof Error)) return safe;
+  const source = getErrorSource(error);
+  const cause = error.cause instanceof Error ? {
+    type: error.cause.name || "Error",
+    message: error.cause.message,
+    ...(getErrorSource(error.cause) ? { source: getErrorSource(error.cause) } : {}),
+    ...(error.cause.stack ? { stack: error.cause.stack } : {}),
+  } : undefined;
+  return { ...safe, ...(source ? { source } : {}), ...(error.stack ? { stack: error.stack } : {}), ...(cause ? { cause } : {}) };
 }

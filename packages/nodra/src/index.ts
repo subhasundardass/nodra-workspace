@@ -22,9 +22,10 @@ export {
   DatabaseError,
   AppError,
   serializeError,
+  formatErrorDiagnostic,
 } from "./core/errors";
 
-export type { ErrorDetail, ErrorJSON, NodraErrorOptions } from "./core/errors";
+export type { ErrorDetail, ErrorJSON, ErrorSource, ErrorDiagnostic, NodraErrorOptions } from "./core/errors";
 
 // Types
 export type {
