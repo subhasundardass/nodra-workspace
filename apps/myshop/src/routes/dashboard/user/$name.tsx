@@ -73,7 +73,7 @@ function UserEditRoute() {
         roles: values.roles,
       });
       toast.success("User updated successfully.");
-      await navigate({ to: "/dashboard/user" });
+      await navigate({ to: "/dashboard/user", search: { page: 1, pageSize: 20 } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to update user.");
     } finally {
@@ -97,7 +97,7 @@ function UserEditRoute() {
       }}
       saving={saving}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/user" })}
+      onCancel={() => navigate({ to: "/dashboard/user", search: { page: 1, pageSize: 20 } })}
     />
   );
 }
