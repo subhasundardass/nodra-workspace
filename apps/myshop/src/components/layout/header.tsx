@@ -16,10 +16,10 @@ export default function Header() {
   });
 
   return (
-    <header className="sticky top-0 z-20 grid h-11 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border bg-background px-2 text-foreground sm:px-3">
+    <header className="sticky top-0 z-20 grid h-10 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border bg-background px-2 text-foreground sm:px-3">
       <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-        <SidebarTrigger className="size-8 shrink-0 text-foreground hover:bg-accent hover:text-accent-foreground" />
-        <Separator orientation="vertical" className="h-5 shrink-0 bg-border" />
+        <SidebarTrigger className="size-7 shrink-0 text-foreground hover:bg-accent hover:text-accent-foreground" />
+        <Separator orientation="vertical" className="h-4 shrink-0 bg-border" />
         <div className="min-w-0 flex-1 overflow-hidden text-foreground [&_a]:text-muted-foreground [&_a:hover]:text-foreground [&_[data-slot=breadcrumb-page]]:text-foreground [&_svg]:text-muted-foreground">
           <Breadcrumbs />
         </div>
@@ -31,7 +31,7 @@ export default function Header() {
           <ThemeSelector />
         </div>
         <ThemeModeToggle />
-        {user ? <UserNav user={user} /> : <div className="size-8" />}
+        {user ? <UserNav user={user} /> : <div className="size-7" />}
       </div>
     </header>
   );
