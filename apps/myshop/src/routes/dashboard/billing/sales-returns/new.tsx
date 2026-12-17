@@ -2,8 +2,9 @@ import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { callMethod } from "@/lib/call-method";
+import { LinkField } from "@/components/doctype/fields/link-field";
 
-type ReturnItem = { sales_invoice_item:string; lot:string; mark_brand:string; grade:string; available_bags:number; available_kgs:number; rate:number; return_bags:number; return_kgs:number; };
+type ReturnItem = { sales_invoice_item:string; lot:string; mark_brand:string; grade:string; available_bags:number; available_kgs:number; rate:number; return_bags:number; return_kgs:number; default_factory?:string; };
 type InvoiceItems = { buyer:string; broker:string; items:ReturnItem[] };
 export const Route = createFileRoute("/dashboard/billing/sales-returns/new")({ component: NewSalesReturn });
 function NewSalesReturn() {
@@ -49,7 +50,7 @@ function NewSalesReturn() {
       <label className="space-y-1 text-sm">Buyer<input readOnly className="h-8 w-full rounded-md border bg-muted px-2" value={buyer}/></label>
       <label className="space-y-1 text-sm">Broker<input readOnly className="h-8 w-full rounded-md border bg-muted px-2" value={broker}/></label>
       <label className="space-y-1 text-sm">Receiving Location Type<select className="h-8 w-full rounded-md border bg-background px-2" value={locationType} onChange={e=>setLocationType(e.target.value)}><option>Factory</option><option>Warehouse</option></select></label>
-      {locationType==="Factory"?<label className="space-y-1 text-sm">Receiving Factory<input className="h-8 w-full rounded-md border bg-background px-2" value={factory} onChange={e=>setFactory(e.target.value)} placeholder="Factory ID"/></label>:<label className="space-y-1 text-sm">Receiving Warehouse<input className="h-8 w-full rounded-md border bg-background px-2" value={warehouse} onChange={e=>setWarehouse(e.target.value)} placeholder="Warehouse ID"/></label>}
+      {locationType==="Factory"?<label className="space-y-1 text-sm">Receiving Factory<LinkField doctype="Factory" value={factory} onChange={setFactory} placeholder="Select Factory" className="w-full"/></label>:<label className="space-y-1 text-sm">Receiving Warehouse<LinkField doctype="Warehouse" value={warehouse} onChange={setWarehouse} placeholder="Select Warehouse" className="w-full"/></label>}
     </section>
     {loaded&&<><section className="overflow-x-auto rounded-md border bg-card">
       <table className="w-full min-w-[900px] text-sm"><thead className="bg-muted/50"><tr>{["Lot","Brand","Grade","Available Bags","Available Kgs","Return Bags","Return Kgs","Rate","Amount"].map(x=><th key={x} className="px-2 py-2 text-left font-medium">{x}</th>)}</tr></thead>
