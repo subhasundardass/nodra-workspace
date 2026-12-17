@@ -11,6 +11,8 @@ import { normalize, type Cond } from "../query/filters";
 const AGG =
   /^(count|sum|avg|min|max)\(\s*(distinct\s+)?(\*|[A-Za-z_][A-Za-z0-9_.]*)\s*\)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?$/i;
 const ftype = (field: Field): string => field.fieldtype as string;
+const hasColumn = (field: Field): boolean =>
+  !["Table", "Table MultiSelect", "Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading"].includes(ftype(field));
 
 type Row = Record<string, unknown>;
 type Field = DocTypeDefinition["fields"][number];
@@ -37,7 +39,7 @@ export class FieldPermissionService {
    * disclose restricted values without returning the source column.
    */
   assertQueryReadAccess(meta: DocTypeDefinition, options: ListOptions): void {
-    if (!this.options.enforceFieldPermissions) return;
+    if (!this.enabled) return;
 
     const assertPath = (doctype: DocTypeDefinition, path: string): void => {
       if (!path || path === "*") return;
@@ -52,32 +54,32 @@ export class FieldPermissionService {
           // through a relation that is not declared in metadata.
           return;
         }
-        this.fieldPermissions.assertReadAccess(current, [fieldname]);
-        current = this.registry.get(opts(field));
+        this.assertReadAccess(current, [fieldname]);
+        current = this.registry.get(childDoctype(field));
       }
 
-      this.fieldPermissions.assertReadAccess(current, [parts[parts.length - 1]!]);
+      this.assertReadAccess(current, [parts[parts.length - 1]!]);
     };
 
     const assertFilter = (condition: Cond): void => {
       if (condition.doctype && condition.doctype !== meta.name) {
         const childField = meta.fields.find(
-          (field) => isTable(field) && opts(field) === condition.doctype,
+          (field) => isTable(field) && childDoctype(field) === condition.doctype,
         );
         if (childField) {
-          this.fieldPermissions.assertReadAccess(meta, [childField.fieldname]);
+          this.assertReadAccess(meta, [childField.fieldname]);
         }
         const childMeta = this.registry.get(condition.doctype);
-        this.fieldPermissions.assertReadAccess(childMeta, [condition.field]);
+        this.assertReadAccess(childMeta, [condition.field]);
         return;
       }
 
       const parts = condition.field.split(".");
       const table = meta.fields.find((field) => field.fieldname === parts[0] && isTable(field));
       if (table && parts.length === 2) {
-        this.fieldPermissions.assertReadAccess(meta, [table.fieldname]);
-        const childMeta = this.registry.get(opts(table));
-        this.fieldPermissions.assertReadAccess(childMeta, [parts[1]!]);
+        this.assertReadAccess(meta, [table.fieldname]);
+        const childMeta = this.registry.get(childDoctype(table));
+        this.assertReadAccess(childMeta, [parts[1]!]);
         return;
       }
 
@@ -101,7 +103,7 @@ export class FieldPermissionService {
       options.distinct &&
       (!options.fields?.length || options.fields.includes("*"))
     ) {
-      this.fieldPermissions.assertReadAccess(
+      this.assertReadAccess(
         meta,
         meta.fields.filter(hasColumn).map((field) => field.fieldname),
       );
