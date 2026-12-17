@@ -656,6 +656,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/tea-valuation/': typeof DashboardTeaValuationIndexRoute
   '/dashboard/user/': typeof DashboardUserIndexRoute
   '/dashboard/billing/sales-invoice/$name': typeof DashboardBillingSalesInvoiceNameRoute
+  '/dashboard/billing/sales-returns/$name': typeof DashboardBillingSalesReturnsNameRoute
+  '/dashboard/billing/sales-returns/new': typeof DashboardBillingSalesReturnsNewRoute
   '/dashboard/billing/sales-invoice/new': typeof DashboardBillingSalesInvoiceNewRoute
   '/dashboard/inventory/stock-transfer/$name': typeof DashboardInventoryStockTransferNameRoute
   '/dashboard/inventory/stock-transfer/new': typeof DashboardInventoryStockTransferNewRoute
@@ -667,6 +669,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/accounting/receipt-entry/': typeof DashboardAccountingReceiptEntryIndexRoute
   '/dashboard/billing/pending-invoices/': typeof DashboardBillingPendingInvoicesIndexRoute
   '/dashboard/billing/sales-invoice/': typeof DashboardBillingSalesInvoiceIndexRoute
+  '/dashboard/billing/sales-returns/': typeof DashboardBillingSalesReturnsIndexRoute
   '/dashboard/inventory/stock-transfer/': typeof DashboardInventoryStockTransferIndexRoute
   '/dashboard/master/discount/': typeof DashboardMasterDiscountIndexRoute
   '/dashboard/reports/invoice/': typeof DashboardReportsInvoiceIndexRoute
@@ -744,6 +747,7 @@ export interface FileRoutesByTo {
   '/dashboard/accounting/receipt-entry': typeof DashboardAccountingReceiptEntryIndexRoute
   '/dashboard/billing/pending-invoices': typeof DashboardBillingPendingInvoicesIndexRoute
   '/dashboard/billing/sales-invoice': typeof DashboardBillingSalesInvoiceIndexRoute
+  '/dashboard/billing/sales-returns': typeof DashboardBillingSalesReturnsIndexRoute
   '/dashboard/inventory/stock-transfer': typeof DashboardInventoryStockTransferIndexRoute
   '/dashboard/master/discount': typeof DashboardMasterDiscountIndexRoute
   '/dashboard/reports/invoice': typeof DashboardReportsInvoiceIndexRoute
@@ -910,6 +914,10 @@ export interface FileRouteTypes {
     | '/dashboard/tea-valuation/'
     | '/dashboard/user/'
     | '/dashboard/billing/sales-invoice/$name'
+    | '/dashboard/billing/sales-returns/$name'
+    | '/dashboard/billing/sales-returns/new'
+    | '/dashboard/billing/sales-returns/$name'
+    | '/dashboard/billing/sales-returns/new'
     | '/dashboard/billing/sales-invoice/new'
     | '/dashboard/inventory/stock-transfer/$name'
     | '/dashboard/inventory/stock-transfer/new'
@@ -921,6 +929,8 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/receipt-entry/'
     | '/dashboard/billing/pending-invoices/'
     | '/dashboard/billing/sales-invoice/'
+    | '/dashboard/billing/sales-returns/'
+    | '/dashboard/billing/sales-returns/'
     | '/dashboard/inventory/stock-transfer/'
     | '/dashboard/master/discount/'
     | '/dashboard/reports/invoice/'
@@ -998,6 +1008,7 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/receipt-entry'
     | '/dashboard/billing/pending-invoices'
     | '/dashboard/billing/sales-invoice'
+    | '/dashboard/billing/sales-returns'
     | '/dashboard/inventory/stock-transfer'
     | '/dashboard/master/discount'
     | '/dashboard/reports/invoice'
