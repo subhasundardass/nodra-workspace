@@ -40,3 +40,33 @@ describe("QueryBuilder mutation safety", () => {
     ).toThrow("UPDATE and DELETE do not allow an empty NOT IN condition");
   });
 });
+
+
+describe("QueryBuilder boolean condition grouping", () => {
+  it("groups mixed OR and AND conditions in fluent order", () => {
+    const result = new QueryBuilder("users")
+      .select("name")
+      .where("status", "=", "Active")
+      .orWhere("role", "=", "Admin")
+      .where("enabled", "=", true)
+      .build();
+
+    expect(result.sql).toBe(
+      "SELECT name FROM users WHERE ((status = $1 OR role = $2) AND enabled = $3)",
+    );
+    expect(result.params).toEqual(["Active", "Admin", true]);
+  });
+
+  it("keeps all-AND conditions without extra grouping", () => {
+    const result = new QueryBuilder("users")
+      .select("name")
+      .where("status", "=", "Active")
+      .where("enabled", "=", true)
+      .build();
+
+    expect(result.sql).toBe(
+      "SELECT name FROM users WHERE status = $1 AND enabled = $2",
+    );
+    expect(result.params).toEqual(["Active", true]);
+  });
+});
