@@ -37,7 +37,7 @@ export { runWithSession, getSession, runAsAdministrator } from "./session-contex
 export type { SessionContext } from "./session-context";
 
 import { PermissionError, StaleDocumentError, DocStatusError } from "./errors";
-import { getSession, type SessionContext } from "./session-context";
+import { getSession } from "./session-context";
 import { isAdvanced, normalize, type Cond } from "./query/filters";
 
 // ---------------------------------------------------------------------------
@@ -64,17 +64,6 @@ import type {
   GetAllOptions,
 } from "./types";
 
-/** Shape read from doctype meta (all optional, cast so your schema type needs no change). */
-interface PermRule {
-  role: string;
-  read?: boolean;
-  write?: boolean;
-  create?: boolean;
-  delete?: boolean;
-  submit?: boolean;
-  cancel?: boolean;
-  if_owner?: boolean;
-}
 type Mode = "update" | "submit" | "cancel";
 
 type Field = DocTypeDefinition["fields"][number];
