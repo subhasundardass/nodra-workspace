@@ -16,24 +16,22 @@ export default function Header() {
   });
 
   return (
-    <header className="sticky top-0 z-20 flex h-9 shrink-0 items-center justify-between gap-1.5 border-b bg-background px-2.5">
-      <div className="flex min-w-0 items-center gap-1.5">
-        <SidebarTrigger className="-ml-1 size-6" />
-        <Separator orientation="vertical" className="mr-1 h-4" />
-        <div className="min-w-0 truncate">
+    <header className="sticky top-0 z-20 grid h-9 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b bg-background px-2 sm:px-3">
+      <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+        <SidebarTrigger className="size-7 shrink-0" />
+        <Separator orientation="vertical" className="h-4 shrink-0" />
+        <div className="min-w-0 flex-1 overflow-hidden">
           <Breadcrumbs />
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5">
-        <div className="hidden md:flex">
-          <SearchInput />
-        </div>
-        <ThemeModeToggle />
-        <div className="hidden sm:block">
+      <div className="flex shrink-0 items-center gap-1">
+        <SearchInput />
+        <div className="hidden md:block">
           <ThemeSelector />
         </div>
-        {user ? <UserNav user={user} /> : <div className="h-7 w-7" />}
+        <ThemeModeToggle />
+        {user ? <UserNav user={user} /> : <div className="size-7" />}
       </div>
     </header>
   );
