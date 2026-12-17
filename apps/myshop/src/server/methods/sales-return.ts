@@ -1,4 +1,5 @@
 import { Document, type MethodRegistry } from "nodra";
+import type { ORM } from "nodra/orm/crud";
 import { getNodra } from "../nodra-app";
 import { serialise } from "../http";
 
@@ -19,15 +20,15 @@ const asData = (value: unknown): Data => {
   return serialise(value) as Data;
 };
 
-async function getReturnableItems(app: Awaited<ReturnType<typeof getNodra>>, invoiceName: string) {
-  const invoice = await app.orm.getDoc("SalesInvoice", invoiceName);
+async function getReturnableItems(orm: ORM, invoiceName: string) {
+  const invoice = await orm.getDoc("SalesInvoice", invoiceName);
   if (!invoice) throw new Error(`Sales Invoice ${invoiceName} not found.`);
   const invoiceData = asData(invoice);
   if (!confirmed(invoiceData)) throw new Error("Only confirmed Sales Invoices can be returned.");
   const invoiceItems = invoice.get("items");
   if (!Array.isArray(invoiceItems) || invoiceItems.length === 0) throw new Error("The Sales Invoice has no items.");
 
-  const returns = await app.orm.getList("SalesReturn", { filters: { docstatus: 51 }, limit: 10000 });
+  const returns = await orm.getList("SalesReturn", { filters: { docstatus: 51 }, limit: 10000 });
   const returned = new Map<string, { bags: number; kgs: number }>();
   for (const record of returns) {
     const rows = record.get("items");
@@ -72,7 +73,7 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
     const app = await getNodra();
     const invoiceName = text(ctx.args.sales_invoice);
     if (!invoiceName) throw new Error("Sales Invoice is required.");
-    const result = await getReturnableItems(app, invoiceName);
+    const result = await getReturnableItems(app.orm, invoiceName);
     const lots = await app.orm.getList("Lots", { limit: 10000 });
     const lotMap = new Map(lots.map((lot) => [text(lot.get("name")), lot]));
     const rows = result.items.map((item) => {
@@ -108,7 +109,7 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
     const locationDoc = await app.orm.getDoc(locationType, locationType === "Factory" ? factory : warehouse);
     if (!locationDoc) throw new Error("The selected receiving location does not exist.");
 
-    const source = await getReturnableItems(app, invoiceName);
+    const source = await getReturnableItems(app.orm, invoiceName);
     const selected = Array.isArray(data.items) ? data.items as Data[] : [];
     if (!selected.length) throw new Error("Enter at least one returned item.");
     const byId = new Map(source.items.map((item) => [item.sales_invoice_item, item]));
@@ -190,7 +191,7 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
       if (Number(doc.docstatus) !== 0) throw new Error("Only Draft Sales Returns can be confirmed.");
       const data = asData(doc);
       const invoiceName = text(data.sales_invoice);
-      const current = await getReturnableItems(app, invoiceName);
+      const current = await getReturnableItems(tx, invoiceName);
       const rows = Array.isArray(data.items) ? data.items as Data[] : [];
       if (!rows.length) throw new Error("Sales Return has no items.");
       const currentById = new Map(current.items.map((item) => [item.sales_invoice_item, item]));
@@ -198,7 +199,7 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
       const location = locationType === "Factory" ? text(data.receiving_factory) : text(data.receiving_warehouse);
       const locationDoc = await tx.getDoc(locationType, location);
       if (!locationDoc) throw new Error("The receiving location no longer exists.");
-      const meta = tx.registry.get("StockLedger");
+      const meta = app.registry.get("StockLedger");
       const buyer = text(data.buyer);
       const date = text(data.return_date);
       for (const row of rows) {
