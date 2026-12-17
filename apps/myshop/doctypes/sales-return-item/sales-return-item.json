@@ -1,0 +1,104 @@
+{
+  "name": "SalesReturnItem",
+  "module": "App",
+  "description": "Child table containing returned Sales Invoice quantities",
+  "naming_rule": "field",
+  "is_submittable": false,
+  "is_child": true,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "lot",
+  "search_fields": [
+    "lot",
+    "sales_invoice_item"
+  ],
+  "fields": [
+    {
+      "fieldname": "sales_invoice_item",
+      "label": "Sales Invoice Item",
+      "fieldtype": "Data",
+      "reqd": true
+    },
+    {
+      "fieldname": "dispatch",
+      "label": "Dispatch",
+      "fieldtype": "Link",
+      "options": "Dispatch"
+    },
+    {
+      "fieldname": "lot",
+      "label": "Lot",
+      "fieldtype": "Link",
+      "options": "Lots",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "mark_brand",
+      "label": "Mark / Brand",
+      "fieldtype": "Data",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "grade",
+      "label": "Grade",
+      "fieldtype": "Data",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "invoiced_bags",
+      "label": "Invoiced Bags",
+      "fieldtype": "Int",
+      "read_only": true
+    },
+    {
+      "fieldname": "invoiced_kgs",
+      "label": "Invoiced Kgs",
+      "fieldtype": "Float",
+      "precision": 3,
+      "read_only": true
+    },
+    {
+      "fieldname": "previously_returned_bags",
+      "label": "Previously Returned Bags",
+      "fieldtype": "Int",
+      "read_only": true
+    },
+    {
+      "fieldname": "previously_returned_kgs",
+      "label": "Previously Returned Kgs",
+      "fieldtype": "Float",
+      "precision": 3,
+      "read_only": true
+    },
+    {
+      "fieldname": "return_bags",
+      "label": "Return Bags",
+      "fieldtype": "Int",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "return_kgs",
+      "label": "Return Kgs",
+      "fieldtype": "Float",
+      "precision": 3,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "rate",
+      "label": "Original Rate",
+      "fieldtype": "Currency",
+      "read_only": true
+    },
+    {
+      "fieldname": "amount",
+      "label": "Return Amount",
+      "fieldtype": "Currency",
+      "read_only": true,
+      "in_list_view": true
+    }
+  ]
+}
