@@ -682,3 +682,45 @@ describe("ORM metadata-backed SQL identifiers", () => {
     expect(client.query).not.toHaveBeenCalled();
   });
 });
+
+
+describe("ORM setValue atomicity", () => {
+  it("locks and authorizes the persisted row before updating it in one transaction", async () => {
+    const { orm, client, statements } = createOrm();
+    const stored = { name: "AUD-1", action: "before" };
+    const updated = { name: "AUD-1", action: "after" };
+
+    client.query.mockImplementation(async (sql: string) => {
+      statements.push(sql);
+      if (sql.startsWith("SELECT *")) {
+        return { rows: [stored], rowCount: 1 };
+      }
+      if (sql.startsWith("UPDATE")) {
+        return { rows: [updated], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+
+    await orm.setValue("Audit Log", "AUD-1", "action", "after");
+
+    const lockIndex = statements.findIndex((sql) => sql.includes("FOR UPDATE"));
+    const updateIndex = statements.findIndex((sql) => sql.startsWith("UPDATE"));
+
+    expect(statements[0]).toBe("BEGIN");
+    expect(lockIndex).toBeGreaterThan(0);
+    expect(updateIndex).toBeGreaterThan(lockIndex);
+    expect(statements.at(-1)).toBe("COMMIT");
+  });
+
+  it("rejects unknown fields without selecting or updating a document", async () => {
+    const { orm, client, statements } = createOrm();
+
+    await expect(
+      orm.setValue("Audit Log", "AUD-1", "unknown_field", "value"),
+    ).rejects.toThrow('Cannot set unknown or non-column field "Audit Log.unknown_field"');
+
+    expect(statements.some((sql) => sql.includes("FOR UPDATE"))).toBe(false);
+    expect(statements.some((sql) => sql.startsWith("UPDATE"))).toBe(false);
+    expect(client.query).toHaveBeenCalledWith("ROLLBACK");
+  });
+});
