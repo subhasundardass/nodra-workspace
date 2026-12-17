@@ -315,11 +315,8 @@ export class Database {
    * Wrap database errors consistently.
    */
   private wrapQueryError(error: unknown): DatabaseError {
-    return new DatabaseError(
-      error instanceof Error ? error.message : String(error),
-      {
-        cause: error instanceof Error ? error : undefined,
-      },
-    );
+    return new DatabaseError("Database query failed", {
+      cause: error instanceof Error ? error : new Error(String(error)),
+    });
   }
 }
