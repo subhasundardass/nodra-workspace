@@ -43,7 +43,7 @@ export function GlobalToolbar({
 
   return (
     <header className="grid w-full min-w-0 grid-cols-1 gap-3 border-none bg-transparent pb-2 xl:grid-cols-[minmax(12rem,0.28fr)_minmax(0,1fr)] xl:items-center">
-      {/* Left: Title - 25% */}
+      {/* Page title */}
       <div className="flex min-w-0 items-start gap-3">
         {onBack && (
           <Button
@@ -77,7 +77,7 @@ export function GlobalToolbar({
         </div>
       </div>
 
-      {/* Right: Actions - 75% */}
+      {/* Page controls */}
       <div className="flex min-w-0 flex-wrap items-center justify-start gap-2 xl:justify-end">
         {toolbarContent && (
           <div className="w-full min-w-0 xl:flex-1">
@@ -94,6 +94,7 @@ export function GlobalToolbar({
               type="button"
               size="sm"
               variant={action.variant ?? "outline"}
+              className="shrink-0"
               disabled={action.disabled}
               onClick={action.onClick}
             >
