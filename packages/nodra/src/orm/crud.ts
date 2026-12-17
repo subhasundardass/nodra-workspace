@@ -2119,6 +2119,19 @@ export class ORM {
       }
     }
 
+    // DISTINCT over the whole row can reveal differences in hidden
+    // columns through result cardinality, even when those columns are later
+    // removed from each returned object.
+    if (
+      options.distinct &&
+      (!options.fields?.length || options.fields.includes("*"))
+    ) {
+      this.fieldPermissions.assertReadAccess(
+        meta,
+        meta.fields.filter(hasColumn).map((field) => field.fieldname),
+      );
+    }
+
     for (const condition of [
       ...normalize(options.filters),
       ...normalize(options.orFilters),
