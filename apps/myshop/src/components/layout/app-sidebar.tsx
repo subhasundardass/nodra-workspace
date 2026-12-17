@@ -62,11 +62,11 @@ export default function AppSidebar() {
       </SidebarHeader>
 
       {/* Navigation Tree */}
-      <SidebarContent className="overflow-x-hidden">
+      <SidebarContent className="overflow-x-hidden gap-2">
         {filteredGroups.map((group) => (
-          <SidebarGroup key={group.label || "ungrouped"} className="px-1 py-0">
+          <SidebarGroup key={group.label || "ungrouped"} className="gap-1.5 px-2 py-2">
             {group.label && (
-              <SidebarGroupLabel className="!h-6 !text-[14px] !font-medium rounded-md bg-sidebar-accent/60 text-sidebar-accent-foreground">{group.label}</SidebarGroupLabel>
+              <SidebarGroupLabel className="!h-7 !text-[14px] !font-medium mb-1 rounded-md bg-sidebar-accent/60 px-2 text-sidebar-accent-foreground">{group.label}</SidebarGroupLabel>
             )}
 
             <AppSidebarTree items={group.items} />
