@@ -218,6 +218,7 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
           warehouse: locationType === "Warehouse" ? location : "",
           movement_type: "Return In", bags, quantity,
           voucher_type: "SalesReturn", voucher_no: name, voucher_detail_no: itemId,
+          sales_invoice: invoiceName, buyer,
           is_reversal: false, against_ledger: "", remarks: description,
         }));
       }
@@ -256,6 +257,7 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
           movement_type: "Return Out", bags: -bags, quantity: -quantity,
           voucher_type: "SalesReturn", voucher_no: name,
           voucher_detail_no: text(entry.get("voucher_detail_no")),
+          sales_invoice: invoiceName, buyer: text(data.buyer),
           is_reversal: true, against_ledger: ledgerName, remarks: description,
         }));
       }
