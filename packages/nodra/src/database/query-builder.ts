@@ -570,18 +570,14 @@ export class QueryBuilder {
         fragment = betweenCondition.column + " BETWEEN $" + fromIndex + " AND $" + toIndex;
       }
 
-      if (index === 0) {
-        parts.push(fragment);
-      } else {
-        parts.push(`${condition.connector} ${fragment}`);
-      }
+      parts.push(fragment);
     }
 
     // Preserve the fluent chain's left-to-right boolean semantics. Without
     // grouping, SQL gives AND higher precedence than OR and can change results.
     const hasOr = this.conditions.some((condition) => condition.connector === "OR");
     if (!hasOr) {
-      return ` WHERE ${parts.join(" ")}`;
+      return ` WHERE ${parts.map((part, index) => index === 0 ? part : `${this.conditions[index]!.connector} ${part}`).join(" ")}`;
     }
 
     let expression = parts[0]!;
