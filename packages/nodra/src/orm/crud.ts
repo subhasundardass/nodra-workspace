@@ -87,7 +87,18 @@ const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const AGG =
   /^(count|sum|avg|min|max)\(\s*(distinct\s+)?(\*|[A-Za-z_][A-Za-z0-9_.]*)\s*\)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?$/i;
 
+const NO_COLUMN = new Set([
+  "Table",
+  "Table MultiSelect",
+  "Section Break",
+  "Column Break",
+  "Tab Break",
+  "HTML",
+  "Button",
+  "Heading",
+]);
 const ftype = (f: Field): string => f.fieldtype as string;
+const hasColumn = (f: Field): boolean => !NO_COLUMN.has(ftype(f));
 const isTable = (f: Field): boolean =>
   ftype(f) === "Table" || ftype(f) === "Table MultiSelect";
 const opts = (f: Field): string =>
