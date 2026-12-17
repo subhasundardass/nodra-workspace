@@ -11,7 +11,7 @@ describe('report column formatting', () => {
         fieldtype: 'Currency',
         currency: 'INR',
       }),
-    ).toBe(' $1,250.00'.replace(' $', '₹'));
+    ).toBe('₹1,250.00');
   });
 
   it('keeps USD as the default for existing report definitions', () => {
