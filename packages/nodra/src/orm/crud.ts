@@ -24,12 +24,8 @@ import { NamingSeriesService } from "./naming/series";
 import { DocumentMapper } from "./mapping/document-mapper";
 import type { Queryable, Row } from "./child-table/repository";
 
-import {
-  toWorkflowDefinition,
-  WorkflowExecutor,
-  WorkflowManager,
-  WorkflowExecutionError,
-} from "../workflow";
+import { WorkflowExecutionError } from "../workflow";
+import { createWorkflowLifecycle } from "./lifecycle/workflow-lifecycle";
 
 // ---------------------------------------------------------------------------
 // Errors and session context
@@ -204,7 +200,7 @@ export class ORM {
       const meta = tx.registry.get(doc.doctype);
       tx.assertNotVirtual(meta, "transition");
 
-      const workflow = tx.workflowComponents(meta);
+      const workflow = createWorkflowLifecycle(meta);
 
       if (!workflow) {
         throw new WorkflowExecutionError(
@@ -341,7 +337,7 @@ export class ORM {
     }
 
     // Initialize workflow state before validation and lifecycle hooks.
-    const workflow = this.workflowComponents(meta);
+    const workflow = createWorkflowLifecycle(meta);
 
     if (workflow) {
       const workflowDoc: Record<string, unknown> = {
@@ -1040,7 +1036,7 @@ export class ORM {
     const user = this.user();
     const submittable = this.isSubmittable(meta);
     const loadedModified: unknown = doc.modified;
-    const workflow = this.workflowComponents(meta);
+    const workflow = createWorkflowLifecycle(meta);
 
     // Traditional submit/cancel operations require a submittable DocType.
     if (mode !== "update" && !submittable) {
@@ -1766,7 +1762,7 @@ export class ORM {
       );
     }
 
-    const workflow = this.workflowComponents(meta);
+    const workflow = createWorkflowLifecycle(meta);
     if (workflow && cols.includes(workflow.stateField)) {
       throw new WorkflowExecutionError(
         `Cannot change "${workflow.stateField}" through setValue(). ` +
@@ -2443,27 +2439,6 @@ export class ORM {
   ): Promise<T> {
     if (this.inTx || !transactional) return fn(this.q); // already in (or no need for) a transaction
     return withTransaction(this.db, fn);
-  }
-
-  /**
-   * Workflow Components
-   */
-
-  private workflowComponents(meta: DocTypeDefinition) {
-    const definition = toWorkflowDefinition(meta);
-
-    if (!definition) {
-      return undefined;
-    }
-
-    const manager = new WorkflowManager();
-    manager.registerWorkflow(definition);
-
-    return {
-      manager,
-      executor: new WorkflowExecutor(manager),
-      stateField: definition.workflow_state_field || "workflow_state",
-    };
   }
 
   private workflowTransitionKey(doctype: string, name: string): string {
