@@ -454,6 +454,8 @@ export class QueryBuilder {
   }
 
   private buildUpdate(): BuildResult {
+    this.assertSafeMutationConditions();
+
     if (this.conditions.length === 0) {
       throw new DatabaseError(
         "UPDATE without a WHERE clause is not allowed for safety",
@@ -488,6 +490,8 @@ export class QueryBuilder {
   }
 
   private buildDelete(): BuildResult {
+    this.assertSafeMutationConditions();
+
     if (this.conditions.length === 0) {
       throw new DatabaseError(
         "DELETE without a WHERE clause is not allowed for safety",
@@ -605,6 +609,26 @@ export class QueryBuilder {
   // ---------------------------------------------------------------------------
   // Validation helpers
   // ---------------------------------------------------------------------------
+
+  /**
+   * Empty NOT IN compiles to TRUE for read-query semantics. Reject it for
+   * mutations so it cannot accidentally turn a restrictive WHERE into a
+   * full-table UPDATE or DELETE.
+   */
+  private assertSafeMutationConditions(): void {
+    const hasEmptyNotIn = this.conditions.some(
+      (condition) =>
+        this.isWhereInClause(condition) &&
+        condition.negated &&
+        condition.values.length === 0,
+    );
+
+    if (hasEmptyNotIn) {
+      throw new DatabaseError(
+        "UPDATE and DELETE do not allow an empty NOT IN condition",
+      );
+    }
+  }
 
   private validateValuesArray(values: unknown[]): unknown[] {
     if (!Array.isArray(values)) {
