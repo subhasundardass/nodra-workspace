@@ -97,6 +97,22 @@ const toMs = (v: unknown): number =>
   v instanceof Date ? v.getTime() : new Date(v as string).getTime();
 
 /** Validate an identifier (injection-safe). Lowercase names are quoted, others left as-is. */
+function parseOrderBy(orderBy: string): Array<{ field: string; direction: "asc" | "desc" }> {
+  const value = orderBy.trim();
+  if (!value) return [];
+  return value.split(",").map((part) => {
+    const expression = part.trim();
+    if (!expression) throw new Error("Invalid orderBy expression: empty sort expression");
+    const tokens = expression.split(/\s+/);
+    if (tokens.length > 2 || !tokens[0]) throw new Error(`Invalid orderBy expression: ${expression}`);
+    const [field, rawDirection] = tokens as [string, string?];
+    if (rawDirection !== undefined && !["asc", "desc"].includes(rawDirection.toLowerCase())) {
+      throw new Error(`Invalid orderBy direction: ${rawDirection}`);
+    }
+    return { field, direction: rawDirection?.toLowerCase() === "desc" ? "desc" : "asc" };
+  });
+}
+
 function ident(name: string): string {
   if (!IDENT.test(name)) throw new Error(`Invalid field name: ${name}`);
   return /[A-Z]/.test(name) ? name : `"${name}"`;
@@ -558,14 +574,10 @@ export class ORM {
       }
 
       // Order by.
-      if (options?.orderBy) {
-        const parts = options.orderBy.split(/\s+/);
-        const column = parts[0]!;
-        const direction = (
-          parts[1]?.toLowerCase() === "desc" ? "desc" : "asc"
-        ) as "asc" | "desc";
+      for (const sort of parseOrderBy(options?.orderBy ?? "")) {
 
-        qb.orderBy(column, direction);
+        qb.orderBy(sort.field, sort.direction);
+
       }
 
       qb.limit(1);
@@ -706,13 +718,10 @@ export class ORM {
     }
 
     // Order by
-    if (options?.orderBy) {
-      const parts = options.orderBy.split(/\s+/);
-      const column = parts[0]!;
-      const direction = (
-        parts[1]?.toLowerCase() === "desc" ? "desc" : "asc"
-      ) as "asc" | "desc";
-      qb.orderBy(column, direction);
+    for (const sort of parseOrderBy(options?.orderBy ?? "")) {
+
+      qb.orderBy(sort.field, sort.direction);
+
     }
 
     // Pagination
@@ -1949,25 +1958,11 @@ export class ORM {
     ctx: Ctx,
     aggAliases: Set<string>,
   ): string {
-    if (!orderBy) return "";
-    const parts = orderBy
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((s) => {
-        const tokens = s.split(/\s+/);
-        if (tokens.length > 2) {
-          throw new Error(`Invalid orderBy expression: ${s}`);
-        }
-        const [path, dir] = tokens as [string, string?];
-        if (dir !== undefined && !["asc", "desc"].includes(dir.toLowerCase())) {
-          throw new Error(`Invalid orderBy direction: ${dir}`);
-        }
-        const col = aggAliases.has(path)
-          ? `"${path}"`
-          : this.ref(meta, path, ctx);
-        return `${col} ${dir?.toLowerCase() === "desc" ? "DESC" : "ASC"}`;
-      });
+    if (!orderBy?.trim()) return "";
+    const parts = parseOrderBy(orderBy).map(({ field, direction }) => {
+      const col = aggAliases.has(field) ? `"${field}"` : this.ref(meta, field, ctx);
+      return `${col} ${direction.toUpperCase()}`;
+    });
     return parts.length ? ` ORDER BY ${parts.join(", ")}` : "";
   }
 

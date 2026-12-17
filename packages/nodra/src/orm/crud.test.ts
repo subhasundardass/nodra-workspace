@@ -644,6 +644,24 @@ describe("ORM stable pagination and sort validation", () => {
     expect(query.mock.calls[0]![0]).not.toContain("t.name ASC");
   });
 
+  it.each(["status sideways", "status asc extra", "status,,name", ",status", "status,"])(
+    "rejects malformed sort expressions before querying: %s",
+    async (orderBy) => {
+      const { query, queryRows } = makeQueryRows();
+      await expect(queryRows({ orderBy })).rejects.toThrow(/Invalid orderBy/);
+      expect(query).not.toHaveBeenCalled();
+    },
+  );
+
+  it("validates sorting on the ordinary getList and getFirst paths", async () => {
+    const { orm, client } = createOrm();
+    await expect(orm.getList("Audit Log", { orderBy: "action sideways" }))
+      .rejects.toThrow("Invalid orderBy direction: sideways");
+    await expect(orm.getFirst("Audit Log", { orderBy: "action asc extra" }))
+      .rejects.toThrow("Invalid orderBy expression: action asc extra");
+    expect(client.query).not.toHaveBeenCalled();
+  });
+
   it("rejects unsupported sort directions instead of silently treating them as ascending", async () => {
     const { query, queryRows } = makeQueryRows();
 
