@@ -90,7 +90,7 @@ export default function WorkspaceTabs() {
               to={tab.path as never}
               role="tab"
               aria-selected={active}
-              className="min-w-0 flex-1 truncate text-xs font-medium"
+              className="min-w-0 flex-1 truncate text-[12px] font-medium"
             >
               {tab.title}
             </Link>
