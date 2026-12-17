@@ -2,7 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { callMethod } from "@/lib/call-method";
 
 type SalesReturnRow = {
-  name: string; return_date: string; sales_invoice: string; buyer_title?: string;
+  name: string; return_date: string; sales_invoice: string; buyer_title?: string; broker: string;
   total_bags: number; total_kgs: number; return_amount: number; workflow_state: string;
 };
 export const Route = createFileRoute("/dashboard/billing/sales-returns/" as any)({
@@ -22,7 +22,7 @@ function SalesReturnsPage() {
     </div>
     <div className="overflow-x-auto rounded-md border bg-card">
       <table className="w-full min-w-[760px] text-sm">
-        <thead className="bg-muted/50 text-left"><tr>{["Return No.","Return Date","Sales Invoice","Buyer","Bags","Kgs","Amount","Status"].map(x=><th key={x} className="px-3 py-2 font-medium">{x}</th>)}</tr></thead>
+        <thead className="bg-muted/50 text-left"><tr>{["Return No.","Return Date","Sales Invoice","Buyer","Broker","Bags","Kgs","Amount","Status"].map(x=><th key={x} className="px-3 py-2 font-medium">{x}</th>)}</tr></thead>
         <tbody>{records.map(row=><tr key={row.name} className="border-t hover:bg-muted/30">
           <td className="px-3 py-2 font-medium"><Link className="text-primary hover:underline" to={"/dashboard/billing/sales-returns/$name" as any} params={{name:row.name}}>{row.name}</Link></td>
           <td className="px-3 py-2">{row.return_date || "—"}</td><td className="px-3 py-2">{row.sales_invoice}</td><td className="px-3 py-2">{row.buyer_title || "—"}</td>
