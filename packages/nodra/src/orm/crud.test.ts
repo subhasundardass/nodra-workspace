@@ -693,10 +693,10 @@ describe("ORM setValue atomicity", () => {
     client.query.mockImplementation(async (sql: string) => {
       statements.push(sql);
       if (sql.startsWith("SELECT *")) {
-        return { rows: [stored], rowCount: 1 };
+        return { rows: [stored] as never[], rowCount: 1 };
       }
       if (sql.startsWith("UPDATE")) {
-        return { rows: [updated], rowCount: 1 };
+        return { rows: [updated] as never[], rowCount: 1 };
       }
       return { rows: [], rowCount: 0 };
     });
