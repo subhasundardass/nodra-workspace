@@ -55,19 +55,19 @@ export function hasFieldPermission(
   if (!rule) return false;
 
   const allowedFields = action === "read" ? rule.read : rule.write;
+  const hasAccess =
+    allowedFields.includes("*") || allowedFields.includes(fieldname);
 
-  if (allowedFields.includes("*")) return true;
+  if (!hasAccess) return false;
 
-  const hasAccess = allowedFields.includes(fieldname);
-
-  if (hasAccess && rule.condition) {
+  if (rule.condition) {
     // Query preflight has no row context. Fail closed rather than allowing a
     // conditional field into aggregates, filters, sorting, or grouping.
     if (!document) return false;
     return evaluateCondition(rule.condition, document, user);
   }
 
-  return hasAccess;
+  return true;
 }
 
 export function getVisibleFields(
