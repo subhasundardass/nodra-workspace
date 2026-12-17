@@ -163,12 +163,16 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
     const limit = Math.min(Math.max(Math.trunc(num(ctx.args.limit) || 100), 1), 1000);
     const offset = Math.max(0, Math.trunc(num(ctx.args.offset)));
     const records = await app.orm.getList("SalesReturn", { limit, offset, orderBy: "return_date desc" });
-    const parties = await app.orm.getList("Party", { limit: 10000 });
+    const [parties, brokers] = await Promise.all([
+      app.orm.getList("Party", { limit: 10000 }),
+      app.orm.getList("Broker", { limit: 10000 }),
+    ]);
     const partyMap = new Map(parties.map((p) => [text(p.get("name")), text(p.get("title") || p.get("party_name"))]));
+    const brokerMap = new Map(brokers.map((p) => [text(p.get("name")), text(p.get("title") || p.get("broker_name"))]));
     return {
       documents: records.map((record) => {
         const data = asData(record);
-        return { ...data, buyer_title: partyMap.get(text(data.buyer)) || text(data.buyer) };
+        return { ...data, buyer_title: partyMap.get(text(data.buyer)) || text(data.buyer), broker_title: brokerMap.get(text(data.broker)) || text(data.broker) };
       }),
       total_count: await app.orm.getCount("SalesReturn"),
       limit, offset,
