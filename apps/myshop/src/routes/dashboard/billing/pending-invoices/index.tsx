@@ -7,7 +7,7 @@ import {
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
 
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 
 import {
   createColumns,
@@ -15,6 +15,9 @@ import {
 } from "@/features/salesinvoice/pending-invoice-columns";
 
 export const Route = createFileRoute("/dashboard/billing/pending-invoices/")({
+  pendingMs: 0,
+  pendingMinMs: 300,
+  pendingComponent: DocTypeListPending,
   loader: async () => {
     const listResult = await callMethod<{
       documents: PendingInvoiceGroup[];
