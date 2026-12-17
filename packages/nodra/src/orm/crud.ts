@@ -83,16 +83,6 @@ type Field = DocTypeDefinition["fields"][number];
 /** Default user for auto-populated fields when no session context is available. */
 const DEFAULT_USER = "Administrator";
 
-const NO_COLUMN = new Set([
-  "Table",
-  "Table MultiSelect",
-  "Section Break",
-  "Column Break",
-  "Tab Break",
-  "HTML",
-  "Button",
-  "Heading",
-]);
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const AGG =
   /^(count|sum|avg|min|max)\(\s*(distinct\s+)?(\*|[A-Za-z_][A-Za-z0-9_.]*)\s*\)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?$/i;
@@ -100,7 +90,6 @@ const AGG =
 const ftype = (f: Field): string => f.fieldtype as string;
 const isTable = (f: Field): boolean =>
   ftype(f) === "Table" || ftype(f) === "Table MultiSelect";
-const hasColumn = (f: Field): boolean => !NO_COLUMN.has(ftype(f));
 const opts = (f: Field): string =>
   (f as { options?: string }).options as string;
 const allowOnSubmit = (f: Field): boolean =>
