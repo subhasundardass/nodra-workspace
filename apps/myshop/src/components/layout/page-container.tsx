@@ -4,7 +4,7 @@ import type { InfobarContent } from "@/components/ui/infobar";
 
 function PageSkeleton() {
   return (
-    <div className="flex flex-1 animate-pulse flex-col gap-4 p-4 md:px-6">
+    <div className="flex flex-1 animate-pulse flex-col gap-3 p-[var(--ui-page-padding)]">
       <div className="flex items-center justify-between">
         <div>
           <div className="bg-muted mb-2 h-8 w-48 rounded" />
@@ -53,7 +53,7 @@ export default function PageContainer({
   const hasHeader = pageTitle || pageHeaderAction;
 
   return (
-    <div className="flex flex-1 flex-col bg-[#f3f3f3] p-4 md:px-4 dark:bg-[#1c1c1c]">
+    <div className="flex min-w-0 flex-1 flex-col bg-muted/30 p-[var(--ui-page-padding)]">
       {content}
     </div>
   );

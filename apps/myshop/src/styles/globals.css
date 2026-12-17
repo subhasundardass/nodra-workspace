@@ -14,9 +14,11 @@
   --font-sans: "Inter", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
-  --app-font-scale: 1;
-  --app-spacing-scale: 1;
-  --app-control-scale: 1;
+  /* Universal compact ERP design tokens */
+  --ui-font-size: 13px; --ui-font-size-sm: 12px; --ui-font-size-xs: 11px;
+  --ui-control-sm: 28px; --ui-control-md: 32px; --ui-control-lg: 36px;
+  --ui-table-header: 32px; --ui-table-row: 30px; --ui-page-padding: 16px;
+  --ui-section-gap: 12px; --ui-field-gap: 8px; --ui-card-padding: 12px; --ui-radius: 4px;
 
   --sidebar: hsl(0 0% 98%);
   --sidebar-foreground: hsl(240 5.3% 26.1%);
@@ -40,44 +42,6 @@
 }
 
 /* ============================================
-   Responsive Density
-   ============================================ */
-
-/* Standard desktop */
-:root {
-  --app-font-scale: 0.94;
-  --app-spacing-scale: 0.94;
-  --app-control-scale: 0.94;
-}
-
-/* Laptop and lower-resolution desktop */
-@media (max-width: 1399px) {
-  :root {
-    --app-font-scale: 0.92;
-    --app-spacing-scale: 0.9;
-    --app-control-scale: 0.92;
-  }
-}
-
-/* Small laptop and tablet */
-@media (max-width: 1023px) {
-  :root {
-    --app-font-scale: 0.9;
-    --app-spacing-scale: 0.88;
-    --app-control-scale: 0.9;
-  }
-}
-
-/* Mobile */
-@media (max-width: 767px) {
-  :root {
-    --app-font-scale: 0.9;
-    --app-spacing-scale: 0.82;
-    --app-control-scale: 0.85;
-  }
-}
-
-/* ============================================
    Base Styles
    ============================================ */
 
@@ -89,7 +53,7 @@
   }
 
   html {
-    font-size: calc(100% * var(--app-font-scale));
+    font-size: 100%;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
@@ -98,6 +62,7 @@
     @apply bg-background text-foreground;
     min-width: 320px;
     font-family: var(--font-sans);
+    font-size: var(--ui-font-size);
   }
 
   a,
@@ -136,46 +101,6 @@
 
   ::-webkit-scrollbar-thumb:hover {
     background-color: var(--muted-foreground);
-  }
-}
-
-/* ============================================
-   Mobile Styles
-   ============================================ */
-
-@media (max-width: 767px) {
-  body,
-  input,
-  textarea,
-  select {
-    font-size: 0.875rem;
-  }
-
-  table {
-    font-size: 0.8125rem;
-  }
-
-  th,
-  td {
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
-
-  [role="dialog"] {
-    max-width: calc(100vw - 1rem);
-  }
-
-  main,
-  section,
-  article {
-    min-width: 0;
-  }
-
-  p,
-  label,
-  td,
-  th {
-    overflow-wrap: break-word;
   }
 }
 
@@ -270,9 +195,9 @@
 [data-slot="sidebar-group-label"] {
   height: 24px;
   padding: 5px 8px 3px;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-size: var(--ui-font-size-sm);
+  font-weight: 600;
+  letter-spacing: 0.035em;
 }
 
 [data-slot="sidebar-menu"] {
@@ -284,7 +209,7 @@
   height: 28px;
   gap: 7px;
   padding: 0 8px;
-  font-size: 14px;
+  font-size: var(--ui-font-size);
   font-weight: 500;
   line-height: 1.2;
 }
@@ -310,7 +235,7 @@
   height: 26px;
   padding-left: 7px;
   padding-right: 7px;
-  font-size: 14px;
+  font-size: var(--ui-font-size);
   font-weight: 500;
 }
 
@@ -322,6 +247,8 @@
 @media (max-width: 767px) {
   [data-slot="sidebar-header"],
   [data-slot="sidebar-footer"] {
-    padding: 8px;
+    padding: 6px;
   }
 }
+
+@media (max-width: 767px) { :root { --ui-page-padding: 12px; } }

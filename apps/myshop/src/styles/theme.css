@@ -8,14 +8,14 @@ body {
 }
 
 :root {
-  --header-height: calc(var(--spacing, 0.25rem) * 12 + 1px);
+  --header-height: 40px;
 }
 
 /* Keep structural borders visible without making the interface feel heavy. */
 :root[data-theme] {
-  --border: color-mix(in oklab, var(--foreground) 18%, var(--background));
-  --input: color-mix(in oklab, var(--foreground) 24%, var(--background));
-  --sidebar-border: color-mix(in oklab, var(--foreground) 18%, var(--sidebar));
+  --border: color-mix(in oklab, var(--foreground) 14%, var(--background));
+  --input: color-mix(in oklab, var(--foreground) 18%, var(--background));
+  --sidebar-border: color-mix(in oklab, var(--foreground) 14%, var(--sidebar));
 }
 
 .dark[data-theme],
@@ -37,10 +37,6 @@ body {
   --sidebar-foreground: oklch(0.16 0 0);
 }
 
-/* Apply theme fonts to body for all themes. */
-[data-theme] body {
-  --font-sans: initial;
-  --font-mono: initial;
-  --font-serif: initial;
-  font-family: var(--font-sans);
-}
+/* Typography and density are application-wide; themes only change visual color identity. */
+[data-theme] { --font-sans: "Inter", sans-serif; --font-mono: "JetBrains Mono", monospace; --radius: calc(var(--ui-radius) + 2px); }
+body { font-family: "Inter", sans-serif; }
