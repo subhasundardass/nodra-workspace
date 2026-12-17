@@ -1522,9 +1522,14 @@ export class ORM {
   ): Promise<number> {
     const meta = this.registry.get(doctype); // validate doctype exists
     this.assertNotVirtual(meta, "count records in");
+    this.assertQueryReadAccess(meta, { filters, orFilters });
     const tableName = toTableName(doctype);
 
-    if (isAdvanced({ filters, orFilters }) || this.options.enforcePermissions) {
+    if (
+      isAdvanced({ filters, orFilters }) ||
+      this.options.enforcePermissions ||
+      (this.options.enforceFieldPermissions && !!meta.field_permissions?.length)
+    ) {
       const ctx = new Ctx();
       const where = this.buildWhere(
         meta,
@@ -1564,6 +1569,9 @@ export class ORM {
    * existing callers retain their established behavior.
    */
   async getListCount(doctype: string, options: ListOptions = {}): Promise<number> {
+    const meta = this.registry.get(doctype);
+    this.assertNotVirtual(meta, "count records in");
+    this.assertQueryReadAccess(meta, options);
     const hasAggregate = !!options.fields?.some((field) => AGG.test(field.trim()));
     if (!options.groupBy && !options.distinct && !hasAggregate) {
       return this.getCount(doctype, options.filters, options.orFilters);
@@ -1997,6 +2005,7 @@ export class ORM {
   private async queryRows(doctype: string, o: ListOptions): Promise<Row[]> {
     const meta = this.registry.get(doctype);
     this.assertNotVirtual(meta, "query");
+    this.assertQueryReadAccess(meta, o);
     const ctx = new Ctx();
     const aggAliases = new Set<string>();
     const numeric: string[] = [];
@@ -2052,6 +2061,88 @@ export class ORM {
       }
     }
     return rows.map((row) => this.fieldPermissions.filterReadableFields(meta, row));
+  }
+
+  /**
+   * Enforce field permissions before SQL runs. Post-query row filtering alone
+   * is insufficient because aggregates, predicates, sorting and grouping can
+   * disclose restricted values without returning the source column.
+   */
+  private assertQueryReadAccess(meta: DocTypeDefinition, options: ListOptions): void {
+    if (!this.options.enforceFieldPermissions) return;
+
+    const assertPath = (doctype: DocTypeDefinition, path: string): void => {
+      if (!path || path === "*") return;
+      const parts = path.split(".");
+      let current = doctype;
+
+      for (let index = 0; index < parts.length - 1; index++) {
+        const fieldname = parts[index]!;
+        const field = current.fields.find((item) => item.fieldname === fieldname);
+        if (!field || ftype(field) !== "Link") {
+          // The SQL compiler will report invalid paths. Do not infer access
+          // through a relation that is not declared in metadata.
+          return;
+        }
+        this.fieldPermissions.assertReadAccess(current, [fieldname]);
+        current = this.registry.get(opts(field));
+      }
+
+      this.fieldPermissions.assertReadAccess(current, [parts[parts.length - 1]!]);
+    };
+
+    const assertFilter = (condition: Cond): void => {
+      if (condition.doctype && condition.doctype !== meta.name) {
+        const childMeta = this.registry.get(condition.doctype);
+        this.fieldPermissions.assertReadAccess(childMeta, [condition.field]);
+        return;
+      }
+
+      const parts = condition.field.split(".");
+      const table = meta.fields.find((field) => field.fieldname === parts[0] && isTable(field));
+      if (table && parts.length === 2) {
+        const childMeta = this.registry.get(opts(table));
+        this.fieldPermissions.assertReadAccess(childMeta, [parts[1]!]);
+        return;
+      }
+
+      assertPath(meta, condition.field);
+    };
+
+    for (const field of options.fields ?? []) {
+      const aggregate = AGG.exec(field.trim());
+      if (aggregate) {
+        const argument = aggregate[3]!;
+        if (argument !== "*") assertPath(meta, argument);
+      } else if (field !== "*") {
+        assertPath(meta, field.trim());
+      }
+    }
+
+    for (const condition of [
+      ...normalize(options.filters),
+      ...normalize(options.orFilters),
+    ]) {
+      assertFilter(condition);
+    }
+
+    if (options.groupBy) {
+      for (const path of options.groupBy.split(",").map((item) => item.trim())) {
+        assertPath(meta, path);
+      }
+    }
+
+    if (options.orderBy) {
+      for (const item of options.orderBy.split(",")) {
+        const path = item.trim().split(/\\s+/)[0]!;
+        // Aggregate aliases are checked through their selected expressions.
+        const isAggregateAlias = (options.fields ?? []).some((field) => {
+          const match = AGG.exec(field.trim());
+          return match?.[4] === path;
+        });
+        if (!isAggregateAlias) assertPath(meta, path);
+      }
+    }
   }
 
   /** "name" | "link.col" | "*" | "sum(amount) as total" | "count(*)" | "count(distinct member)" */
