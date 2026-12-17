@@ -105,7 +105,7 @@ function TreeNode({
             asChild
             tooltip={item.title}
             isActive={isActive}
-            className="gap-1.5 px-2"
+            className="h-7 min-h-7 gap-1.5 px-2 text-[12px]"
           >
             <Link to={(item.url || "#") as any}>
               {Icon && <Icon />}
@@ -163,7 +163,7 @@ function TreeNode({
             <SidebarMenuButton
               tooltip={item.title}
               isActive={activeBranch}
-              className="group/tree"
+              className="h-7 min-h-7 group/tree px-2 text-[12px]"
             >
               {Icon && <Icon />}
               <span>{item.title}</span>
@@ -173,7 +173,7 @@ function TreeNode({
           </CollapsibleTrigger>
 
           <CollapsibleContent>
-            <div className="relative ml-4 mt-1 space-y-1 border-l pl-3">
+            <div className="relative ml-4 mt-0.5 space-y-0 border-l pl-3">
               {item.items?.map((child) => (
                 <TreeNode
                   key={child.title}
@@ -197,7 +197,7 @@ function TreeNode({
           <button
             type="button"
             className={[
-              "group/tree flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm",
+              "group/tree flex min-h-7 h-7 w-full items-center gap-2 rounded-md px-2 text-left text-[12px]",
               // "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               activeBranch ? "font-medium _text-sidebar-accent-foreground" : "",
             ].join(" ")}
@@ -215,7 +215,7 @@ function TreeNode({
         </CollapsibleTrigger>
 
         <CollapsibleContent>
-          <div className="relative ml-3 mt-1 space-y-1 border-l pl-3">
+          <div className="relative ml-3 mt-0.5 space-y-0 border-l pl-3">
             {item.items?.map((child) => (
               <TreeNode
                 key={child.title}
@@ -251,7 +251,7 @@ function TreeNode({
         to={(item.url || "#") as any}
         aria-label={item.title}
         className={[
-          "flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
+          "flex min-h-7 h-7 w-full items-center gap-1.5 rounded-md px-2 text-[12px] transition-colors",
           "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
           isActive
             ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"

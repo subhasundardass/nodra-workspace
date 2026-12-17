@@ -26,6 +26,36 @@ function evaluateCondition(
   }
 }
 
+function matchingRules(
+  doctype: DocTypeDefinition,
+  user: UserContext,
+): FieldPermissionRule[] {
+  return (doctype.field_permissions ?? []).filter((rule) =>
+    user.roles.includes(rule.role),
+  );
+}
+
+function ruleAllowsField(
+  rule: FieldPermissionRule,
+  fieldname: string,
+  action: FieldPermissionAction,
+  document?: Record<string, unknown>,
+  user?: UserContext,
+): boolean {
+  const allowedFields = action === "read" ? rule.read : rule.write;
+  if (!allowedFields.includes("*") && !allowedFields.includes(fieldname)) {
+    return false;
+  }
+
+  // Conditions need a row context. Without one, fail closed.
+  if (rule.condition) {
+    if (!document || !user) return false;
+    return evaluateCondition(rule.condition, document, user);
+  }
+
+  return true;
+}
+
 export function hasFieldPermission(
   doctype: DocTypeDefinition,
   fieldname: string,
@@ -48,57 +78,40 @@ export function hasFieldPermission(
     return true;
   }
 
-  const rule = doctype.field_permissions?.find((r) =>
-    user.roles.includes(r.role),
+  // Permissions from multiple roles are additive: any matching role may
+  // grant access. A conditional grant must pass for this document.
+  return matchingRules(doctype, user).some((rule) =>
+    ruleAllowsField(rule, fieldname, action, document, user),
   );
-
-  if (!rule) return false;
-
-  const allowedFields = action === "read" ? rule.read : rule.write;
-
-  if (allowedFields.includes("*")) return true;
-
-  const hasAccess = allowedFields.includes(fieldname);
-
-  if (hasAccess && rule.condition && document) {
-    return evaluateCondition(rule.condition, document, user);
-  }
-
-  return hasAccess;
 }
 
 export function getVisibleFields(
   doctype: DocTypeDefinition,
   user: UserContext,
 ): string[] {
-  const rule = doctype.field_permissions?.find((r) =>
-    user.roles.includes(r.role),
-  );
-
-  if (!rule) return [];
-
-  if (rule.read.includes("*")) {
-    return doctype.fields.map((f) => f.fieldname);
+  const rules = matchingRules(doctype, user).filter((rule) => !rule.condition);
+  if (rules.some((rule) => rule.read.includes("*"))) {
+    return doctype.fields.map((field) => field.fieldname);
   }
 
-  return rule.read;
+  return [...new Set(rules.flatMap((rule) => rule.read))].filter((fieldname) =>
+    doctype.fields.some((field) => field.fieldname === fieldname),
+  );
 }
 
 export function getEditableFields(
   doctype: DocTypeDefinition,
   user: UserContext,
 ): string[] {
-  const rule = doctype.field_permissions?.find((r) =>
-    user.roles.includes(r.role),
-  );
+  const rules = matchingRules(doctype, user).filter((rule) => !rule.condition);
+  const allowed = rules.some((rule) => rule.write.includes("*"))
+    ? doctype.fields.filter((field) => !field.read_only).map((field) => field.fieldname)
+    : rules.flatMap((rule) => rule.write);
 
-  if (!rule) return [];
-
-  if (rule.write.includes("*")) {
-    return doctype.fields.filter((f) => !f.read_only).map((f) => f.fieldname);
-  }
-
-  return rule.write;
+  return [...new Set(allowed)].filter((fieldname) => {
+    const field = doctype.fields.find((item) => item.fieldname === fieldname);
+    return !!field && !field.read_only;
+  });
 }
 
 export function filterDocumentByFieldPermissions(
@@ -106,12 +119,14 @@ export function filterDocumentByFieldPermissions(
   document: Record<string, unknown>,
   user: UserContext,
 ): Record<string, unknown> {
-  const visibleFields = getVisibleFields(doctype, user);
   const filtered: Record<string, unknown> = {};
 
-  for (const fieldname of visibleFields) {
-    if (fieldname in document) {
-      filtered[fieldname] = document[fieldname];
+  for (const field of doctype.fields) {
+    if (
+      Object.prototype.hasOwnProperty.call(document, field.fieldname) &&
+      hasFieldPermission(doctype, field.fieldname, "read", user, document)
+    ) {
+      filtered[field.fieldname] = document[field.fieldname];
     }
   }
 

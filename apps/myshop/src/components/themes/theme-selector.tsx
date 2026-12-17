@@ -18,34 +18,29 @@ export function ThemeSelector() {
   const { activeTheme, setActiveTheme } = useThemeConfig();
 
   return (
-    <div className='flex items-center gap-2'>
+    <div className='flex items-center'>
       <Label htmlFor='theme-selector' className='sr-only'>
         Theme
       </Label>
       <Select value={activeTheme} onValueChange={(value) => setActiveTheme(value)}>
         <SelectTrigger
           id='theme-selector'
-          className='justify-start *:data-[slot=select-value]:w-24'
+          className='h-7 w-[8.5rem] gap-1.5 border-0 bg-transparent px-2 shadow-none'
         >
-          <span className='text-muted-foreground hidden sm:block'>
-            <Icons.palette />
-          </span>
-          <span className='text-muted-foreground block sm:hidden'>Theme</span>
-          <SelectValue placeholder='Select a theme' />
-          <Kbd>T T</Kbd>
+          <Icons.palette className='size-3.5 shrink-0 text-muted-foreground' />
+          <SelectValue placeholder='Theme' />
+          <Kbd className='hidden lg:inline-flex'>T T</Kbd>
         </SelectTrigger>
         <SelectContent align='end'>
           {THEMES.length > 0 && (
-            <>
-              <SelectGroup>
-                <SelectLabel>themes</SelectLabel>
-                {THEMES.map((theme) => (
-                  <SelectItem key={theme.name} value={theme.value}>
-                    {theme.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </>
+            <SelectGroup>
+              <SelectLabel>themes</SelectLabel>
+              {THEMES.map((theme) => (
+                <SelectItem key={theme.name} value={theme.value}>
+                  {theme.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
           )}
         </SelectContent>
       </Select>

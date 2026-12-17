@@ -3,10 +3,10 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import CommandMenu from "@/components/command-menu";
 import AppSidebar from "@/components/layout/app-sidebar";
 import Header from "@/components/layout/header";
+import WorkspaceTabs from "@/components/layout/workspace-tabs";
+import AppFooter from "@/components/layout/app-footer";
 import { InfobarProvider } from "@/components/ui/infobar";
-import { InfoSidebar } from "@/components/layout/info-sidebar";
 import { createServerFn } from "@tanstack/react-start";
-import { callMethod } from "@/lib/call-method";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { nodraCallMethod } from "nodra/client";
 
@@ -64,15 +64,13 @@ const checkDashboardAuth = createServerFn({
     return { authenticated: false } as AuthMeResult;
   }
 
-  const result = await nodraCallMethod<AuthMeResult>(
+  return nodraCallMethod<AuthMeResult>(
     "app.auth.me",
     {},
     {
       headers: { cookie },
     },
   );
-
-  return result;
 });
 
 function DashboardLayout() {
@@ -88,12 +86,15 @@ function DashboardLayout() {
 
         <AppSidebar />
 
-        <SidebarInset id="main-content" tabIndex={-1}>
+        <SidebarInset id="main-content" tabIndex={-1} className="min-h-svh min-w-0">
           <Header />
+          <WorkspaceTabs />
           <InfobarProvider defaultOpen={false}>
-            <Outlet />
-            {/* <InfoSidebar side="right" /> */}
+            <div className="flex min-h-0 flex-1 flex-col">
+              <Outlet />
+            </div>
           </InfobarProvider>
+          <AppFooter />
         </SidebarInset>
       </SidebarProvider>
     </CommandMenu>

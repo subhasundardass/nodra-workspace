@@ -5,6 +5,7 @@
  * Uses key:secret pairs with Argon2 hashing for secure storage.
  */
 
+import { randomInt } from 'node:crypto';
 import { hash, verify } from 'argon2';
 import { AuthenticationError } from '../core/errors';
 
@@ -81,21 +82,9 @@ export const DEFAULT_API_KEY_CONFIG: APIKeyConfig = {
  */
 function generateRandomString(length: number): string {
   const charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  const charsetLength = charset.length;
-
-  const randomValues = new Uint8Array(length);
-  if (typeof crypto !== 'undefined') {
-    crypto.getRandomValues(randomValues);
-  } else {
-    // Fallback for environments without crypto
-    for (let i = 0; i < length; i++) {
-      randomValues[i] = Math.floor(Math.random() * 256);
-    }
-  }
-
   let result = '';
   for (let i = 0; i < length; i++) {
-    result += charset[randomValues[i]! % charsetLength];
+    result += charset[randomInt(charset.length)];
   }
 
   return result;

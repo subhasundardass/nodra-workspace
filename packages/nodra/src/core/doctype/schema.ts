@@ -241,6 +241,12 @@ function validateField(raw: unknown, index: number): FieldDefinition {
     );
   }
 
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(fieldname)) {
+    throw new ValidationError(
+      `Field "${fieldname}": fieldname must be a valid SQL column identifier`,
+    );
+  }
+
   if (typeof fieldtype !== "string" || !isFieldType(fieldtype)) {
     throw new ValidationError(
       `Field "${fieldname || index}": invalid fieldtype "${String(fieldtype)}"`,
@@ -506,6 +512,14 @@ export function parseDocType(raw: unknown): DocTypeDefinition {
   if (typeof name !== "string" || name.trim() === "") {
     throw new ValidationError(
       '"name" is required and must be a non-empty string',
+    );
+  }
+
+  // DocType names are human-readable, but must map deterministically to a
+  // safe physical table identifier through toTableName().
+  if (!/^[A-Za-z][A-Za-z0-9]*(?:[ _][A-Za-z0-9]+)*$/.test(name)) {
+    throw new ValidationError(
+      `DocType name "${name}" contains characters that cannot be used in a table name`,
     );
   }
 

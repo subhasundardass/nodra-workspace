@@ -36,11 +36,7 @@ export class AuthService {
 
     const user = await this.users.findByUsername(username);
 
-    if (!user) {
-      throw new InvalidCredentialsError();
-    }
-
-    if (!user.active) {
+    if (!user || !user.active) {
       throw new InvalidCredentialsError();
     }
 
@@ -62,12 +58,22 @@ export class AuthService {
       username: user.username,
     });
 
-    await this.onSessionCreated?.({
-      user: user.email,
-      session: result.session,
-    });
+    try {
+      await this.onSessionCreated?.({
+        user: user.email,
+        session: result.session,
+      });
+    } catch (error) {
+      // Do not leave a usable session behind when login hooks reject login.
+      // Preserve the hook error if revocation itself also fails.
+      try {
+        await this.sessions.destroy(result.token);
+      } catch (cleanupError) {
+        console.error("Failed to revoke session after login hook failure:", cleanupError);
+      }
+      throw error;
+    }
 
-    //--Update user Meta Data
     try {
       await this.users.updateLoginMetadata(
         user.id,

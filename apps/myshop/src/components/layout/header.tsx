@@ -1,4 +1,3 @@
-import React from "react";
 import { SidebarTrigger } from "../ui/sidebar";
 import { Separator } from "../ui/separator";
 import { Breadcrumbs } from "../breadcrumbs";
@@ -7,7 +6,7 @@ import { ThemeSelector } from "../themes/theme-selector";
 import { ThemeModeToggle } from "../themes/theme-mode-toggle";
 import { useQuery } from "@tanstack/react-query";
 import { UserNav } from "./user-nav";
-import { getCurrentUser, type CurrentUser } from "@/lib/auth-current-user";
+import { getCurrentUser } from "@/lib/auth-current-user";
 
 export default function Header() {
   const { data: user } = useQuery({
@@ -15,23 +14,24 @@ export default function Header() {
     queryFn: () => getCurrentUser(),
     staleTime: 5 * 60_000,
   });
+
   return (
-    <header className="bg-background/60 sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 rounded-t-xl border-b backdrop-blur-md px-4">
-      <div className="flex items-center gap-2">
-        <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-2 h-4" />
-        <Breadcrumbs />
+    <header className="sticky top-0 z-20 grid h-9 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b bg-background px-2 sm:px-3">
+      <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+        <SidebarTrigger className="size-7 shrink-0" />
+        <Separator orientation="vertical" className="h-4 shrink-0" />
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <Breadcrumbs />
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        <div className="hidden md:flex">
-          <SearchInput />
-        </div>
-        <ThemeModeToggle />
-        <div className="hidden sm:block">
+      <div className="flex shrink-0 items-center gap-1">
+        <SearchInput />
+        <div className="hidden md:block">
           <ThemeSelector />
         </div>
-        {user ? <UserNav user={user} /> : <div className="h-8 w-8" />}
+        <ThemeModeToggle />
+        {user ? <UserNav user={user} /> : <div className="size-7" />}
       </div>
     </header>
   );

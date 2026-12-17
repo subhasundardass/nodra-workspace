@@ -1,5 +1,5 @@
 /**
- * Cron Expression Parser
+ * Small five-field cron parser.
  */
 
 import type { CronSchedule } from './types';
@@ -11,216 +11,143 @@ export class CronParseError extends Error {
   }
 }
 
-/**
- * Parse cron expression (minute hour day month dayOfWeek)
- */
+const FIELDS = [
+  { name: 'minute', min: 0, max: 59 },
+  { name: 'hour', min: 0, max: 23 },
+  { name: 'day of month', min: 1, max: 31 },
+  { name: 'month', min: 1, max: 12 },
+  { name: 'day of week', min: 0, max: 6 },
+] as const;
+
+type FieldRange = (typeof FIELDS)[number];
+
+function parseField(field: string, range: FieldRange): void {
+  if (!field) throw new CronParseError(`Invalid ${range.name}: empty field`);
+
+  for (const part of field.split(',')) {
+    if (!part) throw new CronParseError(`Invalid ${range.name}: ${field}`);
+
+    const [base, stepText, ...extra] = part.split('/');
+    if (extra.length > 0 || !base || (stepText !== undefined && !/^\d+$/.test(stepText))) {
+      throw new CronParseError(`Invalid ${range.name} step: ${part}`);
+    }
+
+    if (stepText !== undefined) {
+      const step = Number(stepText);
+      if (!Number.isSafeInteger(step) || step < 1 || step > range.max - range.min + 1) {
+        throw new CronParseError(`Invalid ${range.name} step: ${stepText}`);
+      }
+    }
+
+    if (base === '*') continue;
+
+    const values = base.split('-');
+    if (values.length > 2 || values.some((value) => !/^\d+$/.test(value))) {
+      throw new CronParseError(`Invalid ${range.name} value: ${base}`);
+    }
+
+    const start = Number(values[0]);
+    const end = values.length === 2 ? Number(values[1]) : start;
+    if (
+      !Number.isSafeInteger(start) ||
+      !Number.isSafeInteger(end) ||
+      start < range.min ||
+      end > range.max ||
+      start > end
+    ) {
+      throw new CronParseError(`Invalid ${range.name} range: ${base}`);
+    }
+  }
+}
+
 export function parseCronExpression(expression: string): CronSchedule {
   const parts = expression.trim().split(/\s+/);
-
-  if (parts.length !== 5) {
-    throw new CronParseError(
-      `Invalid cron expression: expected 5 fields, got ${parts.length}`,
-    );
+  if (parts.length !== 5 || parts.some((part) => !part)) {
+    throw new CronParseError('Invalid cron expression: expected 5 fields');
   }
 
+  parts.forEach((part, index) => parseField(part, FIELDS[index]!));
   const [minute, hour, dayOfMonth, month, dayOfWeek] = parts;
+  return { minute: minute!, hour: hour!, dayOfMonth: dayOfMonth!, month: month!, dayOfWeek: dayOfWeek! };
+}
 
-  if (!minute || !hour || !dayOfMonth || !month || !dayOfWeek) {
-    throw new CronParseError('Invalid cron expression: missing fields');
+function matchesField(field: string, value: number, min: number, max: number): boolean {
+  return field.split(',').some((part) => {
+    const [base, stepText] = part.split('/');
+    const step = stepText === undefined ? 1 : Number(stepText);
+    let start: number;
+    let end: number;
+
+    if (base === '*') {
+      start = min;
+      end = max;
+    } else if (base!.includes('-')) {
+      const values = base!.split('-').map(Number);
+      start = values[0]!;
+      end = values[1]!;
+    } else {
+      start = Number(base);
+      end = stepText === undefined ? start : 59;
+    }
+
+    return value >= start && value <= end && (value - start) % step === 0;
+  });
+}
+
+function dateParts(date: Date, timezone?: string): { minute: number; hour: number; day: number; month: number; weekday: number } {
+  if (!timezone) {
+    return {
+      minute: date.getMinutes(),
+      hour: date.getHours(),
+      day: date.getDate(),
+      month: date.getMonth() + 1,
+      weekday: date.getDay(),
+    };
   }
 
-  // Validate each field
-  validateCronField(minute, 0, 59, 'minute');
-  validateCronField(hour, 0, 23, 'hour');
-  validateCronField(dayOfMonth, 1, 31, 'day of month');
-  validateCronField(month, 1, 12, 'month');
-  validateCronField(dayOfWeek, 0, 6, 'day of week');
-
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      minute: 'numeric',
+      hour: 'numeric',
+      day: 'numeric',
+      month: 'numeric',
+      year: 'numeric',
+      weekday: 'short',
+      hourCycle: 'h23',
+    }).formatToParts(date);
+  } catch {
+    throw new CronParseError(`Invalid timezone: ${timezone}`);
+  }
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value;
+  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday') || '');
   return {
-    minute,
-    hour,
-    dayOfMonth,
-    month,
-    dayOfWeek,
+    minute: Number(get('minute')),
+    hour: Number(get('hour')),
+    day: Number(get('day')),
+    month: Number(get('month')),
+    weekday,
   };
 }
 
-/**
- * Check if a date/time matches a cron schedule
- */
-export function isCronTimeMatch(cron: CronSchedule, date: Date): boolean {
+export function isCronTimeMatch(cron: CronSchedule, date: Date, timezone?: string): boolean {
+  const values = dateParts(date, timezone);
+  const dayOfMonthMatches = matchesField(cron.dayOfMonth, values.day, 1, 31);
+  const dayOfWeekMatches = matchesField(cron.dayOfWeek, values.weekday, 0, 6);
+  const dayMatches =
+    cron.dayOfMonth === '*' ? dayOfWeekMatches :
+    cron.dayOfWeek === '*' ? dayOfMonthMatches :
+    dayOfMonthMatches || dayOfWeekMatches;
+
   return (
-    matchField(cron.minute, date.getMinutes()) &&
-    matchField(cron.hour, date.getHours()) &&
-    matchField(cron.dayOfMonth, date.getDate()) &&
-    matchField(cron.month, date.getMonth() + 1) && // JS months are 0-indexed
-    matchField(cron.dayOfWeek, date.getDay())
+    matchesField(cron.minute, values.minute, 0, 59) &&
+    matchesField(cron.hour, values.hour, 0, 23) &&
+    dayMatches &&
+    matchesField(cron.month, values.month, 1, 12)
   );
 }
 
-/**
- * Validate a cron field
- */
-function validateCronField(
-  field: string,
-  min: number,
-  max: number,
-  name: string,
-): void {
-  // Wildcard is always valid
-  if (field === '*') {
-    return;
-  }
-
-  // Step values: */5
-  if (field.includes('/')) {
-    const [range, step] = field.split('/');
-    if (!range || !step) {
-      throw new CronParseError(`Invalid ${name} step format: ${field}`);
-    }
-    if (range !== '*' && !isValidRange(range, min, max)) {
-      throw new CronParseError(`Invalid ${name} range: ${range}`);
-    }
-    const stepNum = parseInt(step, 10);
-    if (isNaN(stepNum) || stepNum < 1 || stepNum > max) {
-      throw new CronParseError(`Invalid ${name} step value: ${step}`);
-    }
-    return;
-  }
-
-  // Ranges: 1-5
-  if (field.includes('-')) {
-    if (!isValidRange(field, min, max)) {
-      throw new CronParseError(`Invalid ${name} range: ${field}`);
-    }
-    return;
-  }
-
-  // Lists: 1,2,3
-  if (field.includes(',')) {
-    const values = field.split(',');
-    for (const value of values) {
-      const num = parseInt(value, 10);
-      if (isNaN(num) || num < min || num > max) {
-        throw new CronParseError(`Invalid ${name} value: ${value}`);
-      }
-    }
-    return;
-  }
-
-  // Single value
-  const num = parseInt(field, 10);
-  if (isNaN(num) || num < min || num > max) {
-    throw new CronParseError(`Invalid ${name} value: ${field}`);
-  }
-}
-
-/**
- * Check if a range is valid
- */
-function isValidRange(range: string, min: number, max: number): boolean {
-  const parts = range.split('-');
-  if (parts.length !== 2) {
-    return false;
-  }
-  const [start, end] = parts;
-  if (!start || !end) {
-    return false;
-  }
-  const startNum = parseInt(start, 10);
-  const endNum = parseInt(end, 10);
-
-  return (
-    !isNaN(startNum) &&
-    !isNaN(endNum) &&
-    startNum >= min &&
-    startNum <= max &&
-    endNum >= min &&
-    endNum <= max &&
-    startNum <= endNum
-  );
-}
-
-/**
- * Check if a value matches a cron field
- */
-function matchField(field: string, value: number): boolean {
-  // Wildcard matches everything
-  if (field === '*') {
-    return true;
-  }
-
-  // Step values: */5
-  if (field.includes('/')) {
-    const parts = field.split('/');
-    if (parts.length !== 2) {
-      return false;
-    }
-    const [range, step] = parts;
-    if (!range || !step) {
-      return false;
-    }
-    const stepNum = parseInt(step, 10);
-
-    if (range === '*') {
-      return value % stepNum === 0;
-    }
-
-    // Range with step: 10-20/2
-    if (range.includes('-')) {
-      const rangeParts = range.split('-');
-      if (rangeParts.length !== 2) {
-        return false;
-      }
-      const [start, end] = rangeParts;
-      if (!start || !end) {
-        return false;
-      }
-      const startNum = parseInt(start, 10);
-      const endNum = parseInt(end, 10);
-      if (isNaN(startNum) || isNaN(endNum)) {
-        return false;
-      }
-      if (value < startNum || value > endNum) {
-        return false;
-      }
-      return (value - startNum) % stepNum === 0;
-    }
-
-    return false;
-  }
-
-  // Ranges: 1-5
-  if (field.includes('-')) {
-    const parts = field.split('-');
-    if (parts.length !== 2) {
-      return false;
-    }
-    const [start, end] = parts;
-    if (!start || !end) {
-      return false;
-    }
-    const startNum = parseInt(start, 10);
-    const endNum = parseInt(end, 10);
-    if (isNaN(startNum) || isNaN(endNum)) {
-      return false;
-    }
-    return value >= startNum && value <= endNum;
-  }
-
-  // Lists: 1,2,3
-  if (field.includes(',')) {
-    const values = field.split(',').map((s) => parseInt(s, 10));
-    return values.includes(value);
-  }
-
-  // Single value
-  return parseInt(field, 10) === value;
-}
-
-/**
- * Cron Parser class (stateful API)
- */
 export class CronParser {
   private schedule: CronSchedule;
 
@@ -228,41 +155,24 @@ export class CronParser {
     this.schedule = parseCronExpression(expression);
   }
 
-  /**
-   * Check if a date matches this cron schedule
-   */
-  matches(date: Date): boolean {
-    return isCronTimeMatch(this.schedule, date);
+  matches(date: Date, timezone?: string): boolean {
+    return isCronTimeMatch(this.schedule, date, timezone);
   }
 
-  /**
-   * Get the next execution time after the given date
-   */
-  getNextExecution(after: Date = new Date()): Date {
+  getNextExecution(after: Date = new Date(), timezone?: string): Date {
+    if (Number.isNaN(after.getTime())) throw new CronParseError('Invalid starting date');
     const next = new Date(after.getTime());
-    next.setSeconds(0, 0); // Reset seconds and milliseconds
-
-    // Start from next minute
+    next.setSeconds(0, 0);
     next.setMinutes(next.getMinutes() + 1);
 
-    // Search for next matching time (max 4 years ahead to avoid infinite loop)
-    const maxIterations = 4 * 365 * 24 * 60; // 4 years in minutes
-    let iterations = 0;
-
-    while (iterations < maxIterations) {
-      if (this.matches(next)) {
-        return next;
-      }
+    const maxIterations = 8 * 366 * 24 * 60;
+    for (let i = 0; i < maxIterations; i++) {
+      if (this.matches(next, timezone)) return next;
       next.setMinutes(next.getMinutes() + 1);
-      iterations++;
     }
-
-    throw new Error('Could not find next execution time');
+    throw new CronParseError('Could not find next execution time within eight years');
   }
 
-  /**
-   * Get the schedule object
-   */
   getSchedule(): CronSchedule {
     return { ...this.schedule };
   }
