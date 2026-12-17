@@ -151,6 +151,8 @@ export class ORM {
   /** Where queries run: the pool-backed Database, or one transaction client. */
   private q: Queryable;
   private inTx = false;
+  /** Shared state for nested transaction calls on the same ORM scope. */
+  private transactionContext: { rollbackOnly: boolean; rollbackError?: unknown } | null = null;
   private readonly workflowTransitionDocs = new Set<string>();
 
   constructor(
@@ -190,12 +192,35 @@ export class ORM {
    *   });
    */
   async transaction<T>(fn: (orm: ORM) => Promise<T>): Promise<T> {
-    if (this.inTx) return fn(this);
-    return withTransaction(this.db, (client) => {
+    if (this.inTx) {
+      try {
+        return await fn(this);
+      } catch (error) {
+        // A nested transaction joins the outer transaction. If its failure
+        // is caught by outer application code, the outer unit must still roll
+        // back rather than silently committing partial nested work.
+        if (this.transactionContext) {
+          this.transactionContext.rollbackOnly = true;
+          this.transactionContext.rollbackError ??= error;
+        }
+        throw error;
+      }
+    }
+
+    return withTransaction(this.db, async (client) => {
+      const context: { rollbackOnly: boolean; rollbackError?: unknown } = {
+        rollbackOnly: false,
+      };
       const scoped = new ORM(this.db, this.registry, this.options);
       scoped.q = client;
       scoped.inTx = true;
-      return fn(scoped);
+      scoped.transactionContext = context;
+
+      const result = await fn(scoped);
+      if (context.rollbackOnly) {
+        throw context.rollbackError;
+      }
+      return result;
     });
   }
 

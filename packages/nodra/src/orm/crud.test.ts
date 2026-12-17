@@ -72,6 +72,45 @@ class FailingAfterSaveDocument extends Document {
   }
 }
 
+describe("ORM transaction nesting", () => {
+  it("joins nested transactions and commits only once", async () => {
+    const { orm, statements, client } = createOrm();
+    let outer: ORM | undefined;
+    let nested: ORM | undefined;
+
+    await orm.transaction(async (tx) => {
+      outer = tx;
+      await tx.transaction(async (nestedTx) => {
+        nested = nestedTx;
+      });
+    });
+
+    expect(nested).toBe(outer);
+    expect(statements).toEqual(["BEGIN", "COMMIT"]);
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+
+  it("rolls back the outer transaction when a nested failure is caught", async () => {
+    const { orm, statements, client } = createOrm();
+
+    await expect(
+      orm.transaction(async (tx) => {
+        try {
+          await tx.transaction(async () => {
+            throw new Error("nested transaction failed");
+          });
+        } catch {
+          // Application code may catch the nested error, but the shared
+          // transaction must remain rollback-only.
+        }
+      }),
+    ).rejects.toThrow("nested transaction failed");
+
+    expect(statements).toEqual(["BEGIN", "ROLLBACK"]);
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+});
+
 describe("ORM document lifecycle transactions", () => {
   it("rolls back insert when a pre-validation hook fails", async () => {
     const { orm, statements, client } = createOrm();
