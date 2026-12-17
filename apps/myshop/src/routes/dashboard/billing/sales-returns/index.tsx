@@ -5,7 +5,7 @@ type SalesReturnRow = {
   name: string; return_date: string; sales_invoice: string; buyer_title?: string; broker: string; broker_title?: string;
   total_bags: number; total_kgs: number; return_amount: number; workflow_state: string;
 };
-export const Route = createFileRoute("/dashboard/billing/sales-returns/" as any)({
+export const Route = createFileRoute("/dashboard/billing/sales-returns/")({
   loader: async () => {
     const result = await callMethod<{ documents: SalesReturnRow[] }>("salesreturn.get_list", { limit: 1000, offset: 0 });
     return { records: result.documents ?? [] };
