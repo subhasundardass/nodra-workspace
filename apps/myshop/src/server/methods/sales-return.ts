@@ -121,7 +121,7 @@ export function registerSalesReturnMethods(registry: MethodRegistry): void {
       if (!original) throw new Error("A selected item does not belong to the Sales Invoice.");
       const returnBags = num(entry.return_bags);
       const returnKgs = num(entry.return_kgs);
-      if (!Number.isSafeInteger(returnBags) || returnBags < 0 || !Number.isFinite(returnKgs) || returnKgs < 0 || (returnBags === 0 && returnKgs === 0)) {
+      if (!Number.isSafeInteger(returnBags) || returnBags <= 0 || !Number.isFinite(returnKgs) || returnKgs <= 0) {
         throw new Error(`Enter a positive return quantity for Lot ${original.lot}.`);
       }
       if (returnBags > original.available_bags || returnKgs - original.available_kgs > 0.000001) {
