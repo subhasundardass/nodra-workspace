@@ -429,6 +429,16 @@ describe("ORM query field permissions", () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it("rejects DISTINCT over all columns when a hidden field affects row uniqueness", async () => {
+    const { orm, query } = createFieldPermissionOrm();
+
+    await expect(
+      orm.getAll("Employee", { distinct: true }),
+    ).rejects.toThrow("not permitted to read Employee.salary");
+
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("allows selecting and aggregating fields granted to the role", async () => {
     const { orm, query } = createFieldPermissionOrm();
 
