@@ -52,5 +52,9 @@ export default function PageContainer({
 
   const hasHeader = pageTitle || pageHeaderAction;
 
-  return <div className="flex flex-1 flex-col p-4 md:px-4">{content}</div>;
+  return (
+    <div className="flex flex-1 flex-col bg-[#f3f3f3] p-4 md:px-4 dark:bg-[#1c1c1c]">
+      {content}
+    </div>
+  );
 }
