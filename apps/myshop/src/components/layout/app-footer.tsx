@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+const APP_VERSION = "0.1.0";
+
 export default function AppFooter() {
   const [now, setNow] = useState<Date | null>(null);
 
@@ -21,21 +23,23 @@ export default function AppFooter() {
     : "—";
 
   return (
-    <footer className="flex h-8 min-h-8 shrink-0 items-center justify-between gap-3 border-t border-border bg-muted/70 px-3 text-[11px] text-muted-foreground">
-      <span className="shrink-0 font-semibold tracking-wide">NODRA WORKSPACE</span>
-
-      <span className="hidden items-center gap-2 sm:flex">
-        <span className="size-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
-        Tea ERP
+    <footer className="fixed inset-x-0 bottom-0 z-40 flex h-7 min-h-7 items-center justify-between border-t border-border bg-background px-3 text-[11px] text-muted-foreground">
+      <span className="shrink-0 font-semibold tracking-wide text-foreground">
+        NODRA-WORKSPACE
       </span>
 
-      <time
-        className="shrink-0 text-right font-medium tabular-nums"
-        dateTime={dateTime}
-        aria-label="Current local date and time"
-      >
-        {localDateTime}
-      </time>
+      <div className="flex h-full shrink-0 items-center">
+        <span className="border-l border-border py-0.5 pl-3 tabular-nums">
+          Version {APP_VERSION}
+        </span>
+        <time
+          className="ml-3 border-l border-border py-0.5 pl-3 text-right font-medium tabular-nums"
+          dateTime={dateTime}
+          aria-label="Current local date and time"
+        >
+          {localDateTime}
+        </time>
+      </div>
     </footer>
   );
 }
