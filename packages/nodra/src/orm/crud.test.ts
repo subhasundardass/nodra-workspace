@@ -947,14 +947,18 @@ describe("ORM pagination input validation", () => {
   });
 
   it("accepts zero limit and offset", async () => {
-    const { orm, client } = createOrm();
+    const query = vi.fn(async () => []);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(createMeta());
+    const orm = new ORM(db, registry);
 
     await expect(
       orm.getList("Audit Log", { limit: 0, offset: 0 }),
     ).resolves.toEqual([]);
 
-    expect(client.query).toHaveBeenCalledOnce();
-    expect(client.query.mock.calls[0]![0]).toContain("LIMIT 0 OFFSET 0");
+    expect(query).toHaveBeenCalledOnce();
+    expect(query.mock.calls[0]![0]).toContain("LIMIT 0 OFFSET 0");
   });
 
   it("validates pagination on the advanced query path", async () => {
