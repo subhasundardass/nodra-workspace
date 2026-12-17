@@ -1577,9 +1577,6 @@ export class ORM {
       return this.getCount(doctype, options.filters, options.orFilters);
     }
 
-    const meta = this.registry.get(doctype);
-    this.assertNotVirtual(meta, "count records in");
-
     const ctx = new Ctx();
     const aggAliases = new Set<string>();
     const numeric: string[] = [];
