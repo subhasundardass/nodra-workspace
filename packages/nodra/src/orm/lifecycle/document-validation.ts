@@ -16,8 +16,8 @@ export class DocumentValidationLifecycle {
 
   async validate(doc: Document, meta: DocTypeDefinition): Promise<void> {
     await this.hooks.runEvent(doc, "before_validate");
-    await doc.beforeValidate();
-    await doc.validate();
+    await this.hooks.callController(doc, "beforeValidate");
+    await this.hooks.callController(doc, "validate");
     await this.hooks.runEvent(doc, "validate");
     validateDocument(doc, meta);
   }
