@@ -10,8 +10,6 @@ export function registerAuthMethods(
     async (ctx) => {
       const email = String(ctx.args.email ?? "").trim();
       const password = String(ctx.args.password ?? "");
-      const forwardedFor = ctx.request.headers.get("x-forwarded-for");
-      const clientIp = forwardedFor?.split(",")[0]?.trim() ?? null;
 
       if (!email || !password) {
         throw new AuthenticationError("Email and password are required");

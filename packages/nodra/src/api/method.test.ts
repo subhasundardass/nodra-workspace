@@ -70,4 +70,25 @@ describe("DefaultMethodRegistry method overrides", () => {
     await registry.execute("sales.create", { request });
     expect(order).toEqual(["middleware:before", "override", "middleware:after"]);
   });
+
+  it("checks required roles before running method middleware", async () => {
+    const registry = new DefaultMethodRegistry();
+    const middleware = vi.fn();
+    const handler = vi.fn();
+
+    registry.register("reports.export", handler, {
+      requiredRoles: ["System Manager"],
+      middleware: [middleware],
+    });
+
+    await expect(
+      registry.execute("reports.export", {
+        request,
+        user: { email: "user@example.com", roles: ["Sales User"] },
+      }),
+    ).rejects.toThrow("You need one of these roles");
+
+    expect(middleware).not.toHaveBeenCalled();
+    expect(handler).not.toHaveBeenCalled();
+  });
 });
