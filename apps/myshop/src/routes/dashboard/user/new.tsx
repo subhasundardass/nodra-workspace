@@ -41,7 +41,7 @@ function RouteComponent() {
         default_factory: values.default_factory || null,
       });
       toast.success("User created successfully.");
-      await navigate({ to: "/dashboard/user" });
+      await navigate({ to: "/dashboard/user", search: { page: 1, pageSize: 20 } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to create user.");
     } finally {
@@ -56,7 +56,7 @@ function RouteComponent() {
       factories={factories}
       saving={saving}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/user" })}
+      onCancel={() => navigate({ to: "/dashboard/user", search: { page: 1, pageSize: 20 } })}
     />
   );
 }
