@@ -22,7 +22,6 @@ import {
   NodraError,
   PermissionError,
   ValidationError,
-  serializeError,
 } from "../core/errors";
 import type { Session } from "../auth/session";
 
@@ -385,12 +384,21 @@ export function formatResult(result: unknown): unknown {
   return result;
 }
 
-/** HTTP status for a thrown error, using the same classification as the response body. */
+/** HTTP status for a thrown error: NodraError subclasses carry their own, anything else is 500. */
 export function methodErrorStatus(error: unknown): number {
-  return serializeError(error).httpStatus;
-}
+  if (error instanceof NodraError) return error.httpStatus;
 
-/** Safe, transport-ready error body for method API responses. */
-export function formatMethodError(error: unknown): ReturnType<typeof serializeError> {
-  return serializeError(error);
+  // ORM permission errors are intentionally lightweight Error subclasses and
+  // do not extend NodraError. Preserve their forbidden status across method
+  // transports instead of turning them into generic server errors.
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    (error as { name?: unknown }).name === "PermissionError"
+  ) {
+    return 403;
+  }
+
+  return 500;
 }

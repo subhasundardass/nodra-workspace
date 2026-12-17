@@ -84,9 +84,10 @@ function createTransactionClient(pgClient: PoolClient): TransactionClient {
         const result = await pgClient.query(sql, params);
         return result.rows as T[];
       } catch (error) {
-        throw new DatabaseError("Database query failed", {
-          cause: error instanceof Error ? error : new Error(String(error)),
-        });
+        throw new DatabaseError(
+          error instanceof Error ? error.message : String(error),
+          { cause: error instanceof Error ? error : undefined },
+        );
       }
     },
 
@@ -100,9 +101,10 @@ function createTransactionClient(pgClient: PoolClient): TransactionClient {
         const result = await pgClient.query(sql, params);
         return result.rowCount ?? 0;
       } catch (error) {
-        throw new DatabaseError("Database query failed", {
-          cause: error instanceof Error ? error : new Error(String(error)),
-        });
+        throw new DatabaseError(
+          error instanceof Error ? error.message : String(error),
+          { cause: error instanceof Error ? error : undefined },
+        );
       }
     },
   };

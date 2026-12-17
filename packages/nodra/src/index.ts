@@ -24,6 +24,8 @@ export {
   serializeError,
 } from "./core/errors";
 
+export type { ErrorDetail, ErrorJSON, NodraErrorOptions } from "./core/errors";
+
 // Types
 export type {
   DocTypeDefinition,

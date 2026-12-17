@@ -13,7 +13,13 @@ export class NodraError extends Error {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
     this.name = "NodraError";
     this.httpStatus = httpStatus;
-    this.code = options.code ?? "NODRA_ERROR";
+    this.code = options.code ?? ({
+      400: "VALIDATION_ERROR",
+      401: "AUTHENTICATION_REQUIRED",
+      403: "PERMISSION_DENIED",
+      404: "NOT_FOUND",
+      409: "INVALID_STATE",
+    }[httpStatus] ?? "INTERNAL_ERROR");
     Object.setPrototypeOf(this, new.target.prototype);
   }
   toJSON(): ErrorJSON {
