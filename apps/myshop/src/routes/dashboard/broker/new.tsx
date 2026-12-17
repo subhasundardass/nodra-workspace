@@ -53,7 +53,7 @@ function CreateBrokerRoute() {
       });
 
       toast.success("Broker created successfully.");
-      await navigate({ to: "/dashboard/broker" });
+      await navigate({ to: "/dashboard/broker", search: { page: 1, pageSize: 20 } });
     } finally {
       setSaving(false);
     }
@@ -73,7 +73,7 @@ function CreateBrokerRoute() {
       }}
       saving={saving}
       onSubmit={handleSubmit}
-      onCancel={() => navigate({ to: "/dashboard/broker" })}
+      onCancel={() => navigate({ to: "/dashboard/broker", search: { page: 1, pageSize: 20 } })}
     >
       {(form) => <BrokerForm form={form} />}
     </DocTypeFormTemplate>
