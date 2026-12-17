@@ -759,16 +759,29 @@ export class ORM {
     }
 
     const requestedFields = options.fields;
+    const internalParentFields = new Set<string>();
 
-    // The parent name is needed to match related Link records.
-    const needsParentName =
-      !!requestedFields?.length &&
-      !requestedFields.includes("*") &&
-      !requestedFields.includes("name");
+    // Relation matching needs the parent name and every forward Link value,
+    // even when the caller requested a limited projection.
+    if (requestedFields?.length && !requestedFields.includes("*")) {
+      if (!requestedFields.includes("name")) {
+        internalParentFields.add("name");
+      }
 
-    const parentFields = needsParentName
-      ? [...requestedFields, "name"]
-      : requestedFields;
+      for (const relation of Object.values(relations)) {
+        if (
+          relation.direction === "forward" &&
+          !requestedFields.includes(relation.linkField)
+        ) {
+          internalParentFields.add(relation.linkField);
+        }
+      }
+    }
+
+    const parentFields =
+      requestedFields?.length && !requestedFields.includes("*")
+        ? [...requestedFields, ...internalParentFields]
+        : requestedFields;
 
     // Fetch parent rows using the existing query compiler.
     const parents = await this.queryRows(doctype, {
@@ -783,11 +796,12 @@ export class ORM {
     // Load each configured relation.
     const result = await this.loadRelations(doctype, parents, relations);
 
-    // Remove the internally selected name field when the caller
-    // did not request it.
-    if (needsParentName) {
+    // Do not expose fields selected only to match configured relations.
+    if (internalParentFields.size > 0) {
       for (const row of result) {
-        delete row.name;
+        for (const field of internalParentFields) {
+          delete row[field];
+        }
       }
     }
 
@@ -872,6 +886,16 @@ export class ORM {
       const relatedFields = relation.fields?.length
         ? [...relation.fields]
         : undefined;
+      const internalRelatedFields = new Set<string>();
+
+      if (relatedFields && !relatedFields.includes("*")) {
+        const matchingField =
+          direction === "forward" ? "name" : relation.linkField;
+        if (!relatedFields.includes(matchingField)) {
+          relatedFields.push(matchingField);
+          internalRelatedFields.add(matchingField);
+        }
+      }
 
       const relatedFilters: FilterTuple[] = normalize(relation.filters).map(
         (condition): FilterTuple =>
@@ -907,14 +931,6 @@ export class ORM {
         relatedFilters.push(["name", "in", linkValues]);
       } else {
         relatedFilters.push([relation.linkField, "in", parentNames]);
-
-        if (
-          relatedFields &&
-          !relatedFields.includes("*") &&
-          !relatedFields.includes(relation.linkField)
-        ) {
-          relatedFields.push(relation.linkField);
-        }
       }
 
       const relatedRows = await this.queryRows(relation.doctype, {
@@ -947,8 +963,19 @@ export class ORM {
         const related =
           typeof key === "string" ? (rowsByKey.get(key) ?? []) : [];
 
+        const visibleRelated = related.map((row) => {
+          if (internalRelatedFields.size === 0) return row;
+          const visible = { ...row };
+          for (const field of internalRelatedFields) {
+            delete visible[field];
+          }
+          return visible;
+        });
+
         parent[relationName] =
-          relation.type === "one" ? (related[0] ?? null) : related;
+          relation.type === "one"
+            ? (visibleRelated[0] ?? null)
+            : visibleRelated;
       }
     }
 
