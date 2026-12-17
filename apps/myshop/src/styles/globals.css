@@ -252,7 +252,6 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-
 /* Compact Nodra Desk-inspired application density. */
 [data-slot="sidebar-header"],
 [data-slot="sidebar-footer"] {
@@ -271,8 +270,8 @@
 [data-slot="sidebar-group-label"] {
   height: 24px;
   padding: 5px 8px 3px;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   letter-spacing: 0.04em;
 }
 
@@ -285,7 +284,8 @@
   height: 28px;
   gap: 7px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.2;
 }
 
@@ -310,7 +310,8 @@
   height: 26px;
   padding-left: 7px;
   padding-right: 7px;
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 [data-slot="sidebar-inset"] {

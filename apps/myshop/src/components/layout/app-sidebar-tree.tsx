@@ -105,7 +105,7 @@ function TreeNode({
             asChild
             tooltip={item.title}
             isActive={isActive}
-            className="h-7 min-h-7 gap-1.5 px-2 text-[12px]"
+            className="h-7 min-h-7 gap-1.5 px-2 text-[13px]"
           >
             <Link to={(item.url || "#") as any}>
               {Icon && <Icon />}
@@ -163,7 +163,7 @@ function TreeNode({
             <SidebarMenuButton
               tooltip={item.title}
               isActive={activeBranch}
-              className="h-7 min-h-7 group/tree px-2 text-[12px]"
+              className="h-7 min-h-7 group/tree px-2 text-[13px]"
             >
               {Icon && <Icon />}
               <span>{item.title}</span>
@@ -197,7 +197,7 @@ function TreeNode({
           <button
             type="button"
             className={[
-              "group/tree flex min-h-7 h-7 w-full items-center gap-2 rounded-md px-2 text-left text-[12px]",
+              "group/tree flex min-h-7 h-7 w-full items-center gap-2 rounded-md px-2 text-left text-[13px]",
               // "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               activeBranch ? "font-medium _text-sidebar-accent-foreground" : "",
             ].join(" ")}
@@ -251,7 +251,7 @@ function TreeNode({
         to={(item.url || "#") as any}
         aria-label={item.title}
         className={[
-          "flex min-h-7 h-7 w-full items-center gap-1.5 rounded-md px-2 text-[12px] transition-colors",
+          "flex min-h-7 h-7 w-full items-center gap-1.5 rounded-md px-2 text-[13px] transition-colors",
           "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
           isActive
             ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
