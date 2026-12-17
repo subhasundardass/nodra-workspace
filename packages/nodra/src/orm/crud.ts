@@ -1788,6 +1788,16 @@ export class ORM {
     }
   }
 
+  private sameFieldValue(left: unknown, right: unknown): boolean {
+    if (Object.is(left, right)) return true;
+    if (left === undefined || right === undefined) return false;
+    try {
+      return JSON.stringify(left) === JSON.stringify(right);
+    } catch {
+      return false;
+    }
+  }
+
   /** Reject anything that is not a plain column name (closes SQL injection in get/setValue). */
   private safeColumn(name: string): string {
     if (!IDENT.test(name)) throw new Error(`Invalid field name: ${name}`);
