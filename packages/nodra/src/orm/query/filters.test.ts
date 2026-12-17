@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isAdvanced, normalize } from "./filters";
+import type { Filters, ListOptions } from "../types";
 
 describe("ORM filter normalization", () => {
   it("normalizes plain object filters", () => {
@@ -16,12 +17,11 @@ describe("ORM filter normalization", () => {
   });
 
   it("normalizes two-part and DocType-qualified tuple filters", () => {
-    expect(
-      normalize([
-        ["status", "=", "Open"],
-        ["Sales Invoice", "customer", "in", ["C-001", "C-002"]],
-      ]),
-    ).toEqual([
+    const filters: Filters = [
+      ["status", "=", "Open"],
+      ["Sales Invoice", "customer", "in", ["C-001", "C-002"]],
+    ];
+    expect(normalize(filters)).toEqual([
       { field: "status", op: "=", value: "Open" },
       {
         doctype: "Sales Invoice",
@@ -42,7 +42,7 @@ describe("ORM advanced list detection", () => {
     expect(isAdvanced({ fields: ["name", "status"] })).toBe(false);
   });
 
-  it.each([
+  const advancedOptions: Partial<ListOptions>[] = [
     { orFilters: { status: "Open" } },
     { groupBy: "status" },
     { distinct: true },
@@ -53,7 +53,9 @@ describe("ORM advanced list detection", () => {
     { orderBy: "modified desc" },
     { limit: 20 },
     { offset: 20 },
-  ])("selects the advanced path for %o", (options) => {
+  ];
+
+  it.each(advancedOptions)("selects the advanced path for %o", (options) => {
     expect(isAdvanced(options)).toBe(true);
   });
 
