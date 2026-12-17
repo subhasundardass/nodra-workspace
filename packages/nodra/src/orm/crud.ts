@@ -2093,6 +2093,12 @@ export class ORM {
 
     const assertFilter = (condition: Cond): void => {
       if (condition.doctype && condition.doctype !== meta.name) {
+        const childField = meta.fields.find(
+          (field) => isTable(field) && opts(field) === condition.doctype,
+        );
+        if (childField) {
+          this.fieldPermissions.assertReadAccess(meta, [childField.fieldname]);
+        }
         const childMeta = this.registry.get(condition.doctype);
         this.fieldPermissions.assertReadAccess(childMeta, [condition.field]);
         return;
@@ -2101,6 +2107,7 @@ export class ORM {
       const parts = condition.field.split(".");
       const table = meta.fields.find((field) => field.fieldname === parts[0] && isTable(field));
       if (table && parts.length === 2) {
+        this.fieldPermissions.assertReadAccess(meta, [table.fieldname]);
         const childMeta = this.registry.get(opts(table));
         this.fieldPermissions.assertReadAccess(childMeta, [parts[1]!]);
         return;
