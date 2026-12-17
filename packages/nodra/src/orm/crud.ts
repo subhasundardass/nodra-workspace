@@ -18,6 +18,8 @@ import { withTransaction } from "../database/transaction";
 import { recordAuditLog } from "./audit-log";
 import { hasFieldPermission } from "../permissions/field-permission";
 import type { UserContext } from "../permissions/permission";
+import { ChildTableRepository } from "./child-table/repository";
+import type { Queryable, Row } from "./child-table/repository";
 
 import {
   toWorkflowDefinition,
@@ -76,19 +78,6 @@ interface PermRule {
 type PType = "read" | "write" | "create" | "delete" | "submit" | "cancel";
 type Mode = "update" | "submit" | "cancel";
 
-type Row = Record<string, unknown>;
-/** What the ORM needs from either the pool-backed Database or a transaction client. */
-interface Queryable {
-  query<T = Record<string, unknown>>(
-    sql: string,
-    params?: unknown[],
-  ): Promise<T[]>;
-  queryOne<T = Record<string, unknown>>(
-    sql: string,
-    params?: unknown[],
-  ): Promise<T | null>;
-  execute(sql: string, params?: unknown[]): Promise<number>;
-}
 type Field = DocTypeDefinition["fields"][number];
 
 /** Default user for auto-populated fields when no session context is available. */
@@ -147,6 +136,7 @@ export class ORM {
   private readonly db: Database;
   private readonly registry: DocTypeRegistry;
   private readonly options: ORMOptions;
+  private readonly childTables: ChildTableRepository;
   /** Where queries run: the pool-backed Database, or one transaction client. */
   private q: Queryable;
   private inTx = false;
@@ -161,6 +151,7 @@ export class ORM {
     this.q = db;
     this.registry = registry;
     this.options = options;
+    this.childTables = new ChildTableRepository(registry, !!options.childTables);
   }
 
   /**
@@ -226,8 +217,8 @@ export class ORM {
 
       tx.checkDocAccess(meta, "write", (key) => stored[key]);
 
-      const children = tx.hasChildren(meta)
-        ? await tx.loadChildren(tx.q, meta, doc.name)
+      const children = tx.childTables.hasChildren(meta)
+        ? await tx.childTables.loadChildren(tx.q, meta, doc.name)
         : {};
 
       const fresh = tx.rowToDocument(meta, stored, children);
@@ -387,7 +378,7 @@ export class ORM {
         .map((field) => field.fieldname),
     );
 
-    const withChildren = this.hasChildren(meta);
+    const withChildren = this.childTables.hasChildren(meta);
     // Audit logging must share the document's transaction.
     const transactional = withChildren || meta.name !== "Audit Log";
 
@@ -405,7 +396,7 @@ export class ORM {
       }
 
       if (withChildren) {
-        await this.saveChildren(db, doc, meta, now);
+        await this.childTables.saveChildren(db, doc, meta, now);
       }
       // Record creation only after the document and its children
       // have been written successfully.
@@ -427,7 +418,7 @@ export class ORM {
         // rows back from this transaction records the exact data committed,
         // including generated child names and normalized database values.
         const afterChildren = withChildren
-          ? await this.loadChildren(db, meta, doc.name)
+          ? await this.childTables.loadChildren(db, meta, doc.name)
           : {};
         const after: Record<string, unknown> = {
           name: doc.name,
@@ -497,8 +488,8 @@ export class ORM {
 
     this.checkDocAccess(meta, "read", (k) => row[k]);
 
-    const children = this.hasChildren(meta)
-      ? await this.loadChildren(this.q, meta, name)
+    const children = this.childTables.hasChildren(meta)
+      ? await this.childTables.loadChildren(this.q, meta, name)
       : {};
     return this.rowToDocument(
       meta,
@@ -609,87 +600,14 @@ export class ORM {
 
     // Load child tables.
     const children =
-      this.hasChildren(meta) && typeof row.name === "string"
-        ? await this.loadChildren(this.q, meta, row.name)
+      this.childTables.hasChildren(meta) && typeof row.name === "string"
+        ? await this.childTables.loadChildren(this.q, meta, row.name)
         : {};
 
     return this.rowToDocument(
       meta,
       this.filterReadableFields(meta, { ...row, ...children }),
     );
-  }
-
-  /**
-   * Load child-table rows for multiple parent documents.
-   *
-   * Executes one query per Table field instead of one query
-   * per parent document.
-   */
-  private async loadChildrenBatch(
-    db: Queryable,
-    meta: DocTypeDefinition,
-    parentNames: string[],
-  ): Promise<Map<string, Row>> {
-    const result = new Map<string, Row>();
-
-    if (parentNames.length === 0) {
-      return result;
-    }
-
-    const tableFields = meta.fields.filter(isTable);
-
-    // Initialize every parent with an empty array for each Table field.
-    for (const name of parentNames) {
-      const children: Row = {};
-
-      for (const field of tableFields) {
-        children[field.fieldname] = [];
-      }
-
-      result.set(name, children);
-    }
-
-    // Fetch each child DocType in one batch query.
-    const batches = await Promise.all(
-      tableFields.map(async (field) => {
-        const rows = await db.query<Row>(
-          `SELECT *
-         FROM ${toTableName(opts(field))}
-         WHERE parent = ANY($1)
-           AND parenttype = $2
-           AND parentfield = $3
-         ORDER BY parent, idx`,
-          [parentNames, meta.name, field.fieldname],
-        );
-
-        return {
-          fieldname: field.fieldname,
-          rows,
-        };
-      }),
-    );
-
-    // Group child rows by their parent document.
-    for (const batch of batches) {
-      for (const row of batch.rows) {
-        const parentName = row.parent;
-
-        if (typeof parentName !== "string") {
-          continue;
-        }
-
-        const children = result.get(parentName);
-
-        if (!children) {
-          continue;
-        }
-
-        const fieldRows = children[batch.fieldname] as Row[];
-        fieldRows.push(row);
-      }
-    }
-
-    return result;
   }
 
   // ===========================================================================
@@ -728,8 +646,8 @@ export class ORM {
     //   return Promise.all(
     //     rows.map(async (row) => {
     //       const children =
-    //         this.hasChildren(meta) && typeof row.name === "string"
-    //           ? await this.loadChildren(this.q, meta, row.name)
+    //         this.childTables.hasChildren(meta) && typeof row.name === "string"
+    //           ? await this.childTables.loadChildren(this.q, meta, row.name)
     //           : {};
 
     //       return this.rowToDocument(meta, row, children);
@@ -744,7 +662,7 @@ export class ORM {
         return [];
       }
 
-      if (!this.hasChildren(meta)) {
+      if (!this.childTables.hasChildren(meta)) {
         return rows.map((row) => this.rowToDocument(meta, row));
       }
 
@@ -754,7 +672,7 @@ export class ORM {
           (name): name is string => typeof name === "string" && name.length > 0,
         );
 
-      const childrenByParent = await this.loadChildrenBatch(
+      const childrenByParent = await this.childTables.loadChildrenBatch(
         this.q,
         meta,
         parentNames,
@@ -1171,7 +1089,7 @@ export class ORM {
       await this.runDocumentEventHook(doc, "before_cancel");
     }
 
-    const withChildren = this.hasChildren(meta);
+    const withChildren = this.childTables.hasChildren(meta);
 
     //Audit
     const shouldAudit = meta.name !== "Audit Log";
@@ -1211,7 +1129,7 @@ export class ORM {
 
         // Preserve the original child rows before saveChildren replaces them.
         if (withChildren && shouldAudit) {
-          beforeChildren = await this.loadChildren(db, meta, doc.name);
+          beforeChildren = await this.childTables.loadChildren(db, meta, doc.name);
         }
 
         this.checkDocAccess(meta, ptype, (key) => stored![key]);
@@ -1414,7 +1332,7 @@ export class ORM {
 
       // Save child tables in the same transaction, except on cancellation.
       if (withChildren && mode !== "cancel") {
-        await this.saveChildren(db, doc, meta, now, onlyTables);
+        await this.childTables.saveChildren(db, doc, meta, now, onlyTables);
       }
 
       // Audit update, submit, and cancel in the same transaction as the
@@ -1434,7 +1352,7 @@ export class ORM {
         const auditName = await this.generateName(auditMeta, auditDoc, now);
         const afterChildren =
           withChildren && mode !== "cancel"
-            ? await this.loadChildren(db, meta, doc.name)
+            ? await this.childTables.loadChildren(db, meta, doc.name)
             : beforeChildren;
 
         await recordAuditLog(db, {
@@ -1519,8 +1437,8 @@ export class ORM {
       this.checkDocAccess(meta, "read", (key) => stored[key]);
       this.checkDocAccess(meta, "delete", (key) => stored[key]);
 
-      const children = this.hasChildren(meta)
-        ? await this.loadChildren(db, meta, name)
+      const children = this.childTables.hasChildren(meta)
+        ? await this.childTables.loadChildren(db, meta, name)
         : {};
       const loaded = this.rowToDocument(
         meta,
@@ -1569,7 +1487,7 @@ export class ORM {
         auditName = await this.generateName(auditMeta, auditDoc, now);
       }
 
-      if (this.hasChildren(meta)) {
+      if (this.childTables.hasChildren(meta)) {
         for (const field of meta.fields.filter(isTable)) {
           await db.execute(
             `DELETE FROM ${toTableName(opts(field))}
@@ -2693,113 +2611,6 @@ export class ORM {
   private int(n: number): number {
     if (!Number.isInteger(n) || n < 0) throw new Error(`Invalid number: ${n}`);
     return n;
-  }
-
-  // ===========================================================================
-  // Child tables, link validation, transactions (opt-in)
-  // ===========================================================================
-
-  private hasChildren(meta: DocTypeDefinition): boolean {
-    return !!this.options.childTables && meta.fields.some(isTable);
-  }
-
-  private async loadChildren(
-    db: Queryable,
-    meta: DocTypeDefinition,
-    name: string,
-  ): Promise<Row> {
-    const out: Row = {};
-    for (const f of meta.fields.filter(isTable)) {
-      out[f.fieldname] = await db.query<Row>(
-        `SELECT * FROM ${toTableName(opts(f))} WHERE parent = $1 AND parenttype = $2 AND parentfield = $3 ORDER BY idx`,
-        [name, meta.name, f.fieldname],
-      );
-    }
-    return out;
-  }
-
-  /** Replace child rows for every Table field present on the document. */
-  private async saveChildren(
-    db: Queryable,
-    doc: Document,
-    meta: DocTypeDefinition,
-    now: Date,
-    only?: Set<string>,
-  ): Promise<void> {
-    for (const field of meta.fields.filter(isTable)) {
-      if (only && !only.has(field.fieldname)) continue;
-      const rows = doc.get(field.fieldname) as Row[] | undefined;
-      if (rows === undefined) continue; // not loaded/touched: leave existing rows alone
-
-      const child = this.registry.get(opts(field));
-      const table = toTableName(child.name);
-      await db.execute(
-        `DELETE FROM ${table} WHERE parent = $1 AND parenttype = $2 AND parentfield = $3`,
-        [doc.name, meta.name, field.fieldname],
-      );
-
-      if (rows.length === 0) continue;
-
-      // Preserve the previous per-row default semantics while combining rows
-      // into multi-value INSERT statements. DEFAULT is used for fields omitted
-      // from an individual child row, rather than coercing them to NULL.
-      const base: Row = {
-        name: "",
-        parent: doc.name,
-        parenttype: meta.name,
-        parentfield: field.fieldname,
-        idx: 0,
-        owner: doc.owner,
-        creation: now,
-        modified: now,
-        modified_by: doc.modified_by,
-        docstatus: 0,
-      };
-      const childFields = child.fields.filter(hasColumn);
-      const columns = [
-        ...Object.keys(base),
-        ...childFields
-          .map((childField) => childField.fieldname)
-          .filter((fieldname) => !Object.prototype.hasOwnProperty.call(base, fieldname)),
-      ];
-
-      const values = rows.map((row, index) => {
-        const data: Row = {
-          ...base,
-          name: (row["name"] as string) || generateHash(10),
-          idx: index + 1,
-        };
-        for (const childField of childFields) {
-          if (row[childField.fieldname] !== undefined) {
-            data[childField.fieldname] = row[childField.fieldname];
-          }
-        }
-        return data;
-      });
-
-      // PostgreSQL supports at most 65,535 bind parameters per statement.
-      // Leave headroom for driver/protocol variations and large child schemas.
-      const batchSize = Math.max(1, Math.floor(60_000 / columns.length));
-      for (let offset = 0; offset < values.length; offset += batchSize) {
-        const batch = values.slice(offset, offset + batchSize);
-        const params: unknown[] = [];
-        const tuples = batch.map((data) => {
-          const cells = columns.map((column) => {
-            if (!Object.prototype.hasOwnProperty.call(data, column)) {
-              return "DEFAULT";
-            }
-            params.push(data[column]);
-            return `$${params.length}`;
-          });
-          return `(${cells.join(", ")})`;
-        });
-
-        await db.query(
-          `INSERT INTO ${table} (${columns.map(ident).join(", ")}) VALUES ${tuples.join(", ")}`,
-          params,
-        );
-      }
-    }
   }
 
   /** Link / Dynamic Link existence check, batched by target DocType. */
