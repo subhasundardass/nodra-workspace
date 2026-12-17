@@ -416,6 +416,85 @@ describe("ORM query field permissions", () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it("checks field permissions on joined Link targets", async () => {
+    const parentMeta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Employee",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+        { fieldname: "customer", fieldtype: "Link", label: "Customer", options: "Customer" },
+      ],
+      field_permissions: [
+        { role: "Clerk", read: ["status", "customer"], write: ["status"] },
+      ],
+    };
+    const customerMeta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Customer",
+      fields: [
+        { fieldname: "email", fieldtype: "Data", label: "Email" },
+        { fieldname: "tax_id", fieldtype: "Data", label: "Tax ID" },
+      ],
+      field_permissions: [
+        { role: "Clerk", read: ["email"], write: [] },
+      ],
+    };
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(parentMeta);
+    registry.register(customerMeta);
+    const orm = new ORM(db, registry, {
+      enforceFieldPermissions: true,
+      getSession: () => ({ user: "clerk@example.com", roles: ["Clerk"] }),
+    });
+
+    await expect(
+      orm.getAll("Employee", { fields: ["customer.tax_id"] }),
+    ).rejects.toThrow("not permitted to read Customer.tax_id");
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("checks both parent Table and child fields in child-table filters", async () => {
+    const childMeta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Employee Detail",
+      is_child: true,
+      fields: [
+        { fieldname: "description", fieldtype: "Data", label: "Description" },
+        { fieldname: "secret", fieldtype: "Data", label: "Secret" },
+      ],
+      field_permissions: [
+        { role: "Clerk", read: ["description"], write: [] },
+      ],
+    };
+    const parentMeta: DocTypeDefinition = {
+      ...createMeta(),
+      name: "Employee",
+      fields: [
+        { fieldname: "status", fieldtype: "Data", label: "Status" },
+        { fieldname: "details", fieldtype: "Table", label: "Details", options: "Employee Detail" },
+      ],
+      field_permissions: [
+        { role: "Clerk", read: ["status", "details"], write: ["status"] },
+      ],
+    };
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+    const db = { query } as unknown as Database;
+    const registry = new DocTypeRegistry();
+    registry.register(parentMeta);
+    registry.register(childMeta);
+    const orm = new ORM(db, registry, {
+      enforceFieldPermissions: true,
+      getSession: () => ({ user: "clerk@example.com", roles: ["Clerk"] }),
+    });
+
+    await expect(
+      orm.getAll("Employee", { filters: { "details.secret": ["=", "hidden"] } }),
+    ).rejects.toThrow("not permitted to read Employee Detail.secret");
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("rejects restricted fields used only for grouping or counting", async () => {
     const { orm, query } = createFieldPermissionOrm();
 
