@@ -266,7 +266,6 @@ describe("ORM batched child inserts", () => {
     const execute = vi.fn(async () => 2);
     const query = vi.fn(async (_sql: string, _params?: unknown[]) => []);
     const db = { execute, query } as unknown as Database;
-    const orm = new ORM(db, registry);
     const doc = new Document(parentMeta, {
       name: "INV-001",
       owner: "Administrator",
