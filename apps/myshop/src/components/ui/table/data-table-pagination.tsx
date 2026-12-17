@@ -25,7 +25,7 @@ export function DataTablePagination<TData>({
   return (
     <div
       className={cn(
-        'flex w-full flex-wrap items-center justify-between gap-1 overflow-auto px-2 py-0.5 sm:gap-4',
+        'flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 py-1 sm:px-2 sm:py-0.5 sm:gap-4',
         className
       )}
       {...props}
@@ -40,7 +40,7 @@ export function DataTablePagination<TData>({
           <>{table.getRowCount()} row(s) total.</>
         )}
       </div>
-      <div className='flex items-center gap-2 sm:gap-4'>
+      <div className='flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-4'>
         <div className='hidden items-center space-x-1.5 sm:flex'>
           <p className='text-xs font-medium whitespace-nowrap'>Rows per page</p>
           <Select
@@ -61,7 +61,7 @@ export function DataTablePagination<TData>({
             </SelectContent>
           </Select>
         </div>
-        <div className='flex items-center justify-center text-xs font-medium whitespace-nowrap'>
+        <div className='flex items-center justify-center whitespace-nowrap text-[11px] font-medium sm:text-xs'>
           Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
         </div>
         <div className='flex items-center space-x-1'>
@@ -89,7 +89,7 @@ export function DataTablePagination<TData>({
             aria-label='Go to next page'
             variant='outline'
             size='icon'
-            className='size-8'
+            className='size-7'
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >

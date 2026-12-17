@@ -23,17 +23,17 @@ export default function AppFooter() {
     : "—";
 
   return (
-    <footer className="fixed inset-x-0 bottom-0 z-40 flex h-7 min-h-7 items-center justify-between border-t border-border bg-background px-3 text-[11px] text-muted-foreground">
+    <footer className="relative z-10 flex h-7 min-h-7 w-full shrink-0 items-center justify-between border-t border-border bg-background px-2 text-[10px] text-muted-foreground sm:px-3 sm:text-[11px]">
       <span className="shrink-0 font-semibold tracking-wide text-foreground">
         NODRA-WORKSPACE
       </span>
 
-      <div className="flex h-full shrink-0 items-center">
-        <span className="border-l border-border py-0.5 pl-3 tabular-nums">
+      <div className="flex h-full min-w-0 shrink-0 items-center">
+        <span className="border-l border-border py-0.5 pl-2 tabular-nums sm:pl-3">
           Version {APP_VERSION}
         </span>
         <time
-          className="ml-3 border-l border-border py-0.5 pl-3 text-right font-medium tabular-nums"
+          className="ml-2 border-l border-border py-0.5 pl-2 text-right font-medium tabular-nums sm:ml-3 sm:pl-3"
           dateTime={dateTime}
           aria-label="Current local date and time"
         >
