@@ -37,10 +37,10 @@ export function ThemeModeToggle() {
         <Button
           variant='ghost'
           size='icon'
-          className='size-8 shrink-0 text-foreground hover:bg-accent hover:text-accent-foreground'
+          className='size-7 shrink-0 text-foreground hover:bg-accent hover:text-accent-foreground'
           onClick={handleThemeToggle}
         >
-          <Icons.brightness className='size-4' />
+          <Icons.brightness className='size-3.5' />
           <span className='sr-only'>Toggle theme</span>
         </Button>
       </TooltipTrigger>
