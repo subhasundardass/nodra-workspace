@@ -59,7 +59,7 @@ export function UserForm({ form, mode, roles, factories }: UserFormProps) {
                 disabled={mode === "edit"}
               />
               {mode === "edit" && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-muted-foreground">
                   Email is the account ID and cannot be changed here.
                 </p>
               )}
@@ -155,7 +155,7 @@ export function UserForm({ form, mode, roles, factories }: UserFormProps) {
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className=" text-muted-foreground">
                 {mode === "create"
                   ? "Use at least 8 characters."
                   : "Leave blank to keep the current password."}
@@ -168,7 +168,7 @@ export function UserForm({ form, mode, roles, factories }: UserFormProps) {
       <section className="space-y-3 rounded-md border p-4">
         <div>
           <h3 className="text-sm font-semibold">Access and Roles</h3>
-          <p className="text-xs text-muted-foreground">
+          <p className=" text-muted-foreground">
             Assign roles to control this user's access.
           </p>
         </div>
@@ -215,7 +215,9 @@ export function UserForm({ form, mode, roles, factories }: UserFormProps) {
             <Checkbox
               id="user-enabled"
               checked={field.state.value === true}
-              onCheckedChange={(checked) => field.handleChange(checked === true)}
+              onCheckedChange={(checked) =>
+                field.handleChange(checked === true)
+              }
             />
             <Label htmlFor="user-enabled">Account enabled</Label>
           </div>
