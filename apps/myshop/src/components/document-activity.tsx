@@ -330,11 +330,20 @@ function displayValue(
 ): string {
   if (value == null || value === "") return "—";
 
-  // Preserve existing Link-field label resolution.
   const linkLabel = linkLabels.get(field)?.get(String(value));
   if (linkLabel) return linkLabel;
 
-  // Format numeric values, including PostgreSQL NUMERIC strings.
+  // Format ISO datetime values in IST.
+  if (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(
+      value,
+    )
+  ) {
+    return formatTimestamp(value);
+  }
+
+  // Format numeric values.
   if (
     (typeof value === "number" ||
       (typeof value === "string" && /^-?\d+(?:\.\d+)?$/.test(value.trim()))) &&
