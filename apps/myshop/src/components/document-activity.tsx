@@ -730,7 +730,7 @@ export function DocumentActivity({ doctype, name }: DocumentActivityProps) {
   }, [doctype, name, refreshVersion]);
 
   return (
-    <aside className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card md:sticky md:top-4 md:col-span-1 md:h-fit md:self-start">
+    <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card lg:col-span-1 lg:self-stretch">
       <header className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
@@ -757,102 +757,105 @@ export function DocumentActivity({ doctype, name }: DocumentActivityProps) {
         </button>
       </header>
 
-      {!name ? (
-        <EmptyActivity
-          icon={<Clock3 className="size-4" />}
-          title="Save to start tracking"
-          description="Activity appears after the document is saved."
-        />
-      ) : loading && activities.length === 0 ? (
-        <div
-          className="space-y-6 p-3"
-          aria-label="Loading activity"
-          role="status"
-        >
-          {[1, 2, 3].map((item) => (
-            <div key={item} className="flex gap-2">
-              <div className="size-7 shrink-0 animate-pulse rounded-full bg-muted" />
-              <div className="flex-1 space-y-2 pt-1">
-                <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
-                <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
-              </div>
-            </div>
-          ))}
-          <span className="sr-only">Loading document activity…</span>
-        </div>
-      ) : error && activities.length === 0 ? (
-        <div className="p-4 text-center" role="alert">
-          <AlertCircle className="mx-auto size-5 text-destructive" />
-          <p className="mt-2 text-sm font-medium">Unable to load activity</p>
-          <p className="mt-1 break-words text-sm text-muted-foreground">
-            {error}
-          </p>
-          <button
-            type="button"
-            onClick={refresh}
-            className="mt-3 rounded-md border px-3 py-1.5 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {!name ? (
+          <EmptyActivity
+            icon={<Clock3 className="size-4" />}
+            title="Save to start tracking"
+            description="Activity appears after the document is saved."
+          />
+        ) : loading && activities.length === 0 ? (
+          <div
+            className="space-y-6 p-3"
+            aria-label="Loading activity"
+            role="status"
           >
-            Try again
-          </button>
-        </div>
-      ) : activities.length === 0 ? (
-        <EmptyActivity
-          icon={<Activity className="size-4" />}
-          title="No activity recorded"
-          description="Document changes will appear here."
-        />
-      ) : (
-        <div className="p-3" aria-busy={loading}>
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">Recent events</span>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
-              {activities.length}
-            </span>
+            {[1, 2, 3].map((item) => (
+              <div key={item} className="flex gap-2">
+                <div className="size-7 shrink-0 animate-pulse rounded-full bg-muted" />
+                <div className="flex-1 space-y-2 pt-1">
+                  <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+                </div>
+              </div>
+            ))}
+            <span className="sr-only">Loading document activity…</span>
           </div>
-
-          <ul>
-            {activities.map((item, index) => {
-              const style = getActionStyle(item.actionType);
-              const Icon = style.icon;
-              const isLast = index === activities.length - 1;
-
-              return (
-                <li key={item.id} className="relative flex gap-4">
-                  {!isLast && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-0 left-3.5 top-7 w-px bg-border"
-                    />
-                  )}
-
-                  <div
-                    className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full ring-2 ring-card ${style.background} ${style.color}`}
-                  >
-                    <Icon aria-hidden="true" className="size-3.5" />
-                  </div>
-
-                  <div className={`min-w-0 flex-1 ${isLast ? "pb-0" : "pb-6"}`}>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <span className="text-sm font-semibold text-foreground">
-                        {item.user}
-                      </span>
-                      <time className="text-[10px] text-muted-foreground">
-                        {item.timestamp ?? "Time unavailable"}
-                      </time>
+        ) : error && activities.length === 0 ? (
+          <div className="p-4 text-center" role="alert">
+            <AlertCircle className="mx-auto size-5 text-destructive" />
+            <p className="mt-2 text-sm font-medium">Unable to load activity</p>
+            <p className="mt-1 break-words text-sm text-muted-foreground">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={refresh}
+              className="mt-3 rounded-md border px-3 py-1.5 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Try again
+            </button>
+          </div>
+        ) : activities.length === 0 ? (
+          <EmptyActivity
+            icon={<Activity className="size-4" />}
+            title="No activity recorded"
+            description="Document changes will appear here."
+          />
+        ) : (
+          <div className="p-3" aria-busy={loading}>
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">Recent events</span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+                {activities.length}
+              </span>
+            </div>
+  
+            <ul>
+              {activities.map((item, index) => {
+                const style = getActionStyle(item.actionType);
+                const Icon = style.icon;
+                const isLast = index === activities.length - 1;
+  
+                return (
+                  <li key={item.id} className="relative flex gap-4">
+                    {!isLast && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0 left-3.5 top-7 w-px bg-border"
+                      />
+                    )}
+  
+                    <div
+                      className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full ring-2 ring-card ${style.background} ${style.color}`}
+                    >
+                      <Icon aria-hidden="true" className="size-3.5" />
                     </div>
-
-                    <p className="text-xs leading-4 text-muted-foreground">
-                      {item.action}
-                    </p>
-
-                    <ActivityChanges details={item.details} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+  
+                    <div className={`min-w-0 flex-1 ${isLast ? "pb-0" : "pb-6"}`}>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                        <span className="text-sm font-semibold text-foreground">
+                          {item.user}
+                        </span>
+                        <time className="text-[10px] text-muted-foreground">
+                          {item.timestamp ?? "Time unavailable"}
+                        </time>
+                      </div>
+  
+                      <p className="text-xs leading-4 text-muted-foreground">
+                        {item.action}
+                      </p>
+  
+                      <ActivityChanges details={item.details} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+  
         </div>
-      )}
 
       {error && activities.length > 0 && (
         <div
