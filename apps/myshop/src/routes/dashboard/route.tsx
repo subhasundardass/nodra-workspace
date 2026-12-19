@@ -94,11 +94,12 @@ function DashboardLayout() {
           <Header />
           <WorkspaceTabs />
 
-          <InfobarProvider defaultOpen={false}>
+          <Outlet />
+          {/* <InfobarProvider defaultOpen={false}>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <Outlet />
             </div>
-          </InfobarProvider>
+          </InfobarProvider> */}
 
           <AppFooter />
         </SidebarInset>
