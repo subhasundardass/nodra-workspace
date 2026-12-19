@@ -1,17 +1,7 @@
-import { useState } from "react";
-import { toast } from "sonner";
-
-import { Button } from "@/components/ui/button";
+import type { NodraForm } from "@/components/doctype/templates/doctype-form-template";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 export type UserType = "System User" | "Website User";
 export type UserFormValues = {
@@ -26,162 +16,210 @@ export type UserFormValues = {
 };
 
 type UserFormProps = {
+  form: NodraForm;
   mode: "create" | "edit";
   roles: { name: string }[];
   factories: { name: string }[];
-  initialValues?: Partial<UserFormValues>;
-  saving?: boolean;
-  onCancel: () => void;
-  onSubmit: (values: UserFormValues) => Promise<void>;
 };
 
-export function UserForm({
-  mode,
-  roles,
-  factories,
-  initialValues,
-  saving = false,
-  onCancel,
-  onSubmit,
-}: UserFormProps) {
-  const [email, setEmail] = useState(initialValues?.email ?? "");
-  const [firstName, setFirstName] = useState(initialValues?.first_name ?? "");
-  const [lastName, setLastName] = useState(initialValues?.last_name ?? "");
-  const [password, setPassword] = useState("");
-  const [userType, setUserType] = useState<UserType>(initialValues?.user_type === "Website User" ? "Website User" : "System User");
-  const [defaultFactory, setDefaultFactory] = useState(initialValues?.default_factory ?? "");
-  const [enabled, setEnabled] = useState(initialValues?.enabled ?? true);
-  const [selectedRoles, setSelectedRoles] = useState<string[]>(initialValues?.roles ?? []);
-
-  function toggleRole(role: string, checked: boolean | "indeterminate") {
-    setSelectedRoles((current) =>
-      checked === true
-        ? [...new Set([...current, role])]
-        : current.filter((item) => item !== role),
-    );
-  }
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!email.trim() || !firstName.trim() || (mode === "create" && !password)) {
-      toast.error("Please complete all required fields.");
-      return;
-    }
-    if (password && password.length < 8) {
-      toast.error("Password must contain at least 8 characters.");
-      return;
-    }
-
-    await onSubmit({
-      email: email.trim().toLowerCase(),
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
-      password,
-      user_type: userType,
-      default_factory: defaultFactory,
-      enabled,
-      roles: selectedRoles,
-    });
-  }
-
+function FieldRow({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{mode === "create" ? "Create User" : "Edit User"}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {mode === "create" ? "Create an account and assign its roles." : "Update this account and its access."}
-        </p>
-      </div>
+    <div className="min-w-0 space-y-1.5">
+      <Label htmlFor={htmlFor}>{label}</Label>
+      {children}
+    </div>
+  );
+}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <section className="space-y-4 rounded-lg border p-5">
-          <h2 className="font-medium">Basic Information</h2>
-          <div className="space-y-2">
-            <Label htmlFor="email">Email *</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              disabled={mode === "edit"}
-            />
-            {mode === "edit" && <p className="text-xs text-muted-foreground">Email is the account ID and cannot be changed here.</p>}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="first-name">First Name *</Label>
-              <Input id="first-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} autoComplete="given-name" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="last-name">Last Name</Label>
-              <Input id="last-name" value={lastName} onChange={(event) => setLastName(event.target.value)} autoComplete="family-name" />
-            </div>
-          </div>
-        </section>
-
-        <section className="space-y-4 rounded-lg border p-5">
-          <h2 className="font-medium">Account Settings</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="user-type">User Type</Label>
-              <Select value={userType} onValueChange={(value) => setUserType(value as UserType)}>
-                <SelectTrigger id="user-type"><SelectValue placeholder="Select user type" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="System User">System User</SelectItem>
-                  <SelectItem value="Website User">Website User</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="default-factory">Default Factory</Label>
-              <Select value={defaultFactory || "none"} onValueChange={(value) => setDefaultFactory(value === "none" ? "" : value)}>
-                <SelectTrigger id="default-factory"><SelectValue placeholder="Select default factory" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No factory</SelectItem>
-                  {factories.map((factory) => <SelectItem key={factory.name} value={factory.name}>{factory.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              {factories.length === 0 && <p className="text-xs text-muted-foreground">No factories available.</p>}
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">{mode === "create" ? "Initial Password *" : "New Password"}</Label>
-            <Input id="password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required={mode === "create"} />
-            <p className="text-xs text-muted-foreground">{mode === "create" ? "Use at least 8 characters." : "Leave blank to keep the current password."}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Checkbox id="enabled" checked={enabled} onCheckedChange={(checked) => setEnabled(checked === true)} />
-            <Label htmlFor="enabled">Account enabled</Label>
-          </div>
-        </section>
-
-        <section className="space-y-4 rounded-lg border p-5">
-          <div>
-            <h2 className="font-medium">Roles</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Assign roles to control this user’s access.</p>
-          </div>
-          {roles.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No roles are available.</p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {roles.map((role) => (
-                <div key={role.name} className="flex items-center gap-3">
-                  <Checkbox id={`role-${role.name}`} checked={selectedRoles.includes(role.name)} onCheckedChange={(checked) => toggleRole(role.name, checked)} />
-                  <Label htmlFor={`role-${role.name}`}>{role.name}</Label>
-                </div>
-              ))}
-            </div>
+export function UserForm({ form, mode, roles, factories }: UserFormProps) {
+  return (
+    <div className="min-w-0 space-y-5">
+      <section className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+        <form.Field name="email">
+          {(field) => (
+            <FieldRow label="Email *" htmlFor={field.name}>
+              <Input
+                id={field.name}
+                name={field.name}
+                type="email"
+                autoComplete="email"
+                value={String(field.state.value ?? "")}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                required
+                disabled={mode === "edit"}
+              />
+              {mode === "edit" && (
+                <p className="text-xs text-muted-foreground">
+                  Email is the account ID and cannot be changed here.
+                </p>
+              )}
+            </FieldRow>
           )}
-        </section>
+        </form.Field>
 
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>Cancel</Button>
-          <Button type="submit" disabled={saving}>{saving ? "Saving..." : mode === "create" ? "Create User" : "Save Changes"}</Button>
+        <form.Field name="user_type">
+          {(field) => (
+            <FieldRow label="User Type" htmlFor={field.name}>
+              <select
+                id={field.name}
+                name={field.name}
+                value={String(field.state.value ?? "System User")}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm font-semibold"
+              >
+                <option value="System User">System User</option>
+                <option value="Website User">Website User</option>
+              </select>
+            </FieldRow>
+          )}
+        </form.Field>
+
+        <form.Field name="first_name">
+          {(field) => (
+            <FieldRow label="First Name *" htmlFor={field.name}>
+              <Input
+                id={field.name}
+                name={field.name}
+                autoComplete="given-name"
+                value={String(field.state.value ?? "")}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                required
+              />
+            </FieldRow>
+          )}
+        </form.Field>
+
+        <form.Field name="last_name">
+          {(field) => (
+            <FieldRow label="Last Name" htmlFor={field.name}>
+              <Input
+                id={field.name}
+                name={field.name}
+                autoComplete="family-name"
+                value={String(field.state.value ?? "")}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+              />
+            </FieldRow>
+          )}
+        </form.Field>
+
+        <form.Field name="default_factory">
+          {(field) => (
+            <FieldRow label="Default Factory" htmlFor={field.name}>
+              <select
+                id={field.name}
+                name={field.name}
+                value={String(field.state.value ?? "")}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm font-semibold"
+              >
+                <option value="">No factory</option>
+                {factories.map((factory) => (
+                  <option key={factory.name} value={factory.name}>
+                    {factory.name}
+                  </option>
+                ))}
+              </select>
+            </FieldRow>
+          )}
+        </form.Field>
+
+        <form.Field name="password">
+          {(field) => (
+            <FieldRow
+              label={mode === "create" ? "Initial Password *" : "New Password"}
+              htmlFor={field.name}
+            >
+              <Input
+                id={field.name}
+                name={field.name}
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                required={mode === "create"}
+                value={String(field.state.value ?? "")}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                {mode === "create"
+                  ? "Use at least 8 characters."
+                  : "Leave blank to keep the current password."}
+              </p>
+            </FieldRow>
+          )}
+        </form.Field>
+      </section>
+
+      <section className="space-y-3 rounded-md border p-4">
+        <div>
+          <h3 className="text-sm font-semibold">Access and Roles</h3>
+          <p className="text-xs text-muted-foreground">
+            Assign roles to control this user's access.
+          </p>
         </div>
-      </form>
+
+        <form.Field name="roles">
+          {(field) => {
+            const selected = Array.isArray(field.state.value)
+              ? (field.state.value as string[])
+              : [];
+
+            return roles.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No roles are available.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {roles.map((role) => (
+                  <div key={role.name} className="flex items-center gap-2">
+                    <Checkbox
+                      id={`user-role-${role.name}`}
+                      checked={selected.includes(role.name)}
+                      onCheckedChange={(checked) => {
+                        field.handleChange(
+                          checked === true
+                            ? [...new Set([...selected, role.name])]
+                            : selected.filter((item) => item !== role.name),
+                        );
+                      }}
+                    />
+                    <Label htmlFor={`user-role-${role.name}`}>
+                      {role.name}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+            );
+          }}
+        </form.Field>
+      </section>
+
+      <form.Field name="enabled">
+        {(field) => (
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="user-enabled"
+              checked={field.state.value === true}
+              onCheckedChange={(checked) => field.handleChange(checked === true)}
+            />
+            <Label htmlFor="user-enabled">Account enabled</Label>
+          </div>
+        )}
+      </form.Field>
     </div>
   );
 }
