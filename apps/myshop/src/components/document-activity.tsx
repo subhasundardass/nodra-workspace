@@ -707,8 +707,8 @@ export function DocumentActivity({ doctype, name }: DocumentActivityProps) {
             return b.sortTime - a.sortTime;
           });
 
-        // Keep the Activity panel focused on the 20 most recent events.
-        setActivities(result.slice(0, 20));
+        // Keep the Activity panel focused on the 10 most recent events.
+        setActivities(result.slice(0, 10));
       } catch (cause) {
         if (!active) return;
 
