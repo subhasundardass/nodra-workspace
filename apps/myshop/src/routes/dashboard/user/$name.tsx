@@ -122,7 +122,7 @@ function EditUserRoute() {
         first_name: user.first_name ?? "",
         last_name: user.last_name ?? "",
         user_type:
-          user.user_type === "Website User" ? "Website User" : "System User",
+          user.user_type === "Website User" ? "Website User" : "System Manager",
         default_factory: user.default_factory ?? "",
         enabled: user.enabled ?? false,
         roles: roleNames(user.roles),
