@@ -105,7 +105,7 @@ function TreeNode({
             asChild
             tooltip={item.title}
             isActive={isActive}
-            className="h-8 min-h-8 gap-2 px-2 !text-[14px] font-medium hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]"
+            className="h-8 min-h-8 gap-2 px-2 text-[14px]! font-medium hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]"
           >
             <Link to={(item.url || "#") as any}>
               {Icon && <Icon />}
@@ -122,7 +122,11 @@ function TreeNode({
         <SidebarMenuItem>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton tooltip={item.title} isActive={activeBranch} className="[&>svg]:text-primary [&>svg]:stroke-[2.25]">
+              <SidebarMenuButton
+                tooltip={item.title}
+                isActive={activeBranch}
+                className="[&>svg]:text-primary [&>svg]:stroke-[2.25]"
+              >
                 {Icon && <Icon />}
                 <span>{item.title}</span>
                 <ChevronRight className="ml-auto size-4" />
@@ -136,7 +140,7 @@ function TreeNode({
               className="max-h-[80vh] min-w-56 overflow-y-auto"
             >
               <div className="space-y-1 p-1">
-                <div className="px-2 py-1.5 text-sm font-semibold">
+                <div className="px-2 py-1.0 text-sm font-semibold">
                   {item.title}
                 </div>
 

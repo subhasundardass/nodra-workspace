@@ -226,25 +226,27 @@ export function LotForm({ form }: LotFormProps) {
         </form.Field>
 
         <form.Subscribe selector={(state) => state.values.factory}>
-          {(factory) => (
-            <form.Field name="original_brand">
-              {(field) => (
-                <FieldRow label="Original Brand" htmlFor={field.name}>
-                  <LinkField
-                    value={String(field.state.value ?? "")}
-                    onChange={field.handleChange}
-                    doctype="Brand"
-                    filters={factory ? { factory } : { factory: "__none__" }}
-                    disabled={!factory}
-                    placeholder={
-                      factory ? "Select Brand" : "Select Factory first"
-                    }
-                    className="w-full"
-                  />
-                </FieldRow>
-              )}
-            </form.Field>
-          )}
+          {(factory) => {
+            return (
+              <form.Field name="original_brand">
+                {(field) => (
+                  <FieldRow label="Original Brand" htmlFor={field.name}>
+                    <LinkField
+                      value={String(field.state.value ?? "")}
+                      onChange={field.handleChange}
+                      doctype="Brand"
+                      filters={factory ? { factory } : { factory: "__none__" }}
+                      disabled={!factory}
+                      placeholder={
+                        factory ? "Select Brand" : "Select Factory first"
+                      }
+                      className="w-full"
+                    />
+                  </FieldRow>
+                )}
+              </form.Field>
+            );
+          }}
         </form.Subscribe>
       </FormSection>
 

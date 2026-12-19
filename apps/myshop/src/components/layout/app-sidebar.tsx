@@ -32,6 +32,22 @@ import { Icons } from "../icons";
 import AppSidebarTree from "./app-sidebar-tree";
 
 import { Leaf } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
+  return (
+    <main
+      data-slot="sidebar-inset"
+      className={cn(
+        "relative flex min-h-0 min-w-0 w-full flex-1 flex-col bg-background",
+        "overflow-y-auto",
+        "md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
 
 export default function AppSidebar() {
   const filteredGroups = useFilteredNavGroups(navGroups);
@@ -64,9 +80,14 @@ export default function AppSidebar() {
       {/* Navigation Tree */}
       <SidebarContent className="overflow-x-hidden gap-2">
         {filteredGroups.map((group) => (
-          <SidebarGroup key={group.label || "ungrouped"} className="gap-1 px-2 py-1.5">
+          <SidebarGroup
+            key={group.label || "ungrouped"}
+            className="gap-1 px-2 py-1.5"
+          >
             {group.label && (
-              <SidebarGroupLabel className="!h-6 !text-[12px] !font-semibold mb-1 rounded-md bg-sidebar-accent/60 px-2 text-sidebar-accent-foreground">{group.label}</SidebarGroupLabel>
+              <SidebarGroupLabel className="h-6! text-[12px]! font-semibold! mb-1 rounded-md bg-sidebar-accent/60 px-2 text-sidebar-accent-foreground">
+                {group.label}
+              </SidebarGroupLabel>
             )}
 
             <AppSidebarTree items={group.items} />

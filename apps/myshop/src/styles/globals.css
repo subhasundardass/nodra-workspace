@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/inter";
-@import "@fontsource-variable/jetbrains-mono";
+/* @import "@fontsource-variable/jetbrains-mono"; */
 @import "./theme.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -15,10 +15,18 @@
   --font-mono: "JetBrains Mono", monospace;
 
   /* Universal compact ERP design tokens */
-  --ui-font-size: 13px; --ui-font-size-sm: 12px; --ui-font-size-xs: 11px;
-  --ui-control-sm: 28px; --ui-control-md: 32px; --ui-control-lg: 36px;
-  --ui-table-header: 32px; --ui-page-padding: 16px;
-  --ui-section-gap: 12px; --ui-field-gap: 8px; --ui-card-padding: 12px; --ui-radius: 4px;
+  --ui-font-size: 13px;
+  --ui-font-size-sm: 12px;
+  --ui-font-size-xs: 11px;
+  --ui-control-sm: 28px;
+  --ui-control-md: 32px;
+  --ui-control-lg: 36px;
+  --ui-table-header: 32px;
+  --ui-page-padding: 16px;
+  --ui-section-gap: 12px;
+  --ui-field-gap: 8px;
+  --ui-card-padding: 12px;
+  --ui-radius: 4px;
 
   --sidebar: hsl(0 0% 98%);
   --sidebar-foreground: hsl(240 5.3% 26.1%);
@@ -251,4 +259,8 @@
   }
 }
 
-@media (max-width: 767px) { :root { --ui-page-padding: 12px; } }
+@media (max-width: 767px) {
+  :root {
+    --ui-page-padding: 12px;
+  }
+}

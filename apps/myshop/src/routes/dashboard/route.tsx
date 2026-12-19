@@ -86,14 +86,20 @@ function DashboardLayout() {
 
         <AppSidebar />
 
-        <SidebarInset id="main-content" tabIndex={-1} className="flex h-svh min-h-0 min-w-0 flex-col overflow-hidden">
+        <SidebarInset
+          id="main-content"
+          tabIndex={-1}
+          className="flex h-svh min-h-0 min-w-0 flex-col overflow-hidden"
+        >
           <Header />
           <WorkspaceTabs />
+
           <InfobarProvider defaultOpen={false}>
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <Outlet />
             </div>
           </InfobarProvider>
+
           <AppFooter />
         </SidebarInset>
       </SidebarProvider>

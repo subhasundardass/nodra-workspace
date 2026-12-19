@@ -435,7 +435,7 @@ function LotSelectionPanel({
                   )}
 
                   {filteredLots.length > 0 && (
-                    <div className="overflow-x-auto rounded-md border">
+                    <div className="min-w-0 overflow-x-auto rounded-md border">
                       <table className="w-full text-sm">
                         <thead className="bg-muted/50">
                           <tr className="border-b">
