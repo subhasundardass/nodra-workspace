@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export type UserType = "System User" | "Website User";
+export type UserType = "System Manager" | "Website User";
 export type UserFormValues = {
   email: string;
   first_name: string;
@@ -73,12 +73,12 @@ export function UserForm({ form, mode, roles, factories }: UserFormProps) {
               <select
                 id={field.name}
                 name={field.name}
-                value={String(field.state.value ?? "System User")}
+                value={String(field.state.value ?? "System Manager")}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
                 className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm font-semibold"
               >
-                <option value="System User">System User</option>
+                <option value="System Manager">System Manager</option>
                 <option value="Website User">Website User</option>
               </select>
             </FieldRow>

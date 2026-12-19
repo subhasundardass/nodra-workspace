@@ -15,7 +15,7 @@ type UserRecord = {
   email: string;
   first_name?: string;
   last_name?: string;
-  user_type?: "System User" | "System Manager" | "Website User";
+  user_type?: "System Manager" | "Website User";
   enabled?: boolean;
   default_factory?: string | null;
   roles?: ({ role?: string } | string)[] | string | null;
@@ -35,7 +35,10 @@ function roleNames(roles: UserRecord["roles"]): string[] {
   }
 
   return typeof roles === "string"
-    ? roles.split(",").map((role) => role.trim()).filter(Boolean)
+    ? roles
+        .split(",")
+        .map((role) => role.trim())
+        .filter(Boolean)
     : [];
 }
 
@@ -91,9 +94,7 @@ function EditUserRoute() {
         default_factory: values.default_factory || null,
         enabled: values.enabled === true,
         roles: Array.isArray(values.roles) ? values.roles : [],
-        ...(values.password
-          ? { password: String(values.password) }
-          : {}),
+        ...(values.password ? { password: String(values.password) } : {}),
       });
 
       toast.success("User updated successfully.");
@@ -137,12 +138,7 @@ function EditUserRoute() {
       }
     >
       {(form) => (
-        <UserForm
-          form={form}
-          mode="edit"
-          roles={roles}
-          factories={factories}
-        />
+        <UserForm form={form} mode="edit" roles={roles} factories={factories} />
       )}
     </DocTypeFormTemplate>
   );

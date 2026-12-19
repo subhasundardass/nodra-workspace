@@ -54,7 +54,9 @@ function CreateUserRoute() {
 
     try {
       await callMethod("users.create", {
-        email: String(values.email ?? "").trim().toLowerCase(),
+        email: String(values.email ?? "")
+          .trim()
+          .toLowerCase(),
         first_name: String(values.first_name ?? "").trim(),
         last_name: String(values.last_name ?? "").trim(),
         password: String(values.password ?? ""),
@@ -87,7 +89,7 @@ function CreateUserRoute() {
         email: "",
         first_name: "",
         last_name: "",
-        user_type: "System User",
+        user_type: "System Manager",
         default_factory: "",
         password: "",
         enabled: true,
