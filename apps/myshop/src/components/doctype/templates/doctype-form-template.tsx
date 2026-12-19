@@ -480,7 +480,37 @@ export function DocTypeFormTemplate({
           if (!open) setPendingWorkflowAction(null);
         }}
       >
-        {/* Keep your existing AlertDialog content unchanged */}
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel this document?</AlertDialogTitle>
+
+            <AlertDialogDescription>
+              This document will be cancelled. If cancellation is irreversible
+              in this workflow, you will not be able to reopen it or perform
+              further workflow actions. Are you sure you want to continue?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep Document</AlertDialogCancel>
+
+            <AlertDialogAction
+              disabled={transitioning}
+              onClick={(event) => {
+                event.preventDefault();
+
+                const action = pendingWorkflowAction;
+
+                if (!action || transitioning) return;
+
+                setPendingWorkflowAction(null);
+                void handleWorkflowTransition(action);
+              }}
+            >
+              {transitioning ? "Cancelling..." : "Yes, Cancel Document"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
       </AlertDialog>
 
       {/* Fixed toolbar and error message */}
