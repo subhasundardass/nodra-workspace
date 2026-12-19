@@ -730,8 +730,8 @@ export function DocumentActivity({ doctype, name }: DocumentActivityProps) {
   }, [doctype, name, refreshVersion]);
 
   return (
-    <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card lg:col-span-1 lg:self-stretch">
-      <header className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
+    <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card [contain:size] lg:col-span-1 lg:self-stretch">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
             <Activity className="size-4" />
