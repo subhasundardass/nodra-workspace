@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { NodraForm } from "@/components/doctype/templates/doctype-form-template";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -29,7 +30,7 @@ function FieldRow({
 }: {
   label: string;
   htmlFor: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className="min-w-0 space-y-1.5">
