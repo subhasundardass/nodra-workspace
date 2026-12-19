@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-export type UserType = "System Manager" | "Website User";
+export type UserType = "System User" | "Website User";
 export type UserFormValues = {
   email: string;
   first_name: string;
@@ -48,7 +48,7 @@ export function UserForm({
   const [firstName, setFirstName] = useState(initialValues?.first_name ?? "");
   const [lastName, setLastName] = useState(initialValues?.last_name ?? "");
   const [password, setPassword] = useState("");
-  const [userType, setUserType] = useState<UserType>(initialValues?.user_type ?? "System Manager");
+  const [userType, setUserType] = useState<UserType>(initialValues?.user_type === "Website User" ? "Website User" : "System User");
   const [defaultFactory, setDefaultFactory] = useState(initialValues?.default_factory ?? "");
   const [enabled, setEnabled] = useState(initialValues?.enabled ?? true);
   const [selectedRoles, setSelectedRoles] = useState<string[]>(initialValues?.roles ?? []);
@@ -68,7 +68,7 @@ export function UserForm({
       toast.error("Please complete all required fields.");
       return;
     }
-    if (mode === "create" && password.length < 8) {
+    if (password && password.length < 8) {
       toast.error("Password must contain at least 8 characters.");
       return;
     }
@@ -130,7 +130,7 @@ export function UserForm({
               <Select value={userType} onValueChange={(value) => setUserType(value as UserType)}>
                 <SelectTrigger id="user-type"><SelectValue placeholder="Select user type" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="System Manager">System Manager</SelectItem>
+                  <SelectItem value="System User">System User</SelectItem>
                   <SelectItem value="Website User">Website User</SelectItem>
                 </SelectContent>
               </Select>
@@ -147,13 +147,11 @@ export function UserForm({
               {factories.length === 0 && <p className="text-xs text-muted-foreground">No factories available.</p>}
             </div>
           </div>
-          {mode === "create" && (
-            <div className="space-y-2">
-              <Label htmlFor="password">Initial Password *</Label>
-              <Input id="password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required />
-              <p className="text-xs text-muted-foreground">Use at least 8 characters.</p>
-            </div>
-          )}
+          <div className="space-y-2">
+            <Label htmlFor="password">{mode === "create" ? "Initial Password *" : "New Password"}</Label>
+            <Input id="password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required={mode === "create"} />
+            <p className="text-xs text-muted-foreground">{mode === "create" ? "Use at least 8 characters." : "Leave blank to keep the current password."}</p>
+          </div>
           <div className="flex items-center gap-3">
             <Checkbox id="enabled" checked={enabled} onCheckedChange={(checked) => setEnabled(checked === true)} />
             <Label htmlFor="enabled">Account enabled</Label>
@@ -163,7 +161,7 @@ export function UserForm({
         <section className="space-y-4 rounded-lg border p-5">
           <div>
             <h2 className="font-medium">Roles</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Select the permissions this user should receive.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Assign roles to control this user’s access.</p>
           </div>
           {roles.length === 0 ? (
             <p className="text-sm text-muted-foreground">No roles are available.</p>

@@ -12,7 +12,7 @@ type UserRecord = {
   email: string;
   first_name?: string;
   last_name?: string;
-  user_type?: "System Manager" | "Website User";
+  user_type?: "System User" | "System Manager" | "Website User";
   enabled?: boolean;
   default_factory?: string | null;
   roles?: ({ role?: string } | string)[] | string | null;
@@ -71,6 +71,7 @@ function UserEditRoute() {
         default_factory: values.default_factory || null,
         enabled: values.enabled,
         roles: values.roles,
+        ...(values.password ? { password: values.password } : {}),
       });
       toast.success("User updated successfully.");
       await navigate({ to: "/dashboard/user", search: { page: 1, pageSize: 20 } });
@@ -90,7 +91,7 @@ function UserEditRoute() {
         email: user.email,
         first_name: user.first_name ?? "",
         last_name: user.last_name ?? "",
-        user_type: user.user_type ?? "System Manager",
+        user_type: user.user_type === "Website User" ? "Website User" : "System User",
         default_factory: user.default_factory ?? "",
         enabled: user.enabled ?? false,
         roles: roleNames(user.roles),

@@ -6,6 +6,7 @@
 
 import { Document } from '../../../src/core/document/document.js';
 import { ValidationError } from '../../../src/core/errors.js';
+import { SystemRole } from '../../../src/auth/roles.js';
 
 export class Role extends Document {
   role_name!: string;
@@ -18,7 +19,7 @@ export class Role extends Document {
    */
   override async validate(): Promise<void> {
     // System roles that cannot be deleted or disabled
-    const systemRoles = ['System Manager', 'All', 'Guest'];
+    const systemRoles = [SystemRole.ADMINISTRATOR, SystemRole.SYSTEM_MANAGER, SystemRole.ALL, SystemRole.GUEST];
 
     // Get role_name from data
     const roleName = (this.get('role_name') ?? this.role_name) as string;
@@ -38,7 +39,7 @@ export class Role extends Document {
    * Before delete: prevent deletion of system roles
    */
   override async beforeDelete(): Promise<void> {
-    const systemRoles = ['System Manager', 'All', 'Guest'];
+    const systemRoles = [SystemRole.ADMINISTRATOR, SystemRole.SYSTEM_MANAGER, SystemRole.ALL, SystemRole.GUEST];
 
     // Get role_name from data
     const roleName = (this.get('role_name') ?? this.role_name) as string;

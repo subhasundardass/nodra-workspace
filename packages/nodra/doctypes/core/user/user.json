@@ -92,10 +92,10 @@
       "fieldtype": "Select",
       "label": "User Type",
       "options": [
-        "System Manager",
+        "System User",
         "Website User"
       ],
-      "default": "System Manager",
+      "default": "System User",
       "reqd": true
     },
     {
