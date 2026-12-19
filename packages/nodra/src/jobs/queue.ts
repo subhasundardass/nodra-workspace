@@ -1,16 +1,10 @@
 /**
- * PostgreSQL-based Job Queue Implementation
+ * PostgreSQL-backed job queue.
  */
 
+import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { randomUUID } from 'crypto';
-import type {
-  Job,
-  JobQueue,
-  JobQueueConfig,
-  JobStatus,
-  JobPriority,
-} from './types';
+import type { Job, JobQueue, JobQueueConfig, JobPriority, JobStatus } from './types';
 
 export class JobQueueError extends Error {
   constructor(message: string) {
@@ -19,36 +13,41 @@ export class JobQueueError extends Error {
   }
 }
 
-/**
- * PostgreSQL-based job queue using SKIP LOCKED for concurrency
- */
 export class PostgresJobQueue implements JobQueue {
   private pool: Pool;
   private tableName: string;
+  private quotedTableName: string;
   private defaultTimeout: number;
   private defaultMaxAttempts: number;
 
   constructor(config: JobQueueConfig) {
-    this.pool = new Pool({
-      connectionString: config.connectionString,
-    });
-
-    this.tableName = config.tableName || 'nodra_jobs';
-    this.defaultTimeout = config.defaultTimeout || 300000; // 5 minutes
-    this.defaultMaxAttempts = config.defaultMaxAttempts || 3;
+    if (!config.connectionString) throw new JobQueueError('A database connection string is required');
+    this.tableName = config.tableName ?? 'nodra_jobs';
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]{0,39}$/.test(this.tableName)) {
+      throw new JobQueueError('Job table name must be a simple PostgreSQL identifier of at most 40 characters');
+    }
+    this.quotedTableName = '"' + this.tableName + '"';
+    this.defaultTimeout = config.defaultTimeout ?? 300000;
+    this.defaultMaxAttempts = config.defaultMaxAttempts ?? 3;
+    if (!Number.isSafeInteger(this.defaultTimeout) || this.defaultTimeout < 1) {
+      throw new JobQueueError('Default job timeout must be a positive integer');
+    }
+    if (!Number.isSafeInteger(this.defaultMaxAttempts) || this.defaultMaxAttempts < 1) {
+      throw new JobQueueError('Default max attempts must be a positive integer');
+    }
+    this.pool = new Pool({ connectionString: config.connectionString });
   }
 
-  /**
-   * Initialize the job queue (create table if needed)
-   */
   async initialize(): Promise<void> {
-    const createTableSQL = `
-      CREATE TABLE IF NOT EXISTS ${this.tableName} (
+    const table = this.quotedTableName;
+    const indexPrefix = this.tableName;
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS ${table} (
         id TEXT PRIMARY KEY,
         type TEXT NOT NULL,
         data JSONB NOT NULL,
-        status TEXT NOT NULL,
-        priority INTEGER NOT NULL DEFAULT 2,
+        status TEXT NOT NULL CHECK (status IN ('queued', 'active', 'completed', 'failed', 'cancelled')),
+        priority INTEGER NOT NULL DEFAULT 2 CHECK (priority BETWEEN 1 AND 4),
         attempts INTEGER NOT NULL DEFAULT 0,
         max_attempts INTEGER NOT NULL DEFAULT 3,
         error TEXT,
@@ -59,267 +58,162 @@ export class PostgresJobQueue implements JobQueue {
         timeout INTEGER,
         result JSONB
       );
-
-      CREATE INDEX IF NOT EXISTS idx_${this.tableName}_status 
-        ON ${this.tableName}(status);
-      
-      CREATE INDEX IF NOT EXISTS idx_${this.tableName}_scheduled 
-        ON ${this.tableName}(scheduled_at) 
-        WHERE status = 'queued';
-      
-      CREATE INDEX IF NOT EXISTS idx_${this.tableName}_priority 
-        ON ${this.tableName}(priority DESC, created_at ASC) 
-        WHERE status = 'queued';
-    `;
-
-    await this.pool.query(createTableSQL);
+      CREATE INDEX IF NOT EXISTS "idx_${indexPrefix}_status" ON ${table}(status);
+      CREATE INDEX IF NOT EXISTS "idx_${indexPrefix}_scheduled" ON ${table}(scheduled_at) WHERE status = 'queued';
+      CREATE INDEX IF NOT EXISTS "idx_${indexPrefix}_priority" ON ${table}(priority DESC, created_at ASC) WHERE status = 'queued';
+    `);
   }
 
-  /**
-   * Add a job to the queue
-   */
   async enqueue<T = unknown>(
     type: string,
     data: T,
-    options: {
-      priority?: JobPriority;
-      scheduledAt?: Date;
-      maxAttempts?: number;
-      timeout?: number;
-    } = {},
+    options: { priority?: JobPriority; scheduledAt?: Date; maxAttempts?: number; timeout?: number } = {},
   ): Promise<Job<T>> {
-    const id = randomUUID();
-    const priority = options.priority || 'normal';
+    if (!type.trim()) throw new JobQueueError('Job type is required');
+    const priority = options.priority ?? 'normal';
     const priorityValue = this.getPriorityValue(priority);
-    const scheduledAt = options.scheduledAt || new Date();
-    const maxAttempts = options.maxAttempts || this.defaultMaxAttempts;
-    const timeout = options.timeout || this.defaultTimeout;
+    const scheduledAt = options.scheduledAt ?? new Date();
+    const maxAttempts = options.maxAttempts ?? this.defaultMaxAttempts;
+    const timeout = options.timeout ?? this.defaultTimeout;
+    if (Number.isNaN(scheduledAt.getTime())) throw new JobQueueError('Invalid scheduled date');
+    if (!Number.isSafeInteger(maxAttempts) || maxAttempts < 1) throw new JobQueueError('Max attempts must be a positive integer');
+    if (!Number.isSafeInteger(timeout) || timeout < 1) throw new JobQueueError('Timeout must be a positive integer');
 
-    const sql = `
-      INSERT INTO ${this.tableName} (
-        id, type, data, status, priority, max_attempts, scheduled_at, timeout
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-      RETURNING *
-    `;
-
-    const result = await this.pool.query(sql, [
-      id,
-      type,
-      JSON.stringify(data),
-      'queued',
-      priorityValue,
-      maxAttempts,
-      scheduledAt,
-      timeout,
-    ]);
-
+    const result = await this.pool.query(
+      `INSERT INTO ${this.quotedTableName} (id, type, data, status, priority, max_attempts, scheduled_at, timeout)
+       VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7) RETURNING *`,
+      [randomUUID(), type, JSON.stringify(data), priorityValue, maxAttempts, scheduledAt, timeout],
+    );
     return this.rowToJob<T>(result.rows[0]);
   }
 
-  /**
-   * Dequeue next available job (using SKIP LOCKED for concurrency)
-   */
   async dequeue(): Promise<Job | null> {
-    const sql = `
-      UPDATE ${this.tableName}
-      SET status = 'active', started_at = NOW()
-      WHERE id = (
-        SELECT id FROM ${this.tableName}
-        WHERE status = 'queued' 
-          AND scheduled_at <= NOW()
-        ORDER BY priority DESC, created_at ASC
+    const result = await this.pool.query(`
+      WITH recovered AS (
+        UPDATE ${this.quotedTableName}
+        SET status = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
+            error = CASE WHEN attempts >= max_attempts THEN COALESCE(error, 'Worker lease expired; maximum attempts reached') ELSE error END,
+            completed_at = CASE WHEN attempts >= max_attempts THEN NOW() ELSE NULL END,
+            started_at = NULL
+        WHERE status = 'active'
+          AND started_at IS NOT NULL
+          AND started_at < NOW() - (COALESCE(timeout, ${this.defaultTimeout}) * INTERVAL '1 millisecond')
+        RETURNING id
+      ),
+      next_job AS (
+        SELECT id FROM ${this.quotedTableName}
+        WHERE status = 'queued' AND scheduled_at <= NOW()
+        ORDER BY priority DESC, scheduled_at ASC, created_at ASC
         LIMIT 1
         FOR UPDATE SKIP LOCKED
       )
-      RETURNING *
-    `;
-
-    const result = await this.pool.query(sql);
-
-    if (result.rows.length === 0) {
-      return null;
-    }
-
-    return this.rowToJob(result.rows[0]);
+      UPDATE ${this.quotedTableName} AS jobs
+      SET status = 'active', started_at = NOW(), completed_at = NULL, attempts = attempts + 1
+      FROM next_job
+      WHERE jobs.id = next_job.id
+      RETURNING jobs.*
+    `);
+    return result.rows.length ? this.rowToJob(result.rows[0]) : null;
   }
 
-  /**
-   * Mark job as completed
-   */
   async complete(jobId: string, result?: unknown): Promise<void> {
-    const sql = `
-      UPDATE ${this.tableName}
-      SET status = 'completed', completed_at = NOW(), result = $2
-      WHERE id = $1
-    `;
-
-    await this.pool.query(sql, [jobId, result ? JSON.stringify(result) : null]);
+    const updated = await this.pool.query(
+      `UPDATE ${this.quotedTableName}
+       SET status = 'completed', completed_at = NOW(), result = $2, error = NULL
+       WHERE id = $1 AND status = 'active'`,
+      [jobId, result === undefined ? null : JSON.stringify(result)],
+    );
+    if (updated.rowCount === 0) throw new JobQueueError(`Job ${jobId} is not active`);
   }
 
-  /**
-   * Mark job as failed
-   */
   async fail(jobId: string, error: string): Promise<void> {
-    const sql = `
-      UPDATE ${this.tableName}
-      SET status = 'failed', error = $2, attempts = attempts + 1
-      WHERE id = $1
-    `;
-
-    await this.pool.query(sql, [jobId, error]);
+    const updated = await this.pool.query(
+      `UPDATE ${this.quotedTableName}
+       SET status = 'failed', error = $2, completed_at = NOW()
+       WHERE id = $1 AND status = 'active'`,
+      [jobId, error],
+    );
+    if (updated.rowCount === 0) throw new JobQueueError(`Job ${jobId} is not active`);
   }
 
-  /**
-   * Retry a failed job
-   */
   async retry(jobId: string): Promise<void> {
-    // Check if job can be retried
-    const job = await this.getJob(jobId);
-
-    if (!job) {
-      throw new JobQueueError(`Job ${jobId} not found`);
-    }
-
-    if (job.attempts >= job.max_attempts) {
-      throw new JobQueueError(
-        `Job ${jobId} has exceeded maximum attempts (${job.max_attempts})`,
-      );
-    }
-
-    const sql = `
-      UPDATE ${this.tableName}
-      SET status = 'queued', error = NULL, started_at = NULL, scheduled_at = NOW()
-      WHERE id = $1
-    `;
-
-    await this.pool.query(sql, [jobId]);
+    const updated = await this.pool.query(
+      `UPDATE ${this.quotedTableName}
+       SET status = 'queued', error = NULL, started_at = NULL, completed_at = NULL, scheduled_at = NOW()
+       WHERE id = $1 AND status = 'failed' AND attempts < max_attempts`,
+      [jobId],
+    );
+    if (updated.rowCount === 0) throw new JobQueueError(`Job ${jobId} cannot be retried`);
   }
 
-  /**
-   * Cancel a job
-   */
   async cancel(jobId: string): Promise<void> {
-    const sql = `
-      UPDATE ${this.tableName}
-      SET status = 'cancelled'
-      WHERE id = $1
-    `;
-
-    await this.pool.query(sql, [jobId]);
+    const updated = await this.pool.query(
+      `UPDATE ${this.quotedTableName}
+       SET status = 'cancelled', completed_at = NOW()
+       WHERE id = $1 AND status = 'queued'`,
+      [jobId],
+    );
+    if (updated.rowCount === 0) throw new JobQueueError(`Job ${jobId} is not queued or does not exist`);
   }
 
-  /**
-   * Get job by ID
-   */
   async getJob(jobId: string): Promise<Job | null> {
-    const sql = `
-      SELECT * FROM ${this.tableName}
-      WHERE id = $1
-    `;
-
-    const result = await this.pool.query(sql, [jobId]);
-
-    if (result.rows.length === 0) {
-      return null;
-    }
-
-    return this.rowToJob(result.rows[0]);
+    const result = await this.pool.query(`SELECT * FROM ${this.quotedTableName} WHERE id = $1`, [jobId]);
+    return result.rows.length ? this.rowToJob(result.rows[0]) : null;
   }
 
-  /**
-   * Get jobs by status
-   */
   async getJobsByStatus(status: JobStatus, limit = 100): Promise<Job[]> {
-    const sql = `
-      SELECT * FROM ${this.tableName}
-      WHERE status = $1
-      ORDER BY created_at DESC
-      LIMIT $2
-    `;
-
-    const result = await this.pool.query(sql, [status, limit]);
-
+    if (!Number.isSafeInteger(limit) || limit < 1) throw new JobQueueError('Limit must be a positive integer');
+    const result = await this.pool.query(
+      `SELECT * FROM ${this.quotedTableName} WHERE status = $1 ORDER BY created_at DESC LIMIT $2`,
+      [status, limit],
+    );
     return result.rows.map((row) => this.rowToJob(row));
   }
 
-  /**
-   * Clean up old completed/failed jobs
-   */
   async cleanup(olderThan: Date): Promise<number> {
-    const sql = `
-      DELETE FROM ${this.tableName}
-      WHERE status IN ('completed', 'failed')
-        AND completed_at < $1
-    `;
-
-    const result = await this.pool.query(sql, [olderThan]);
-
-    return result.rowCount || 0;
+    if (Number.isNaN(olderThan.getTime())) throw new JobQueueError('Invalid cleanup date');
+    const result = await this.pool.query(
+      `DELETE FROM ${this.quotedTableName}
+       WHERE status IN ('completed', 'failed', 'cancelled')
+         AND COALESCE(completed_at, started_at, created_at) < $1`,
+      [olderThan],
+    );
+    return result.rowCount ?? 0;
   }
 
-  /**
-   * Close the queue
-   */
   async close(): Promise<void> {
     await this.pool.end();
   }
 
-  /**
-   * Convert priority name to numeric value
-   */
   private getPriorityValue(priority: JobPriority): number {
-    const values: Record<JobPriority, number> = {
-      low: 1,
-      normal: 2,
-      high: 3,
-      critical: 4,
-    };
+    const values: Record<JobPriority, number> = { low: 1, normal: 2, high: 3, critical: 4 };
     return values[priority];
   }
 
-  /**
-   * Convert priority numeric value to name
-   */
   private getPriorityName(value: number): JobPriority {
-    const priorities: Record<number, JobPriority> = {
-      1: 'low',
-      2: 'normal',
-      3: 'high',
-      4: 'critical',
-    };
-    return priorities[value] || 'normal';
+    const values: Record<number, JobPriority> = { 1: 'low', 2: 'normal', 3: 'high', 4: 'critical' };
+    return values[value] ?? 'normal';
   }
 
-  /**
-   * Convert database row to Job object
-   */
   private rowToJob<T = unknown>(row: Record<string, unknown>): Job<T> {
+    const toDate = (value: unknown): Date => value instanceof Date ? value : new Date(value as string | number);
     return {
       id: row['id'] as string,
       type: row['type'] as string,
-      data: typeof row['data'] === 'string' 
-        ? JSON.parse(row['data']) 
-        : row['data'] as T,
+      data: typeof row['data'] === 'string' ? JSON.parse(row['data']) : row['data'] as T,
       status: row['status'] as JobStatus,
-      priority: this.getPriorityName(row['priority'] as number),
-      attempts: row['attempts'] as number,
-      max_attempts: row['max_attempts'] as number,
+      priority: this.getPriorityName(Number(row['priority'])),
+      attempts: Number(row['attempts']),
+      max_attempts: Number(row['max_attempts']),
       error: row['error'] as string | undefined,
-      created_at: new Date(row['created_at'] as string),
-      scheduled_at: new Date(row['scheduled_at'] as string),
-      started_at: row['started_at'] 
-        ? new Date(row['started_at'] as string) 
-        : undefined,
-      completed_at: row['completed_at']
-        ? new Date(row['completed_at'] as string)
-        : undefined,
+      created_at: toDate(row['created_at']),
+      scheduled_at: toDate(row['scheduled_at']),
+      started_at: row['started_at'] ? toDate(row['started_at']) : undefined,
+      completed_at: row['completed_at'] ? toDate(row['completed_at']) : undefined,
       timeout: row['timeout'] as number | undefined,
-      result: row['result']
-        ? (typeof row['result'] === 'string' 
-          ? JSON.parse(row['result']) 
-          : row['result'])
-        : undefined,
+      result: row['result'] === null || row['result'] === undefined
+        ? undefined
+        : typeof row['result'] === 'string' ? JSON.parse(row['result']) : row['result'],
     };
   }
 }

@@ -454,6 +454,8 @@ export class QueryBuilder {
   }
 
   private buildUpdate(): BuildResult {
+    this.assertSafeMutationConditions();
+
     if (this.conditions.length === 0) {
       throw new DatabaseError(
         "UPDATE without a WHERE clause is not allowed for safety",
@@ -488,6 +490,8 @@ export class QueryBuilder {
   }
 
   private buildDelete(): BuildResult {
+    this.assertSafeMutationConditions();
+
     if (this.conditions.length === 0) {
       throw new DatabaseError(
         "DELETE without a WHERE clause is not allowed for safety",
@@ -533,7 +537,7 @@ export class QueryBuilder {
       if (this.isWhereClause(condition)) {
         params.push(condition.value);
 
-        fragment = `${condition.column} ${condition.operator} $${params.length}`;
+        fragment = condition.column + " " + condition.operator + " $" + params.length;
       } else if (this.isWhereInClause(condition)) {
         // Empty-list semantics:
         // x IN []     -> FALSE
@@ -543,7 +547,7 @@ export class QueryBuilder {
         } else {
           const placeholders = condition.values.map((value) => {
             params.push(value);
-            return `$${params.length}`;
+            return "$" + params.length;
           });
 
           const keyword = condition.negated ? "NOT IN" : "IN";
@@ -563,17 +567,26 @@ export class QueryBuilder {
         params.push(betweenCondition.to);
         const toIndex = params.length;
 
-        fragment = `${betweenCondition.column} BETWEEN $${fromIndex} AND $${toIndex}`;
+        fragment = betweenCondition.column + " BETWEEN $" + fromIndex + " AND $" + toIndex;
       }
 
-      if (index === 0) {
-        parts.push(fragment);
-      } else {
-        parts.push(`${condition.connector} ${fragment}`);
-      }
+      parts.push(fragment);
     }
 
-    return ` WHERE ${parts.join(" ")}`;
+    // Preserve the fluent chain's left-to-right boolean semantics. Without
+    // grouping, SQL gives AND higher precedence than OR and can change results.
+    const hasOr = this.conditions.some((condition) => condition.connector === "OR");
+    if (!hasOr) {
+      return ` WHERE ${parts.map((part, index) => index === 0 ? part : `${this.conditions[index]!.connector} ${part}`).join(" ")}`;
+    }
+
+    let expression = parts[0]!;
+    for (let index = 1; index < parts.length; index++) {
+      const connector = this.conditions[index]!.connector;
+      expression = `(${expression} ${connector} ${parts[index]})`;
+    }
+
+    return ` WHERE ${expression}`;
   }
 
   private buildOrderByClause(): string {
@@ -605,6 +618,26 @@ export class QueryBuilder {
   // ---------------------------------------------------------------------------
   // Validation helpers
   // ---------------------------------------------------------------------------
+
+  /**
+   * Empty NOT IN compiles to TRUE for read-query semantics. Reject it for
+   * mutations so it cannot accidentally turn a restrictive WHERE into a
+   * full-table UPDATE or DELETE.
+   */
+  private assertSafeMutationConditions(): void {
+    const hasEmptyNotIn = this.conditions.some(
+      (condition) =>
+        this.isWhereInClause(condition) &&
+        condition.negated &&
+        condition.values.length === 0,
+    );
+
+    if (hasEmptyNotIn) {
+      throw new DatabaseError(
+        "UPDATE and DELETE do not allow an empty NOT IN condition",
+      );
+    }
+  }
 
   private validateValuesArray(values: unknown[]): unknown[] {
     if (!Array.isArray(values)) {

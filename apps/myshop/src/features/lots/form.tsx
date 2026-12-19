@@ -226,25 +226,27 @@ export function LotForm({ form }: LotFormProps) {
         </form.Field>
 
         <form.Subscribe selector={(state) => state.values.factory}>
-          {(factory) => (
-            <form.Field name="original_brand">
-              {(field) => (
-                <FieldRow label="Original Brand" htmlFor={field.name}>
-                  <LinkField
-                    value={String(field.state.value ?? "")}
-                    onChange={field.handleChange}
-                    doctype="Brand"
-                    filters={factory ? { factory } : { factory: "__none__" }}
-                    disabled={!factory}
-                    placeholder={
-                      factory ? "Select Brand" : "Select Factory first"
-                    }
-                    className="w-full"
-                  />
-                </FieldRow>
-              )}
-            </form.Field>
-          )}
+          {(factory) => {
+            return (
+              <form.Field name="original_brand">
+                {(field) => (
+                  <FieldRow label="Original Brand" htmlFor={field.name}>
+                    <LinkField
+                      value={String(field.state.value ?? "")}
+                      onChange={field.handleChange}
+                      doctype="Brand"
+                      filters={factory ? { factory } : { factory: "__none__" }}
+                      disabled={!factory}
+                      placeholder={
+                        factory ? "Select Brand" : "Select Factory first"
+                      }
+                      className="w-full"
+                    />
+                  </FieldRow>
+                )}
+              </form.Field>
+            );
+          }}
         </form.Subscribe>
       </FormSection>
 
@@ -326,6 +328,25 @@ export function LotForm({ form }: LotFormProps) {
                 placeholder="Enter weight in KG"
               />
             </FieldRow>
+          )}
+        </form.Field>
+
+        <form.Field name="remarks">
+          {(field) => (
+            <div className="md:col-span-2">
+              <FieldRow label="Remarks" htmlFor={field.name}>
+                <Input
+                  id={field.name}
+                  name={field.name}
+                  type="text"
+                  value={String(field.state.value ?? "")}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  placeholder="Enter any remarks about this lot"
+                  className="bg-background shadow-none"
+                />
+              </FieldRow>
+            </div>
           )}
         </form.Field>
       </FormSection>

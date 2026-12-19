@@ -41,6 +41,7 @@ export class Database {
 
   private pool: Pool | null = null;
   private connected = false;
+  private connectPromise: Promise<void> | null = null;
 
   /**
    * Query monitoring configuration.
@@ -78,6 +79,26 @@ export class Database {
       return;
     }
 
+    if (this.connectPromise) {
+      return this.connectPromise;
+    }
+
+    const connectPromise = this.createPool();
+    this.connectPromise = connectPromise;
+
+    try {
+      await connectPromise;
+    } finally {
+      if (this.connectPromise === connectPromise) {
+        this.connectPromise = null;
+      }
+    }
+  }
+
+  /**
+   * Create and verify a pool before making it available to callers.
+   */
+  private async createPool(): Promise<void> {
     const poolConfig: PoolConfig = {
       host: this.config.host,
       port: this.config.port,
@@ -91,16 +112,11 @@ export class Database {
 
     const pool = new pg.Pool(poolConfig);
 
-    this.pool = pool;
-    this.connected = false;
-
     try {
       await pool.query("SELECT 1");
+      this.pool = pool;
       this.connected = true;
     } catch (error) {
-      this.pool = null;
-      this.connected = false;
-
       await pool.end().catch(() => {});
 
       throw new DatabaseError("Failed to connect to database", {
@@ -113,6 +129,11 @@ export class Database {
    * Drain and close the connection pool.
    */
   async disconnect(): Promise<void> {
+    // Wait for startup to establish or clean up its pool before closing it.
+    if (this.connectPromise) {
+      await this.connectPromise.catch(() => {});
+    }
+
     if (!this.pool) {
       return;
     }
@@ -294,11 +315,8 @@ export class Database {
    * Wrap database errors consistently.
    */
   private wrapQueryError(error: unknown): DatabaseError {
-    return new DatabaseError(
-      error instanceof Error ? error.message : String(error),
-      {
-        cause: error instanceof Error ? error : undefined,
-      },
-    );
+    return new DatabaseError("Database query failed", {
+      cause: error instanceof Error ? error : new Error(String(error)),
+    });
   }
 }

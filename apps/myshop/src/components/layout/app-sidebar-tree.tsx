@@ -105,7 +105,7 @@ function TreeNode({
             asChild
             tooltip={item.title}
             isActive={isActive}
-            className="gap-1.5 px-2"
+            className="h-8 min-h-8 gap-2 px-2 text-[14px]! font-medium hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]"
           >
             <Link to={(item.url || "#") as any}>
               {Icon && <Icon />}
@@ -122,7 +122,11 @@ function TreeNode({
         <SidebarMenuItem>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton tooltip={item.title} isActive={activeBranch}>
+              <SidebarMenuButton
+                tooltip={item.title}
+                isActive={activeBranch}
+                className="[&>svg]:text-primary [&>svg]:stroke-[2.25]"
+              >
                 {Icon && <Icon />}
                 <span>{item.title}</span>
                 <ChevronRight className="ml-auto size-4" />
@@ -136,7 +140,7 @@ function TreeNode({
               className="max-h-[80vh] min-w-56 overflow-y-auto"
             >
               <div className="space-y-1 p-1">
-                <div className="px-2 py-1.5 text-sm font-semibold">
+                <div className="px-2 py-1.0 text-sm font-semibold">
                   {item.title}
                 </div>
 
@@ -163,7 +167,7 @@ function TreeNode({
             <SidebarMenuButton
               tooltip={item.title}
               isActive={activeBranch}
-              className="group/tree"
+              className="h-8 min-h-8 group/tree px-2 !text-[14px] font-medium bg-sidebar-accent/40 hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]"
             >
               {Icon && <Icon />}
               <span>{item.title}</span>
@@ -173,7 +177,7 @@ function TreeNode({
           </CollapsibleTrigger>
 
           <CollapsibleContent>
-            <div className="relative ml-4 mt-1 space-y-1 border-l pl-3">
+            <div className="relative ml-4 mt-1.5 space-y-1.5 border-l pl-3">
               {item.items?.map((child) => (
                 <TreeNode
                   key={child.title}
@@ -197,7 +201,7 @@ function TreeNode({
           <button
             type="button"
             className={[
-              "group/tree flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm",
+              "group/tree flex min-h-8 h-8 w-full items-center gap-2 rounded-md px-2 text-left !text-[14px] font-medium text-sidebar-foreground/90 bg-sidebar-accent/30 hover:bg-sidebar-accent/70 [&>svg]:text-primary [&>svg]:stroke-[2.25]",
               // "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               activeBranch ? "font-medium _text-sidebar-accent-foreground" : "",
             ].join(" ")}
@@ -215,7 +219,7 @@ function TreeNode({
         </CollapsibleTrigger>
 
         <CollapsibleContent>
-          <div className="relative ml-3 mt-1 space-y-1 border-l pl-3">
+          <div className="relative ml-3 mt-1.5 space-y-1.5 border-l pl-3">
             {item.items?.map((child) => (
               <TreeNode
                 key={child.title}
@@ -251,7 +255,7 @@ function TreeNode({
         to={(item.url || "#") as any}
         aria-label={item.title}
         className={[
-          "flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
+          "flex min-h-8 h-8 w-full items-center gap-2 rounded-md px-2 !text-[14px] font-medium transition-colors",
           "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
           isActive
             ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
@@ -271,7 +275,7 @@ export default function AppSidebarTree({ items }: AppSidebarTreeProps) {
   const collapsed = state === "collapsed";
 
   return (
-    <SidebarMenu>
+    <SidebarMenu className="gap-1.5">
       {items.map((item) => (
         <TreeNode
           key={item.title}

@@ -22,7 +22,7 @@ export function formatColumnValue(value: unknown, column: ReportColumn): string 
     case 'Currency':
       return Number(value).toLocaleString('en-US', {
         style: 'currency',
-        currency: 'USD',
+        currency: column.currency ?? 'USD',
       });
 
     case 'Date':

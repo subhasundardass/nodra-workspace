@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Table } from "@tanstack/react-table";
+import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 import { Download, Filter, RotateCcw, Search, X, Columns3 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ export type DocTypeListToolbarProps<TData> = {
   doctypeName: string;
   onRefresh?: () => void;
   loading?: boolean;
+  actions?: GlobalToolbarAction[];
 };
 
 const operators: {
@@ -84,6 +86,7 @@ export function DocTypeListToolbar<TData>({
   doctypeName,
   onRefresh,
   loading = false,
+  actions = [],
 }: DocTypeListToolbarProps<TData>) {
   const [search, setSearch] = useState("");
   const [rules, setRules] = useState<FilterRule[]>([]);
@@ -228,8 +231,8 @@ export function DocTypeListToolbar<TData>({
 
   return (
     <div className="flex flex-col gap-3  p-0">
-      <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
-        <div className="relative min-w-0 flex-1 xl:max-w-xl">
+      <div className="flex min-w-0 flex-col items-end gap-2 xl:flex-row xl:items-center xl:justify-end">
+        <div className="relative w-full min-w-0 sm:w-64 sm:flex-none">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
@@ -249,11 +252,10 @@ export function DocTypeListToolbar<TData>({
             </button>
           )}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           <Popover open={filterOpen} onOpenChange={setFilterOpen}>
             <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="sm">
+              <Button type="button" variant="outline" size="sm" className="shrink-0">
                 <Filter className="mr-2 size-4" />
                 Filters
                 {rules.length > 0 && (
@@ -342,7 +344,7 @@ export function DocTypeListToolbar<TData>({
 
           <Popover open={columnsOpen} onOpenChange={setColumnsOpen}>
             <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="sm">
+              <Button type="button" variant="outline" size="sm" className="shrink-0">
                 <Columns3 className="mr-2 size-4" />
                 Columns
               </Button>
@@ -385,7 +387,7 @@ export function DocTypeListToolbar<TData>({
             Export CSV
           </Button> */}
 
-          <Button type="button" variant="outline" size="sm" onClick={exportXls}>
+          <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={exportXls}>
             <Download className="mr-2 size-4" />
             Export XLS
           </Button>
@@ -409,7 +411,27 @@ export function DocTypeListToolbar<TData>({
               Reset
             </Button>
           )}
+
+          {actions.filter((action) => !action.hidden).map((action) => {
+            const Icon = action.icon;
+
+            return (
+              <Button
+                key={action.id}
+                type="button"
+                size="sm"
+                variant={action.variant ?? "outline"}
+                className="shrink-0"
+                disabled={action.disabled}
+                onClick={action.onClick}
+              >
+                {Icon && <Icon className="mr-2 size-4" />}
+                {action.label}
+              </Button>
+            );
+          })}
         </div>
+
       </div>
 
       {rules.length > 0 && (

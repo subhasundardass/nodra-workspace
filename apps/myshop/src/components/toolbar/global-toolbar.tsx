@@ -42,8 +42,8 @@ export function GlobalToolbar({
   const visibleActions = actions.filter((action) => !action.hidden);
 
   return (
-    <header className="grid w-full min-w-0 grid-cols-1 gap-3 border-none bg-transparent pb-2 md:grid-cols-[25%_minmax(0,1fr)] md:items-center">
-      {/* Left: Title - 25% */}
+    <header className="grid w-full min-w-0 grid-cols-1 gap-2 border-none bg-transparent pb-2 md:grid-cols-[minmax(10rem,0.25fr)_minmax(0,1fr)] md:items-center">
+      {/* Page title */}
       <div className="flex min-w-0 items-start gap-3">
         {onBack && (
           <Button
@@ -60,7 +60,7 @@ export function GlobalToolbar({
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-xl font-semibold tracking-tight">
+            <h1 className="min-w-0 break-words text-lg font-semibold tracking-tight">
               {title}
             </h1>
 
@@ -72,14 +72,18 @@ export function GlobalToolbar({
           </div>
 
           {description && (
-            <p className="text-sm text-muted-foreground">{description}</p>
+            <p className="text-xs text-muted-foreground">{description}</p>
           )}
         </div>
       </div>
 
-      {/* Right: Actions - 75% */}
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-        {toolbarContent}
+      {/* Page controls */}
+      <div className="flex min-w-0 flex-wrap items-center justify-start gap-1.5 md:justify-end">
+        {toolbarContent && (
+          <div className="w-full min-w-0 xl:flex-1">
+            {toolbarContent}
+          </div>
+        )}
 
         {visibleActions.map((action) => {
           const Icon = action.icon;
@@ -90,6 +94,7 @@ export function GlobalToolbar({
               type="button"
               size="sm"
               variant={action.variant ?? "outline"}
+              className="shrink-0"
               disabled={action.disabled}
               onClick={action.onClick}
             >

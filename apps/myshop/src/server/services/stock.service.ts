@@ -42,6 +42,9 @@ export interface StockMovement {
   posting_date?: string;
   remarks?: string;
   against_ledger?: string;
+  is_reversal?: boolean;
+  sales_invoice?: string;
+  buyer?: string;
 }
 
 export interface LocationStockBalance {
@@ -495,6 +498,9 @@ export class StockService {
       posting_date,
       remarks,
       against_ledger,
+      is_reversal,
+      sales_invoice,
+      buyer,
     } = movement;
 
     const lotName = String(lot ?? "").trim();
@@ -577,8 +583,10 @@ export class StockService {
           voucher_no: voucherNo,
           voucher_detail_no: voucher_detail_no ?? "",
 
-          is_reversal: false,
+          is_reversal: is_reversal ?? false,
           against_ledger: against_ledger ?? "",
+          ...(sales_invoice ? { sales_invoice } : {}),
+          ...(buyer ? { buyer } : {}),
           remarks: remarks ?? "",
         });
 

@@ -83,6 +83,9 @@ import { Route as DashboardBillingPendingInvoicesIndexRouteImport } from './rout
 import { Route as DashboardBillingSalesInvoiceIndexRouteImport } from './routes/dashboard/billing/sales-invoice/index'
 import { Route as DashboardBillingSalesInvoiceNameRouteImport } from './routes/dashboard/billing/sales-invoice/$name'
 import { Route as DashboardBillingSalesInvoiceNewRouteImport } from './routes/dashboard/billing/sales-invoice/new'
+import { Route as DashboardBillingSalesReturnsIndexRouteImport } from './routes/dashboard/billing/sales-returns/index'
+import { Route as DashboardBillingSalesReturnsNameRouteImport } from './routes/dashboard/billing/sales-returns/$name'
+import { Route as DashboardBillingSalesReturnsNewRouteImport } from './routes/dashboard/billing/sales-returns/new'
 import { Route as DashboardInventoryStockTransferIndexRouteImport } from './routes/dashboard/inventory/stock-transfer/index'
 import { Route as DashboardInventoryStockTransferNameRouteImport } from './routes/dashboard/inventory/stock-transfer/$name'
 import { Route as DashboardInventoryStockTransferNewRouteImport } from './routes/dashboard/inventory/stock-transfer/new'
@@ -500,6 +503,24 @@ const DashboardBillingSalesInvoiceNewRoute =
     path: '/sales-invoice/new',
     getParentRoute: () => DashboardBillingRouteRoute,
   } as any)
+const DashboardBillingSalesReturnsIndexRoute =
+  DashboardBillingSalesReturnsIndexRouteImport.update({
+    id: '/sales-returns/',
+    path: '/sales-returns/',
+    getParentRoute: () => DashboardBillingRouteRoute,
+  } as any)
+const DashboardBillingSalesReturnsNameRoute =
+  DashboardBillingSalesReturnsNameRouteImport.update({
+    id: '/sales-returns/$name',
+    path: '/sales-returns/$name',
+    getParentRoute: () => DashboardBillingRouteRoute,
+  } as any)
+const DashboardBillingSalesReturnsNewRoute =
+  DashboardBillingSalesReturnsNewRouteImport.update({
+    id: '/sales-returns/new',
+    path: '/sales-returns/new',
+    getParentRoute: () => DashboardBillingRouteRoute,
+  } as any)
 const DashboardInventoryStockTransferIndexRoute =
   DashboardInventoryStockTransferIndexRouteImport.update({
     id: '/inventory/stock-transfer/',
@@ -636,6 +657,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/user/': typeof DashboardUserIndexRoute
   '/dashboard/billing/sales-invoice/$name': typeof DashboardBillingSalesInvoiceNameRoute
   '/dashboard/billing/sales-invoice/new': typeof DashboardBillingSalesInvoiceNewRoute
+  '/dashboard/billing/sales-returns/$name': typeof DashboardBillingSalesReturnsNameRoute
+  '/dashboard/billing/sales-returns/new': typeof DashboardBillingSalesReturnsNewRoute
   '/dashboard/inventory/stock-transfer/$name': typeof DashboardInventoryStockTransferNameRoute
   '/dashboard/inventory/stock-transfer/new': typeof DashboardInventoryStockTransferNewRoute
   '/dashboard/master/discount/$name': typeof DashboardMasterDiscountNameRoute
@@ -646,6 +669,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/accounting/receipt-entry/': typeof DashboardAccountingReceiptEntryIndexRoute
   '/dashboard/billing/pending-invoices/': typeof DashboardBillingPendingInvoicesIndexRoute
   '/dashboard/billing/sales-invoice/': typeof DashboardBillingSalesInvoiceIndexRoute
+  '/dashboard/billing/sales-returns/': typeof DashboardBillingSalesReturnsIndexRoute
   '/dashboard/inventory/stock-transfer/': typeof DashboardInventoryStockTransferIndexRoute
   '/dashboard/master/discount/': typeof DashboardMasterDiscountIndexRoute
   '/dashboard/reports/invoice/': typeof DashboardReportsInvoiceIndexRoute
@@ -713,6 +737,8 @@ export interface FileRoutesByTo {
   '/dashboard/user': typeof DashboardUserIndexRoute
   '/dashboard/billing/sales-invoice/$name': typeof DashboardBillingSalesInvoiceNameRoute
   '/dashboard/billing/sales-invoice/new': typeof DashboardBillingSalesInvoiceNewRoute
+  '/dashboard/billing/sales-returns/$name': typeof DashboardBillingSalesReturnsNameRoute
+  '/dashboard/billing/sales-returns/new': typeof DashboardBillingSalesReturnsNewRoute
   '/dashboard/inventory/stock-transfer/$name': typeof DashboardInventoryStockTransferNameRoute
   '/dashboard/inventory/stock-transfer/new': typeof DashboardInventoryStockTransferNewRoute
   '/dashboard/master/discount/$name': typeof DashboardMasterDiscountNameRoute
@@ -723,6 +749,7 @@ export interface FileRoutesByTo {
   '/dashboard/accounting/receipt-entry': typeof DashboardAccountingReceiptEntryIndexRoute
   '/dashboard/billing/pending-invoices': typeof DashboardBillingPendingInvoicesIndexRoute
   '/dashboard/billing/sales-invoice': typeof DashboardBillingSalesInvoiceIndexRoute
+  '/dashboard/billing/sales-returns': typeof DashboardBillingSalesReturnsIndexRoute
   '/dashboard/inventory/stock-transfer': typeof DashboardInventoryStockTransferIndexRoute
   '/dashboard/master/discount': typeof DashboardMasterDiscountIndexRoute
   '/dashboard/reports/invoice': typeof DashboardReportsInvoiceIndexRoute
@@ -801,6 +828,8 @@ export interface FileRoutesById {
   '/dashboard/user/': typeof DashboardUserIndexRoute
   '/dashboard/billing/sales-invoice/$name': typeof DashboardBillingSalesInvoiceNameRoute
   '/dashboard/billing/sales-invoice/new': typeof DashboardBillingSalesInvoiceNewRoute
+  '/dashboard/billing/sales-returns/$name': typeof DashboardBillingSalesReturnsNameRoute
+  '/dashboard/billing/sales-returns/new': typeof DashboardBillingSalesReturnsNewRoute
   '/dashboard/inventory/stock-transfer/$name': typeof DashboardInventoryStockTransferNameRoute
   '/dashboard/inventory/stock-transfer/new': typeof DashboardInventoryStockTransferNewRoute
   '/dashboard/master/discount/$name': typeof DashboardMasterDiscountNameRoute
@@ -811,6 +840,7 @@ export interface FileRoutesById {
   '/dashboard/accounting/receipt-entry/': typeof DashboardAccountingReceiptEntryIndexRoute
   '/dashboard/billing/pending-invoices/': typeof DashboardBillingPendingInvoicesIndexRoute
   '/dashboard/billing/sales-invoice/': typeof DashboardBillingSalesInvoiceIndexRoute
+  '/dashboard/billing/sales-returns/': typeof DashboardBillingSalesReturnsIndexRoute
   '/dashboard/inventory/stock-transfer/': typeof DashboardInventoryStockTransferIndexRoute
   '/dashboard/master/discount/': typeof DashboardMasterDiscountIndexRoute
   '/dashboard/reports/invoice/': typeof DashboardReportsInvoiceIndexRoute
@@ -890,6 +920,8 @@ export interface FileRouteTypes {
     | '/dashboard/user/'
     | '/dashboard/billing/sales-invoice/$name'
     | '/dashboard/billing/sales-invoice/new'
+    | '/dashboard/billing/sales-returns/$name'
+    | '/dashboard/billing/sales-returns/new'
     | '/dashboard/inventory/stock-transfer/$name'
     | '/dashboard/inventory/stock-transfer/new'
     | '/dashboard/master/discount/$name'
@@ -900,6 +932,7 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/receipt-entry/'
     | '/dashboard/billing/pending-invoices/'
     | '/dashboard/billing/sales-invoice/'
+    | '/dashboard/billing/sales-returns/'
     | '/dashboard/inventory/stock-transfer/'
     | '/dashboard/master/discount/'
     | '/dashboard/reports/invoice/'
@@ -967,6 +1000,8 @@ export interface FileRouteTypes {
     | '/dashboard/user'
     | '/dashboard/billing/sales-invoice/$name'
     | '/dashboard/billing/sales-invoice/new'
+    | '/dashboard/billing/sales-returns/$name'
+    | '/dashboard/billing/sales-returns/new'
     | '/dashboard/inventory/stock-transfer/$name'
     | '/dashboard/inventory/stock-transfer/new'
     | '/dashboard/master/discount/$name'
@@ -977,6 +1012,7 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/receipt-entry'
     | '/dashboard/billing/pending-invoices'
     | '/dashboard/billing/sales-invoice'
+    | '/dashboard/billing/sales-returns'
     | '/dashboard/inventory/stock-transfer'
     | '/dashboard/master/discount'
     | '/dashboard/reports/invoice'
@@ -1054,6 +1090,8 @@ export interface FileRouteTypes {
     | '/dashboard/user/'
     | '/dashboard/billing/sales-invoice/$name'
     | '/dashboard/billing/sales-invoice/new'
+    | '/dashboard/billing/sales-returns/$name'
+    | '/dashboard/billing/sales-returns/new'
     | '/dashboard/inventory/stock-transfer/$name'
     | '/dashboard/inventory/stock-transfer/new'
     | '/dashboard/master/discount/$name'
@@ -1064,6 +1102,7 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/receipt-entry/'
     | '/dashboard/billing/pending-invoices/'
     | '/dashboard/billing/sales-invoice/'
+    | '/dashboard/billing/sales-returns/'
     | '/dashboard/inventory/stock-transfer/'
     | '/dashboard/master/discount/'
     | '/dashboard/reports/invoice/'
@@ -1604,6 +1643,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardBillingSalesInvoiceNewRouteImport
       parentRoute: typeof DashboardBillingRouteRoute
     }
+    '/dashboard/billing/sales-returns/': {
+      id: '/dashboard/billing/sales-returns/'
+      path: '/sales-returns'
+      fullPath: '/dashboard/billing/sales-returns/'
+      preLoaderRoute: typeof DashboardBillingSalesReturnsIndexRouteImport
+      parentRoute: typeof DashboardBillingRouteRoute
+    }
+    '/dashboard/billing/sales-returns/$name': {
+      id: '/dashboard/billing/sales-returns/$name'
+      path: '/sales-returns/$name'
+      fullPath: '/dashboard/billing/sales-returns/$name'
+      preLoaderRoute: typeof DashboardBillingSalesReturnsNameRouteImport
+      parentRoute: typeof DashboardBillingRouteRoute
+    }
+    '/dashboard/billing/sales-returns/new': {
+      id: '/dashboard/billing/sales-returns/new'
+      path: '/sales-returns/new'
+      fullPath: '/dashboard/billing/sales-returns/new'
+      preLoaderRoute: typeof DashboardBillingSalesReturnsNewRouteImport
+      parentRoute: typeof DashboardBillingRouteRoute
+    }
     '/dashboard/inventory/stock-transfer/': {
       id: '/dashboard/inventory/stock-transfer/'
       path: '/inventory/stock-transfer'
@@ -1763,18 +1823,25 @@ interface DashboardBillingRouteRouteChildren {
   DashboardBillingIndexRoute: typeof DashboardBillingIndexRoute
   DashboardBillingSalesInvoiceNameRoute: typeof DashboardBillingSalesInvoiceNameRoute
   DashboardBillingSalesInvoiceNewRoute: typeof DashboardBillingSalesInvoiceNewRoute
+  DashboardBillingSalesReturnsNameRoute: typeof DashboardBillingSalesReturnsNameRoute
+  DashboardBillingSalesReturnsNewRoute: typeof DashboardBillingSalesReturnsNewRoute
   DashboardBillingPendingInvoicesIndexRoute: typeof DashboardBillingPendingInvoicesIndexRoute
   DashboardBillingSalesInvoiceIndexRoute: typeof DashboardBillingSalesInvoiceIndexRoute
+  DashboardBillingSalesReturnsIndexRoute: typeof DashboardBillingSalesReturnsIndexRoute
 }
 
 const DashboardBillingRouteRouteChildren: DashboardBillingRouteRouteChildren = {
   DashboardBillingIndexRoute: DashboardBillingIndexRoute,
   DashboardBillingSalesInvoiceNameRoute: DashboardBillingSalesInvoiceNameRoute,
   DashboardBillingSalesInvoiceNewRoute: DashboardBillingSalesInvoiceNewRoute,
+  DashboardBillingSalesReturnsNameRoute: DashboardBillingSalesReturnsNameRoute,
+  DashboardBillingSalesReturnsNewRoute: DashboardBillingSalesReturnsNewRoute,
   DashboardBillingPendingInvoicesIndexRoute:
     DashboardBillingPendingInvoicesIndexRoute,
   DashboardBillingSalesInvoiceIndexRoute:
     DashboardBillingSalesInvoiceIndexRoute,
+  DashboardBillingSalesReturnsIndexRoute:
+    DashboardBillingSalesReturnsIndexRoute,
 }
 
 const DashboardBillingRouteRouteWithChildren =

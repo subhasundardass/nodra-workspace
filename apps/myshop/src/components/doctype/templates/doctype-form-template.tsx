@@ -473,7 +473,7 @@ export function DocTypeFormTemplate({
       : documentStatus;
 
   return (
-    <section className="w-full min-w-0 space-y-4 p-4">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <AlertDialog
         open={pendingWorkflowAction === "Cancel"}
         onOpenChange={(open) => {
@@ -513,79 +513,85 @@ export function DocTypeFormTemplate({
         </AlertDialogContent>
       </AlertDialog>
 
-      <GlobalToolbar
-        title={title ?? doctype.name}
-        description={description}
-        documentStatus={currentDocumentStatus}
-        actions={actions}
-      />
+      {/* Fixed toolbar and error message */}
+      <div className="shrink-0 px-4 pt-4">
+        <GlobalToolbar
+          title={title ?? doctype.name}
+          description={description}
+          documentStatus={currentDocumentStatus}
+          actions={actions}
+        />
 
-      {(error || submitError || transitionError) && (
-        <div
-          role="alert"
-          className="whitespace-pre-line rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
-        >
-          {transitionError ?? submitError ?? error}
-        </div>
-      )}
+        {(error || submitError || transitionError) && (
+          <div
+            role="alert"
+            className="mt-4 whitespace-pre-line rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+          >
+            {transitionError ?? submitError ?? error}
+          </div>
+        )}
+      </div>
 
-      {loading ? (
-        <div
-          className="rounded-md border p-6 text-sm text-muted-foreground"
-          role="status"
-        >
-          Loading document...
-        </div>
-      ) : (
-        <div className="grid w-full min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_1fr]">
-          <div className="min-w-0 rounded-sm border bg-blue-50 p-5 dark:bg-muted/30">
-            <form
-              id={`doctype-form-${doctype.name}`}
-              onSubmit={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                handleSubmit();
-              }}
-              className="
+      {/* Scrollable form content */}
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain p-4">
+        {loading ? (
+          <div
+            className="rounded-md border p-6 text-sm text-muted-foreground"
+            role="status"
+          >
+            Loading document...
+          </div>
+        ) : (
+          <div className="grid w-full min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_1fr]">
+            <div className="min-w-0 rounded-sm border bg-blue-50 p-5 dark:bg-muted/30">
+              <form
+                id={`doctype-form-${doctype.name}`}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  handleSubmit();
+                }}
+                className="
                 flex w-full min-w-0 flex-col shadow-none
                 **:shadow-none
                 [&_input:not([type=checkbox]):not([type=radio])]:bg-background
                 [&_textarea]:bg-background
                 [&_button[role=combobox]]:bg-background
                 [&_select]:bg-background
-                [&_input]:font-normal
-                [&_textarea]:font-normal
-                [&_select]:font-normal
-                [&_button[role=combobox]]:font-normal
+                [&_input]:font-semibold
+                [&_textarea]:font-semibold
+                [&_select]:font-semibold
+                [&_button[role=combobox]]:font-semibold
               "
-            >
-              <fieldset
-                disabled={
-                  saving ||
-                  loading ||
-                  transitioning ||
-                  mode === "view" ||
-                  !workflowAllowsEditing
-                }
-                className="min-w-0"
               >
-                <div className="w-full min-w-0 md:col-span-2">
-                  {children(form)}
-                </div>
-              </fieldset>
-            </form>
+                <fieldset
+                  disabled={
+                    saving ||
+                    loading ||
+                    transitioning ||
+                    mode === "view" ||
+                    !workflowAllowsEditing
+                  }
+                  className="min-w-0"
+                >
+                  <div className="w-full min-w-0 md:col-span-2">
+                    {children(form)}
+                  </div>
+                </fieldset>
+              </form>
+            </div>
+
+            <DocumentActivity
+              doctype={doctype.name}
+              name={
+                mode === "create"
+                  ? undefined
+                  : String(documentValues.name ?? "") || undefined
+              }
+            />
           </div>
-          {/* Document Activity  */}
-          <DocumentActivity
-            doctype={doctype.name}
-            name={
-              mode === "create"
-                ? undefined
-                : String(documentValues.name ?? "") || undefined
-            }
-          />
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

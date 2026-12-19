@@ -21,7 +21,11 @@ export {
   InvalidStateError,
   DatabaseError,
   AppError,
+  serializeError,
+  formatErrorDiagnostic,
 } from "./core/errors";
+
+export type { ErrorDetail, ErrorJSON, ErrorSource, ErrorDiagnostic, NodraErrorOptions } from "./core/errors";
 
 // Types
 export type {
@@ -32,6 +36,17 @@ export type {
 } from "./core/doctype/schema";
 
 export type { NodraConfig } from "./core/config";
+
+// ORM public configuration and query types
+export type {
+  Operator,
+  FilterTuple,
+  Filters,
+  ListOptions,
+  ORMOptions,
+  RelationOptions,
+  GetAllOptions,
+} from "./orm/types";
 
 // Events
 export { EventEmitter, EVENT_PRIORITY_VALUES } from "./events";
@@ -199,6 +214,7 @@ export type {
 // API Methods
 export {
   DefaultMethodRegistry,
+  formatMethodError,
   compose,
   authenticate,
   requireAuth,

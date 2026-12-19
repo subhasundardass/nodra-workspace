@@ -17,11 +17,14 @@
  * status codes) lives in the consuming app, which builds a `MethodCallInit`
  * and calls `registry.execute()`.
  */
+import { randomUUID } from "node:crypto";
 import {
   AuthenticationError,
   NodraError,
   PermissionError,
   ValidationError,
+  serializeError,
+  formatErrorDiagnostic,
 } from "../core/errors";
 import type { Session } from "../auth/session";
 
@@ -49,6 +52,8 @@ export interface MethodRequest {
 export interface MethodContext<TArgs = Record<string, unknown>> {
   /** Dotted method path, e.g. "crm.get_pipeline_summary". */
   readonly method: string;
+  /** Stable ID shared by method logs and the transport error response. */
+  readonly requestId: string;
   readonly definition: MethodDefinition;
   readonly request: MethodRequest;
   /** Call arguments. Validation middleware may replace this with parsed data. */
@@ -65,6 +70,8 @@ export interface MethodContext<TArgs = Record<string, unknown>> {
 /** Everything a transport must supply to run a method. */
 export interface MethodCallInit {
   args?: Record<string, unknown>;
+  /** Supply the ID created by the HTTP transport; otherwise Nodra generates one. */
+  requestId?: string;
   request: MethodRequest;
   user?: MethodUser | null;
   session?: Session | null;
@@ -179,8 +186,13 @@ export class DefaultMethodRegistry implements MethodRegistry {
       throw new NodraError(`Method "${path}" not found`, 404);
     }
 
+    const suppliedRequestId = init.requestId;
+    const requestId = suppliedRequestId && /^[A-Za-z0-9._:-]{1,128}$/.test(suppliedRequestId)
+      ? suppliedRequestId
+      : randomUUID();
     const ctx: MethodContext = {
       method: path,
+      requestId,
       definition,
       request: init.request,
       args: init.args ?? {},
@@ -352,6 +364,7 @@ export function logging(logger: MethodLogger): MethodMiddleware {
   return async (ctx, next) => {
     const base = () => ({
       method: ctx.method,
+      requestId: ctx.requestId,
       user: ctx.user?.email ?? null,
       ms: Date.now() - ctx.startedAt,
     });
@@ -360,7 +373,7 @@ export function logging(logger: MethodLogger): MethodMiddleware {
       logger.info({ ...base(), ok: true }, "method call");
       return result;
     } catch (error) {
-      logger.error({ ...base(), ok: false, err: error }, "method call failed");
+      logger.error({ ...base(), ok: false, err: formatErrorDiagnostic(error, ctx.requestId) }, "method call failed");
       throw error;
     }
   };
@@ -384,21 +397,12 @@ export function formatResult(result: unknown): unknown {
   return result;
 }
 
-/** HTTP status for a thrown error: NodraError subclasses carry their own, anything else is 500. */
+/** HTTP status for a thrown error, using the same classification as the response body. */
 export function methodErrorStatus(error: unknown): number {
-  if (error instanceof NodraError) return error.httpStatus;
+  return serializeError(error).httpStatus;
+}
 
-  // ORM permission errors are intentionally lightweight Error subclasses and
-  // do not extend NodraError. Preserve their forbidden status across method
-  // transports instead of turning them into generic server errors.
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "name" in error &&
-    (error as { name?: unknown }).name === "PermissionError"
-  ) {
-    return 403;
-  }
-
-  return 500;
+/** Safe, transport-ready error body for method API responses. */
+export function formatMethodError(error: unknown, requestId?: string): ReturnType<typeof serializeError> {
+  return serializeError(error, requestId);
 }

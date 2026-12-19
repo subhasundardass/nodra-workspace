@@ -19,7 +19,6 @@ export function ThemeModeToggle() {
         return;
       }
 
-      // Set coordinates from the click event
       if (e) {
         root.style.setProperty('--x', `${e.clientX}px`);
         root.style.setProperty('--y', `${e.clientY}px`);
@@ -36,12 +35,12 @@ export function ThemeModeToggle() {
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
-          variant='secondary'
+          variant='ghost'
           size='icon'
-          className='group/toggle size-8'
+          className='size-7 shrink-0 text-foreground hover:bg-accent hover:text-accent-foreground'
           onClick={handleThemeToggle}
         >
-          <Icons.brightness />
+          <Icons.brightness className='size-3.5' />
           <span className='sr-only'>Toggle theme</span>
         </Button>
       </TooltipTrigger>

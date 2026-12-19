@@ -109,10 +109,10 @@ export function UserNav({ user, onSignOut }: UserNavProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="relative h-8 w-8 rounded-full"
+          className="relative h-7 w-7 rounded-full"
           aria-label="Open user menu"
         >
-          <Avatar className="h-8 w-8">
+          <Avatar className="h-7 w-7">
             <AvatarFallback aria-hidden="true">{initials}</AvatarFallback>
           </Avatar>
         </Button>
