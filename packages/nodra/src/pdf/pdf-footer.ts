@@ -4,6 +4,7 @@ export function addPdfFooter(
   pdf: jsPDF,
   pageNumber: number,
   footerText?: string,
+  totalPages?: number,
 ): void {
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
@@ -16,7 +17,8 @@ export function addPdfFooter(
     pdf.text(footerText, 14, pageHeight - 8);
   }
 
-  pdf.text(`Page ${pageNumber}`, pageWidth - 14, pageHeight - 8, {
+  const pageLabel = totalPages ? `Page ${pageNumber} of ${totalPages}` : `Page ${pageNumber}`;
+  pdf.text(pageLabel, pageWidth - 14, pageHeight - 8, {
     align: "right",
   });
 }
