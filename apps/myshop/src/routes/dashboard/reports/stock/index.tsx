@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
 
@@ -36,6 +36,8 @@ type AppliedFilters = {
   toDate: string;
 };
 
+const REPORT_PAGE_SIZE = 20;
+
 const DEFAULT_FILTERS: AppliedFilters = {
   locationType: "Factory",
   location: "All",
@@ -62,6 +64,7 @@ function RouteComponent() {
   const [toDate, setToDate] = useState("");
   const [appliedFilters, setAppliedFilters] =
     useState<AppliedFilters>(DEFAULT_FILTERS);
+  const [requestVersion, setRequestVersion] = useState(0);
   const [hasGenerated, setHasGenerated] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,59 +75,76 @@ function RouteComponent() {
   const { table } = useDataTable({
     data: records,
     columns,
-    pageCount: Math.max(1, Math.ceil(records.length / 20)),
+    pageCount: Math.max(1, Math.ceil(totalCount / REPORT_PAGE_SIZE)),
+    manualPagination: true,
     initialState: {
       pagination: {
         pageIndex: 0,
-        pageSize: 20,
+        pageSize: REPORT_PAGE_SIZE,
       },
     },
   });
 
-  const generateReport = async (filters: AppliedFilters) => {
-    setLoading(true);
-    setError(null);
+  const pageIndex = table.getState().pagination.pageIndex;
 
-    try {
-      const result = await callMethod<StockReportResponse>("stock.report.index", {
-        location_type: filters.locationType,
-        location: filters.location,
-        from_date: filters.fromDate,
-        to_date: filters.toDate,
-        limit: 10000,
-        offset: 0,
-        sort_order: "asc",
-      });
+  useEffect(() => {
+    if (!hasGenerated) return;
 
-      setRecords(result.documents ?? []);
-      setLocations(result.locations ?? { Factory: [], Warehouse: [] });
-      setTotalCount(result.total_count ?? 0);
-      setTotals(result.totals ?? { bags: 0, total_kgs: 0 });
-      setAppliedFilters(filters);
-      setHasGenerated(true);
-      table.setPageIndex(0);
-    } catch (cause) {
-      setRecords([]);
-      setTotalCount(0);
-      setTotals({ bags: 0, total_kgs: 0 });
-      setError(
-        cause instanceof Error ? cause.message : "Unable to generate stock report.",
-      );
-      setHasGenerated(true);
-    } finally {
-      setLoading(false);
-    }
-  };
+    let cancelled = false;
+
+    const loadPage = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const result = await callMethod<StockReportResponse>("stock.report.index", {
+          location_type: appliedFilters.locationType,
+          location: appliedFilters.location,
+          from_date: appliedFilters.fromDate,
+          to_date: appliedFilters.toDate,
+          limit: REPORT_PAGE_SIZE,
+          offset: pageIndex * REPORT_PAGE_SIZE,
+          sort_order: "asc",
+        });
+
+        if (cancelled) return;
+
+        setRecords(result.documents ?? []);
+        setLocations(result.locations ?? { Factory: [], Warehouse: [] });
+        setTotalCount(result.total_count ?? 0);
+        setTotals(result.totals ?? { bags: 0, total_kgs: 0 });
+      } catch (cause) {
+        if (cancelled) return;
+        setRecords([]);
+        setTotalCount(0);
+        setTotals({ bags: 0, total_kgs: 0 });
+        setError(
+          cause instanceof Error ? cause.message : "Unable to generate stock report.",
+        );
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void loadPage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [appliedFilters, hasGenerated, pageIndex, requestVersion]);
 
   const applyFilters = () => {
     if (fromDate && toDate && fromDate > toDate) return;
 
-    void generateReport({
+    setAppliedFilters({
       locationType,
       location,
       fromDate,
       toDate,
     });
+    setHasGenerated(true);
+    setRequestVersion((version) => version + 1);
+    table.setPageIndex(0);
   };
 
   const resetFilters = () => {
@@ -138,7 +158,36 @@ function RouteComponent() {
     setHasGenerated(false);
     setError(null);
     setAppliedFilters(DEFAULT_FILTERS);
+    setRequestVersion((version) => version + 1);
     table.setPageIndex(0);
+  };
+
+  const exportReport = async () => {
+    if (!hasGenerated || loading || totalCount === 0) return;
+
+    try {
+      const result = await callMethod<StockReportResponse>("stock.report.index", {
+        location_type: appliedFilters.locationType,
+        location: appliedFilters.location,
+        from_date: appliedFilters.fromDate,
+        to_date: appliedFilters.toDate,
+        limit: 10000,
+        offset: 0,
+        sort_order: "asc",
+      });
+
+      generateStockReportPdf({
+        locationType: appliedFilters.locationType,
+        location: appliedFilters.location,
+        fromDate: appliedFilters.fromDate,
+        toDate: appliedFilters.toDate,
+        rows: result.documents ?? [],
+      });
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Unable to export stock report.",
+      );
+    }
   };
 
   const toolbarActions: GlobalToolbarAction[] = [
@@ -147,15 +196,9 @@ function RouteComponent() {
       label: "Export PDF",
       icon: Printer,
       variant: "outline",
-      disabled: !hasGenerated || loading || records.length === 0,
+      disabled: !hasGenerated || loading || totalCount === 0,
       onClick: () => {
-        generateStockReportPdf({
-          locationType: appliedFilters.locationType,
-          location: appliedFilters.location,
-          fromDate: appliedFilters.fromDate,
-          toDate: appliedFilters.toDate,
-          rows: records,
-        });
+        void exportReport();
       },
     },
   ];
@@ -176,9 +219,9 @@ function RouteComponent() {
       showCreateButton={false}
       actions={toolbarActions}
       onRefresh={() => {
-        if (hasGenerated) void generateReport(appliedFilters);
+        if (hasGenerated) setRequestVersion((version) => version + 1);
       }}
-      pageSize={20}
+      pageSize={REPORT_PAGE_SIZE}
       beforeTable={
         <>
           <StockReportFilter
