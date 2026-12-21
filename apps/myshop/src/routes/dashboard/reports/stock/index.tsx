@@ -4,8 +4,10 @@ import { Printer } from "lucide-react";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
-import { DocTypeListPending } from "@/components/doctype/templates/doctype-list-template";
-import { ReportLayout } from "@/components/reports/report-layout";
+import {
+  DocTypeListPending,
+  DocTypeListTemplate,
+} from "@/components/doctype/templates/doctype-list-template";
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 
 import { StockReportFilter } from "@/features/reports/stock/stock-report-filter";
@@ -210,7 +212,7 @@ function RouteComponent() {
   ];
 
   return (
-    <ReportLayout
+    <DocTypeListTemplate
       title="Stock Report"
       description={
         hasGenerated
