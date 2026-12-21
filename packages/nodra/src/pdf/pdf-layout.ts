@@ -56,7 +56,7 @@ export function createLayoutContext(
 
     cursor: {
       x: resolvedMargins.left,
-      y: resolvedMargins.top,
+      y: Math.max(resolvedMargins.top, 38),
     },
 
     ensureSpace(height: number) {
@@ -74,7 +74,7 @@ export function createLayoutContext(
       context.page.height = pdf.internal.pageSize.getHeight();
 
       context.cursor.x = context.margins.left;
-      context.cursor.y = context.margins.top;
+      context.cursor.y = Math.max(context.margins.top, 38);
     },
 
     getAvailableWidth() {

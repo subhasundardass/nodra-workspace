@@ -145,10 +145,10 @@ export function renderSections<T>(
       ),
 
       margin: {
-        top: Math.max(margins.top, 38),
-        right: margins.right,
-        bottom: margins.bottom,
-        left: margins.left,
+        top: Math.max(context.margins.top, 38),
+        right: context.margins.right,
+        bottom: context.margins.bottom,
+        left: context.margins.left,
       },
     });
 
@@ -159,7 +159,7 @@ export function renderSections<T>(
     ).lastAutoTable?.finalY;
 
     cursor.y = (finalY ?? cursor.y + 20) + 12;
-    cursor.x = margins.left;
+    cursor.x = context.margins.left;
   }
 }
 
