@@ -241,6 +241,9 @@ export type {
   MethodLogger,
 } from "./api/method";
 
+// System roles
+export { SystemRole } from "./auth/roles";
+
 // Sessions
 export {
   SessionManager,

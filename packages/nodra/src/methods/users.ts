@@ -1,6 +1,7 @@
 import type { MethodRegistry } from "../api/method";
 import type { DocTypeDefinition } from "../core/doctype/schema";
-import { hashPassword, validatePasswordStrength } from "../auth/password";
+import { validatePasswordStrength } from "../auth/password";
+import { SystemRole } from "../auth/roles";
 import { ValidationError } from "../core/errors";
 
 export interface UserMethodApp {
@@ -62,6 +63,28 @@ function sanitizeUser(data: Record<string, unknown>): Record<string, unknown> {
   );
 }
 
+function normalizeUserType(value: unknown): "System Manager" | "Website User" {
+  // Backward compatibility: this value was previously confused with a role.
+  if (value === "System Manager" || value === "System Manager")
+    return "System Manager";
+  if (value === "Website User") return "Website User";
+  throw new ValidationError("Invalid user type");
+}
+
+function assertCanAssignRoles(
+  callerRoles: readonly string[],
+  assignedRoles: readonly string[],
+): void {
+  if (
+    assignedRoles.includes(SystemRole.ADMINISTRATOR) &&
+    !callerRoles.includes(SystemRole.ADMINISTRATOR)
+  ) {
+    throw new ValidationError(
+      "Only an Administrator can assign the Administrator role",
+    );
+  }
+}
+
 function assertUserDocType(app: UserMethodApp): void {
   if (!app.registry.has("User")) {
     throw new ValidationError('DocType "User" is not registered');
@@ -115,7 +138,7 @@ export function registerUserMethods(
     },
     {
       requireAuth: true,
-      requiredRoles: ["System Manager"],
+      requiredRoles: [SystemRole.ADMINISTRATOR, SystemRole.SYSTEM_MANAGER],
     },
   );
 
@@ -140,7 +163,7 @@ export function registerUserMethods(
     },
     {
       requireAuth: true,
-      requiredRoles: ["System Manager"],
+      requiredRoles: [SystemRole.ADMINISTRATOR, SystemRole.SYSTEM_MANAGER],
     },
   );
 
@@ -155,7 +178,9 @@ export function registerUserMethods(
       const firstName = String(ctx.args.first_name ?? "").trim();
       const lastName = String(ctx.args.last_name ?? "").trim();
       const password = String(ctx.args.password ?? "");
-      const userType = String(ctx.args.user_type ?? "System Manager");
+      const userType = normalizeUserType(
+        ctx.args.user_type ?? "System Manager",
+      );
       const enabled = ctx.args.enabled ?? true;
 
       if (!email || !firstName || !password) {
@@ -166,10 +191,6 @@ export function registerUserMethods(
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         throw new ValidationError("Enter a valid email address");
-      }
-
-      if (!["System Manager", "Website User"].includes(userType)) {
-        throw new ValidationError("Invalid user type");
       }
 
       if (typeof enabled !== "boolean") {
@@ -208,7 +229,7 @@ export function registerUserMethods(
         }
       }
 
-      const passwordHash = await hashPassword(password);
+      assertCanAssignRoles(ctx.user?.roles ?? [], assignedRoles);
       const fullName = [firstName, lastName].filter(Boolean).join(" ");
 
       const user = await app.resource.create("User", {
@@ -216,7 +237,7 @@ export function registerUserMethods(
         first_name: firstName,
         last_name: lastName,
         full_name: fullName,
-        password: passwordHash,
+        password,
         user_type: userType,
         enabled,
         default_factory: ctx.args.default_factory || null,
@@ -229,7 +250,7 @@ export function registerUserMethods(
     },
     {
       requireAuth: true,
-      requiredRoles: ["System Manager"],
+      requiredRoles: [SystemRole.ADMINISTRATOR, SystemRole.SYSTEM_MANAGER],
     },
   );
 
@@ -240,20 +261,23 @@ export function registerUserMethods(
       const name = String(ctx.args.name ?? "").trim();
       const firstName = String(ctx.args.first_name ?? "").trim();
       const lastName = String(ctx.args.last_name ?? "").trim();
-      const userType = String(ctx.args.user_type ?? "");
+      const userType = normalizeUserType(ctx.args.user_type);
       const enabled = ctx.args.enabled;
       const defaultFactory = ctx.args.default_factory;
 
       if (!name) throw new ValidationError('"name" is required');
       if (!firstName) throw new ValidationError("First name is required");
-      if (!["System Manager", "Website User"].includes(userType)) {
-        throw new ValidationError("Invalid user type");
-      }
       if (typeof enabled !== "boolean") {
         throw new ValidationError("Enabled must be a boolean");
       }
-      if (defaultFactory !== null && defaultFactory !== undefined && typeof defaultFactory !== "string") {
-        throw new ValidationError("Default factory must be a factory name or empty");
+      if (
+        defaultFactory !== null &&
+        defaultFactory !== undefined &&
+        typeof defaultFactory !== "string"
+      ) {
+        throw new ValidationError(
+          "Default factory must be a factory name or empty",
+        );
       }
 
       const assignedRoles = normalizeRoleNames(ctx.args.roles);
@@ -270,7 +294,19 @@ export function registerUserMethods(
           .filter((role): role is string => typeof role === "string"),
       );
       for (const role of assignedRoles) {
-        if (!validRoleNames.has(role)) throw new ValidationError(`Unknown role: ${role}`);
+        if (!validRoleNames.has(role))
+          throw new ValidationError(`Unknown role: ${role}`);
+      }
+      assertCanAssignRoles(ctx.user?.roles ?? [], assignedRoles);
+
+      const password =
+        typeof ctx.args.password === "string" ? ctx.args.password : "";
+      if (password) {
+        const passwordCheck = validatePasswordStrength(password);
+        if (!passwordCheck.valid)
+          throw new ValidationError(
+            passwordCheck.message ?? "Invalid password",
+          );
       }
 
       const user = await app.resource.update("User", name, {
@@ -281,13 +317,14 @@ export function registerUserMethods(
         enabled,
         default_factory: defaultFactory || null,
         roles: assignedRoles.map((role) => ({ role })),
+        ...(password ? { password } : {}),
       });
 
       return { user: sanitizeUser(user.getData()) };
     },
     {
       requireAuth: true,
-      requiredRoles: ["System Manager"],
+      requiredRoles: [SystemRole.ADMINISTRATOR, SystemRole.SYSTEM_MANAGER],
     },
   );
 }

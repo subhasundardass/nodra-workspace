@@ -5,7 +5,10 @@ import {
 } from "@tanstack/react-router";
 import type { DocTypeDefinition } from "nodra";
 
-import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import {
+  DocTypeListPending,
+  DocTypeListTemplate,
+} from "@/components/doctype/templates/doctype-list-template";
 import {
   createColumns,
   type TableColumns,

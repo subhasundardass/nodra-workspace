@@ -3,7 +3,10 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
-import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import {
+  DocTypeListPending,
+  DocTypeListTemplate,
+} from "@/components/doctype/templates/doctype-list-template";
 
 import { StockReportFilter } from "@/features/reports/stock/stock-report-filter";
 import {

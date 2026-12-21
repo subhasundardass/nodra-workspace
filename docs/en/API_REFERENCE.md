@@ -46,7 +46,7 @@ Response:
     "user": {
       "email": "admin@example.com",
       "full_name": "Administrator",
-      "user_type": "System User"
+      "user_type": "System Manager"
     }
   }
 }
@@ -415,22 +415,22 @@ Set webhooks via DocType configuration or API:
 ### JavaScript/Node.js
 
 ```javascript
-const NodraClient = require('@nodra/client');
+const NodraClient = require("@nodra/client");
 
 const client = new NodraClient({
-  baseUrl: 'http://localhost:3000',
-  token: 'your-jwt-token',
+  baseUrl: "http://localhost:3000",
+  token: "your-jwt-token",
 });
 
 // Get documents
-const todos = await client.getResource('Todo', {
-  filters: [['status', '=', 'Open']],
+const todos = await client.getResource("Todo", {
+  filters: [["status", "=", "Open"]],
 });
 
 // Create document
-const todo = await client.createResource('Todo', {
-  description: 'New task',
-  status: 'Open',
+const todo = await client.createResource("Todo", {
+  description: "New task",
+  status: "Open",
 });
 ```
 

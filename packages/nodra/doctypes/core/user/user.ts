@@ -57,7 +57,7 @@ export class User extends Document {
     }
 
     // Validate password strength if password is being set/changed
-    if (this.hasChanged("password") && password) {
+    if ((this.isNew() || this.hasChanged("password")) && password) {
       const validation = validatePasswordStrength(password);
       if (!validation.valid) {
         throw new ValidationError(validation.message ?? "Invalid password");
@@ -66,13 +66,13 @@ export class User extends Document {
   }
 
   /**
-   * Before save: hash password if changed
+   * Before save: hash a new or changed plain-text password exactly once
    */
   override async beforeSave(): Promise<void> {
     const password = (this.get("password") ?? this.password) as
       string | undefined;
 
-    if (this.hasChanged("password") && password) {
+    if ((this.isNew() || this.hasChanged("password")) && password) {
       const hashedPassword = await hashPassword(password);
       this.set("password", hashedPassword);
     }

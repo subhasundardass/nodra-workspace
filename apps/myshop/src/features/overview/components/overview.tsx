@@ -170,7 +170,10 @@ function getPeriodRange(
 function getPreviousPeriodRange(range: { from: string; to: string }) {
   const start = new Date(`${range.from}T12:00:00`);
   const end = new Date(`${range.to}T12:00:00`);
-  const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1);
+  const days = Math.max(
+    1,
+    Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1,
+  );
   const previousEnd = new Date(start);
   previousEnd.setDate(previousEnd.getDate() - 1);
   const previousStart = new Date(previousEnd);
@@ -350,23 +353,49 @@ export default function TeaDashboard() {
     Boolean(value && value >= range.from && value <= range.to);
   const salesInPeriod = salesHistory.filter((sale) => inPeriod(sale.sale_date));
   const salesValue = salesInPeriod.reduce(
-    (sum, sale) => sum + Number(sale.total_amount ?? Number(sale.sold_quantity ?? 0) * Number(sale.rate ?? 0)),
+    (sum, sale) =>
+      sum +
+      Number(
+        sale.total_amount ??
+          Number(sale.sold_quantity ?? 0) * Number(sale.rate ?? 0),
+      ),
     0,
   );
   const previousSales = salesHistory.filter((sale) =>
-    Boolean(sale.sale_date && sale.sale_date >= previousRange.from && sale.sale_date <= previousRange.to),
+    Boolean(
+      sale.sale_date &&
+      sale.sale_date >= previousRange.from &&
+      sale.sale_date <= previousRange.to,
+    ),
   );
   const previousSalesValue = previousSales.reduce(
-    (sum, sale) => sum + Number(sale.total_amount ?? Number(sale.sold_quantity ?? 0) * Number(sale.rate ?? 0)),
+    (sum, sale) =>
+      sum +
+      Number(
+        sale.total_amount ??
+          Number(sale.sold_quantity ?? 0) * Number(sale.rate ?? 0),
+      ),
     0,
   );
-  const lotsInPeriod = lots.filter((lot) => inPeriod(lot.entry_date ?? lot.arrival_date)).length;
+  const lotsInPeriod = lots.filter((lot) =>
+    inPeriod(lot.entry_date ?? lot.arrival_date),
+  ).length;
   const lotsInPreviousPeriod = lots.filter((lot) => {
     const entryDate = lot.entry_date ?? lot.arrival_date;
-    return Boolean(entryDate && entryDate >= previousRange.from && entryDate <= previousRange.to);
+    return Boolean(
+      entryDate &&
+      entryDate >= previousRange.from &&
+      entryDate <= previousRange.to,
+    );
   }).length;
-  const salesChange = previousSalesValue > 0 ? ((salesValue - previousSalesValue) / previousSalesValue) * 100 : null;
-  const lotsChange = lotsInPreviousPeriod > 0 ? ((lotsInPeriod - lotsInPreviousPeriod) / lotsInPreviousPeriod) * 100 : null;
+  const salesChange =
+    previousSalesValue > 0
+      ? ((salesValue - previousSalesValue) / previousSalesValue) * 100
+      : null;
+  const lotsChange =
+    lotsInPreviousPeriod > 0
+      ? ((lotsInPeriod - lotsInPreviousPeriod) / lotsInPreviousPeriod) * 100
+      : null;
   const outstandingValue = (outstandingResult?.partyBalances ?? []).reduce(
     (sum, party) => sum + Number(party.balance ?? 0),
     0,
@@ -485,28 +514,49 @@ export default function TeaDashboard() {
     .sort((a, b) => b.kgs - a.kgs)
     .slice(0, 8);
   const comparisonLoading = lotsLoading || salesReportLoading;
-  const exceptionsLoading = testingLoading || offersLoading || dispatchLoading || outstandingLoading;
-  const salesChangeLabel = salesChange === null
-    ? "No prior sales"
-    : `${salesChange >= 0 ? "+" : ""}${salesChange.toFixed(1)}%`;
-  const lotsChangeLabel = lotsChange === null
-    ? "No prior lots"
-    : `${lotsChange >= 0 ? "+" : ""}${lotsChange.toFixed(1)}%`;
-  const pendingTestingCount = testingResult?.total_count ?? testingResult?.documents?.length ?? 0;
-  const pendingOffersCount = offersResult?.total_count ?? offersResult?.documents?.length ?? 0;
+  const exceptionsLoading =
+    testingLoading || offersLoading || dispatchLoading || outstandingLoading;
+  const salesChangeLabel =
+    salesChange === null
+      ? "No prior sales"
+      : `${salesChange >= 0 ? "+" : ""}${salesChange.toFixed(1)}%`;
+  const lotsChangeLabel =
+    lotsChange === null
+      ? "No prior lots"
+      : `${lotsChange >= 0 ? "+" : ""}${lotsChange.toFixed(1)}%`;
+  const pendingTestingCount =
+    testingResult?.total_count ?? testingResult?.documents?.length ?? 0;
+  const pendingOffersCount =
+    offersResult?.total_count ?? offersResult?.documents?.length ?? 0;
   const pendingDispatchCount = dispatchResult?.total_count ?? 0;
   const buyersWithBalance = (outstandingResult?.partyBalances ?? []).filter(
     (party) => Number(party.balance ?? 0) > 0,
   ).length;
   const actionItems = [
-    { label: "Testing records to complete", count: pendingTestingCount, to: "/dashboard/tea-testing/" },
-    { label: "Offers awaiting confirmation", count: pendingOffersCount, to: "/dashboard/offers/" },
-    { label: "Sales awaiting dispatch", count: pendingDispatchCount, to: "/dashboard/dispatch/pending-dispatch" },
-    { label: "Buyers with outstanding balances", count: buyersWithBalance, to: "/dashboard/accounting/buyer-outstanding/" },
+    {
+      label: "Testing records to complete",
+      count: pendingTestingCount,
+      to: "/dashboard/tea-testing/",
+    },
+    {
+      label: "Offers awaiting confirmation",
+      count: pendingOffersCount,
+      to: "/dashboard/offers/",
+    },
+    {
+      label: "Sales awaiting dispatch",
+      count: pendingDispatchCount,
+      to: "/dashboard/dispatch/pending-dispatch",
+    },
+    {
+      label: "Buyers with outstanding balances",
+      count: buyersWithBalance,
+      to: "/dashboard/accounting/buyer-outstanding/",
+    },
   ].filter((item) => item.count > 0);
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div className="flex flex-1 flex-col gap-6 p-4 md:p-4">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -731,24 +781,52 @@ export default function TeaDashboard() {
           <CardHeader className="px-4">
             <CardTitle className="text-base">Period Comparison</CardTitle>
             <CardDescription>
-              {range.from} – {range.to} compared with {previousRange.from} – {previousRange.to}
+              {range.from} – {range.to} compared with {previousRange.from} –{" "}
+              {previousRange.to}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 px-4 sm:grid-cols-2">
             <div className="rounded-md border p-3">
               <p className="text-xs text-muted-foreground">Sales value</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums">{comparisonLoading ? "…" : money(salesValue)}</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums">
+                {comparisonLoading ? "…" : money(salesValue)}
+              </p>
               <div className="mt-1 flex items-center justify-between gap-2 text-xs">
-                <span className={salesChange !== null && salesChange >= 0 ? "text-emerald-600" : "text-rose-600"}>{comparisonLoading ? "Loading comparison" : salesChangeLabel}</span>
-                <span className="text-muted-foreground">Previous {comparisonLoading ? "…" : money(previousSalesValue)}</span>
+                <span
+                  className={
+                    salesChange !== null && salesChange >= 0
+                      ? "text-emerald-600"
+                      : "text-rose-600"
+                  }
+                >
+                  {comparisonLoading ? "Loading comparison" : salesChangeLabel}
+                </span>
+                <span className="text-muted-foreground">
+                  Previous {comparisonLoading ? "…" : money(previousSalesValue)}
+                </span>
               </div>
             </div>
             <div className="rounded-md border p-3">
               <p className="text-xs text-muted-foreground">Lots registered</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums">{comparisonLoading ? "…" : lotsInPeriod.toLocaleString("en-IN")}</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums">
+                {comparisonLoading ? "…" : lotsInPeriod.toLocaleString("en-IN")}
+              </p>
               <div className="mt-1 flex items-center justify-between gap-2 text-xs">
-                <span className={lotsChange !== null && lotsChange >= 0 ? "text-emerald-600" : "text-rose-600"}>{comparisonLoading ? "Loading comparison" : lotsChangeLabel}</span>
-                <span className="text-muted-foreground">Previous {comparisonLoading ? "…" : lotsInPreviousPeriod.toLocaleString("en-IN")}</span>
+                <span
+                  className={
+                    lotsChange !== null && lotsChange >= 0
+                      ? "text-emerald-600"
+                      : "text-rose-600"
+                  }
+                >
+                  {comparisonLoading ? "Loading comparison" : lotsChangeLabel}
+                </span>
+                <span className="text-muted-foreground">
+                  Previous{" "}
+                  {comparisonLoading
+                    ? "…"
+                    : lotsInPreviousPeriod.toLocaleString("en-IN")}
+                </span>
               </div>
             </div>
           </CardContent>
@@ -758,21 +836,35 @@ export default function TeaDashboard() {
           <CardHeader className="px-4">
             <div className="flex items-center gap-2">
               <CircleAlert className="size-4 text-amber-600" />
-              <CardTitle className="text-base">Exceptions Needing Action</CardTitle>
+              <CardTitle className="text-base">
+                Exceptions Needing Action
+              </CardTitle>
             </div>
-            <CardDescription>Open work queues and buyer balances that may need follow-up.</CardDescription>
+            <CardDescription>
+              Open work queues and buyer balances that may need follow-up.
+            </CardDescription>
           </CardHeader>
           <CardContent className="px-4">
             {exceptionsLoading ? (
-              <p className="py-3 text-sm text-muted-foreground">Checking open queues…</p>
+              <p className="py-3 text-sm text-muted-foreground">
+                Checking open queues…
+              </p>
             ) : actionItems.length === 0 ? (
-              <p className="py-3 text-sm text-muted-foreground">No open items need attention.</p>
+              <p className="py-3 text-sm text-muted-foreground">
+                No open items need attention.
+              </p>
             ) : (
               <div className="divide-y">
                 {actionItems.map((item) => (
-                  <Link key={item.label} to={item.to} className="flex items-center gap-3 py-3 text-sm hover:text-primary">
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    className="flex items-center gap-3 py-3 text-sm hover:text-primary"
+                  >
                     <span className="min-w-0 flex-1">{item.label}</span>
-                    <span className="font-semibold tabular-nums">{item.count.toLocaleString("en-IN")}</span>
+                    <span className="font-semibold tabular-nums">
+                      {item.count.toLocaleString("en-IN")}
+                    </span>
                     <ChevronRight className="size-4 text-muted-foreground" />
                   </Link>
                 ))}
