@@ -8,7 +8,8 @@ import { LotReportFilter } from "@/features/reports/lot/lot-report-filter";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
-import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending } from "@/components/doctype/templates/doctype-list-template";
+import { ReportLayout } from "@/components/reports/report-layout";
 
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 import { Printer, Plus } from "lucide-react";
@@ -193,7 +194,7 @@ function RouteComponent() {
   ];
 
   return (
-    <DocTypeListTemplate
+    <ReportLayout
       title="Lot Report"
       description={`${filteredRecords.length} lots`}
       records={filteredRecords}

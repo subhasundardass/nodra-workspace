@@ -96,7 +96,7 @@ export function StockReportFilter({
         {/* Actions */}
         <div className="flex gap-2">
           <Button type="button" onClick={onApply} disabled={invalidDateRange}>
-            Apply
+            Generate
           </Button>
 
           <Button type="button" variant="outline" onClick={onReset}>

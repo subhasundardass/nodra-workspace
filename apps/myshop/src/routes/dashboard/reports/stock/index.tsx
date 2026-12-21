@@ -3,10 +3,8 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
-import {
-  DocTypeListPending,
-  DocTypeListTemplate,
-} from "@/components/doctype/templates/doctype-list-template";
+import { DocTypeListPending } from "@/components/doctype/templates/doctype-list-template";
+import { ReportLayout } from "@/components/reports/report-layout";
 
 import { StockReportFilter } from "@/features/reports/stock/stock-report-filter";
 import {
@@ -236,7 +234,7 @@ function RouteComponent() {
   ];
 
   return (
-    <DocTypeListTemplate
+    <ReportLayout
       title="Stock Report"
       description={`${filteredRecords.length} stock records`}
       records={filteredRecords}

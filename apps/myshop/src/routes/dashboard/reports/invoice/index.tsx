@@ -3,7 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { ReportLayout } from "@/components/reports/report-layout";
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 
 import { Printer } from "lucide-react";
@@ -187,7 +187,7 @@ function RouteComponent() {
   ];
 
   return (
-    <DocTypeListTemplate
+    <ReportLayout
       title="Sales Invoice Report"
       description={`${filteredRecords.length} confirmed invoices`}
       records={filteredRecords}
