@@ -111,7 +111,6 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
   );
 
   // Stock Report
-
   registry.register(
     "stock.report.index",
     async (ctx) => {
@@ -122,17 +121,50 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         limit?: number;
         offset?: number;
         sort_order?: string;
+        location_type?: LocationType;
+        location?: string;
+        from_date?: string;
+        to_date?: string;
       };
 
-      const limit = Math.min(Math.max(Number(args.limit ?? 1000), 1), 10000);
+      const limit = Math.min(Math.max(Number(args.limit ?? 10000), 1), 10000);
       const offset = Math.max(Number(args.offset ?? 0), 0);
+      const locationType = args.location_type ?? "Factory";
+      const location = String(args.location ?? "All").trim() || "All";
+      const fromDate = String(args.from_date ?? "").trim();
+      const toDate = String(args.to_date ?? "").trim();
+
+      if (locationType !== "Factory" && locationType !== "Warehouse") {
+        throw new Error("Invalid stock location type.");
+      }
+
+      if (
+        fromDate &&
+        toDate &&
+        (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(toDate) ||
+          fromDate > toDate)
+      ) {
+        throw new Error("Invalid report date range.");
+      }
 
       const sortOrder =
         String(args.sort_order ?? "asc").toLowerCase() === "desc"
           ? "desc"
           : "asc";
 
-      // Fetch confirmed lots.
+      const toDateKey = (value: unknown): string => {
+        if (!value) return "";
+        if (value instanceof Date) return value.toISOString().slice(0, 10);
+
+        const raw = String(value).trim();
+        const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (iso) return iso[1];
+
+        const display = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        return display ? `${display[3]}-${display[2]}-${display[1]}` : "";
+      };
+
       const lots = await app.orm.getList("Lots", {
         filters: { docstatus: 51 },
         orderBy: `lot_no ${sortOrder}`,
@@ -140,17 +172,14 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         offset: 0,
       });
 
-      // Fetch Tea Testing records.
       const testingRecords = await app.orm.getList("TeaTesting", {
         limit: 10000,
         offset: 0,
       });
 
-      // Index Tea Testing records by Lot.
       const testingByLot = new Map<
         string,
         {
-          tested_grade: string;
           tested_brand: string;
           appearance: string;
           infusion: string;
@@ -163,12 +192,10 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
 
       for (const testing of testingRecords) {
         const lotName = String(testing.get("lot") ?? "").trim();
-
         if (!lotName) continue;
 
         testingByLot.set(lotName, {
           tested_brand: String(testing.get("tested_brand") ?? "").trim(),
-          tested_grade: String(testing.get("tested_grade") ?? "").trim(),
           appearance: String(testing.get("appearance") ?? "").trim(),
           infusion: String(testing.get("infusion") ?? "").trim(),
           liquor: String(testing.get("liquor") ?? "").trim(),
@@ -178,71 +205,76 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         });
       }
 
-      // Build stock report rows.
+      const factoryLocations = new Set<string>();
+      const warehouseLocations = new Set<string>();
+
       const results = await Promise.all(
         lots.map(async (lot) => {
           const lotName = String(lot.get("name") ?? "").trim();
-
           if (!lotName) return null;
 
           const balance = await stockService.getLotStockBalance(lotName);
-
           const factoryBags = Number(balance.factory_bags ?? 0);
           const warehouseBags = Number(balance.warehouse_bags ?? 0);
-
           const factoryKgs = Number(balance.factory_quantity ?? 0);
           const warehouseKgs = Number(balance.warehouse_quantity ?? 0);
 
-          const totalBags = factoryBags + warehouseBags;
-          const totalKgs = factoryKgs + warehouseKgs;
+          const factory = String(lot.get("factory") ?? "").trim();
+          const warehouse = String(lot.get("warehouse") ?? "").trim();
 
-          // Exclude lots with no current stock.
-          if (totalBags <= 0 || totalKgs <= 0) {
+          if (factoryBags > 0 && factoryKgs > 0 && factory) {
+            factoryLocations.add(factory);
+          }
+          if (warehouseBags > 0 && warehouseKgs > 0 && warehouse) {
+            warehouseLocations.add(warehouse);
+          }
+
+          const selectedBags =
+            locationType === "Factory" ? factoryBags : warehouseBags;
+          const selectedKgs =
+            locationType === "Factory" ? factoryKgs : warehouseKgs;
+          const selectedLocation =
+            locationType === "Factory" ? factory : warehouse;
+
+          if (selectedBags <= 0 || selectedKgs <= 0) return null;
+          if (location !== "All" && selectedLocation !== location) return null;
+
+          const rawArrivalDate = lot.get("arrival_date");
+          const arrivalDateKey = toDateKey(rawArrivalDate);
+          if (fromDate && (!arrivalDateKey || arrivalDateKey < fromDate)) {
+            return null;
+          }
+          if (toDate && (!arrivalDateKey || arrivalDateKey > toDate)) {
             return null;
           }
 
           const testing = testingByLot.get(lotName);
 
-          const rawArrivalDate = lot.get("arrival_date");
-
           return {
             name: lotName,
             lot_no: String(lot.get("lot_no") ?? lotName),
-
-            factory: String(lot.get("factory") ?? "").trim(),
-            warehouse: String(lot.get("warehouse") ?? "").trim(),
-
+            factory,
+            warehouse,
             original_brand: String(lot.get("original_brand") ?? ""),
             final_brand: testing?.tested_brand ?? "",
             grade: String(lot.get("grade") ?? ""),
-
             arrival_date: formatDate(
               rawArrivalDate as string | Date | number | null | undefined,
             ),
-
-            // APP / INF / LIQ observations.
             liq_test: [testing?.appearance, testing?.infusion, testing?.liquor]
               .filter(Boolean)
               .join(" / "),
-
-            // Taste / Defects / Testing Remarks.
             tf: [testing?.taste, testing?.defects, testing?.test_remarks]
               .filter(Boolean)
               .join(" / "),
-
-            // Remarks from Lot Master.
             remarks: String(lot.get("remarks") ?? ""),
-
-            // Per-location stock balances.
             factory_bags: factoryBags,
             warehouse_bags: warehouseBags,
             factory_quantity: factoryKgs,
             warehouse_quantity: warehouseKgs,
-
-            // Combined stock.
-            bags: totalBags,
+            bags: selectedBags,
             net_kg_per_bag: Number(lot.get("net_kg_per_bag") ?? 0),
-            total_kgs: totalKgs,
+            total_kgs: selectedKgs,
           };
         }),
       );
@@ -251,13 +283,19 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         (record): record is NonNullable<typeof record> => record !== null,
       );
 
-      const totalCount = documents.length;
-
       return {
         documents: documents.slice(offset, offset + limit),
-        total_count: totalCount,
+        total_count: documents.length,
         limit,
         offset,
+        locations: {
+          Factory: [...factoryLocations].sort((a, b) => a.localeCompare(b)),
+          Warehouse: [...warehouseLocations].sort((a, b) => a.localeCompare(b)),
+        },
+        totals: {
+          bags: documents.reduce((sum, row) => sum + row.bags, 0),
+          total_kgs: documents.reduce((sum, row) => sum + row.total_kgs, 0),
+        },
       };
     },
     { requireAuth: true },
