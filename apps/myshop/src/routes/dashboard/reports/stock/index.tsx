@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
 
 import { callMethod } from "@/lib/call-method";
@@ -71,11 +71,17 @@ function RouteComponent() {
   const [totalCount, setTotalCount] = useState(0);
   const [totals, setTotals] = useState({ bags: 0, total_kgs: 0 });
 
+  const search = useSearch({ strict: false }) as Record<string, unknown>;
+  const pageSize = Math.max(
+    1,
+    Number(search.pageSize ?? search.perPage ?? REPORT_PAGE_SIZE) || REPORT_PAGE_SIZE,
+  );
+
   const columns = useMemo(() => createStockReportColumns(), []);
   const { table } = useDataTable({
     data: records,
     columns,
-    pageCount: Math.max(1, Math.ceil(totalCount / REPORT_PAGE_SIZE)),
+    pageCount: Math.max(1, Math.ceil(totalCount / pageSize)),
     manualPagination: true,
     initialState: {
       pagination: {
@@ -102,8 +108,8 @@ function RouteComponent() {
           location: appliedFilters.location,
           from_date: appliedFilters.fromDate,
           to_date: appliedFilters.toDate,
-          limit: REPORT_PAGE_SIZE,
-          offset: pageIndex * REPORT_PAGE_SIZE,
+          limit: pageSize,
+          offset: pageIndex * pageSize,
           sort_order: "asc",
         });
 
@@ -131,7 +137,7 @@ function RouteComponent() {
     return () => {
       cancelled = true;
     };
-  }, [appliedFilters, hasGenerated, pageIndex, requestVersion]);
+  }, [appliedFilters, hasGenerated, pageIndex, pageSize, requestVersion]);
 
   const applyFilters = () => {
     if (fromDate && toDate && fromDate > toDate) return;
