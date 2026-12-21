@@ -256,7 +256,7 @@ function RouteComponent() {
           onBrandChange={setBrand}
           onBrokerTypeChange={setBrokerType}
           onStatusChange={setStatus}
-          onApply={applyFilters}
+          onGenerate={applyFilters}
           onReset={resetFilters}
         />
       }

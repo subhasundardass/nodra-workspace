@@ -245,7 +245,7 @@ function RouteComponent() {
               setLocation("All");
             }}
             onLocationChange={setLocation}
-            onApply={applyFilters}
+            onGenerate={applyFilters}
             onReset={resetFilters}
           />
           {hasGenerated && !loading && !error && (

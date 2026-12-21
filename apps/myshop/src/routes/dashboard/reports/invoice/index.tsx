@@ -51,8 +51,6 @@ function RouteComponent() {
 
   const router = useRouter();
 
-  const today = new Date().toLocaleDateString("en-CA");
-
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [buyer, setBuyer] = useState("All");
@@ -240,7 +238,7 @@ function RouteComponent() {
           onToDateChange={setToDate}
           onBuyerChange={setBuyer}
           onBrokerChange={setBroker}
-          onApply={applyFilters}
+          onGenerate={applyFilters}
           onReset={resetFilters}
         />
       }

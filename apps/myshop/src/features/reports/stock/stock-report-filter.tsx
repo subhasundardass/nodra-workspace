@@ -18,7 +18,7 @@ type StockReportFilterProps = {
   onLocationChange: (value: string) => void;
   onFromDateChange: (value: string) => void;
   onToDateChange: (value: string) => void;
-  onApply: () => void;
+  onGenerate: () => void;
   onReset: () => void;
 };
 
@@ -32,7 +32,7 @@ export function StockReportFilter({
   onLocationChange,
   onFromDateChange,
   onToDateChange,
-  onApply,
+  onGenerate,
   onReset,
 }: StockReportFilterProps) {
   const invalidDateRange = Boolean(fromDate && toDate && fromDate > toDate);
@@ -95,7 +95,7 @@ export function StockReportFilter({
 
         {/* Actions */}
         <div className="flex gap-2">
-          <Button type="button" onClick={onApply} disabled={invalidDateRange}>
+          <Button type="button" onClick={onGenerate} disabled={invalidDateRange}>
             Generate
           </Button>
 

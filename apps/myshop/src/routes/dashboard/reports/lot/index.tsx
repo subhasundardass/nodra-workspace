@@ -232,7 +232,7 @@ function RouteComponent() {
           onFactoryChange={setFactory}
           onBrandChange={setBrand}
           onStatusChange={setStatus}
-          onApply={applyFilters}
+          onGenerate={applyFilters}
           onReset={resetFilters}
         />
       }
