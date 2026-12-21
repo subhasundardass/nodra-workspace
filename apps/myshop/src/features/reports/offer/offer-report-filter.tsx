@@ -26,7 +26,7 @@ type OfferReportFilterProps = {
   onBrokerTypeChange: (value: string) => void;
   onStatusChange: (value: string) => void;
 
-  onApply: () => void;
+  onGenerate: () => void;
   onReset: () => void;
 };
 
@@ -45,7 +45,7 @@ export function OfferReportFilter({
   onBrandChange,
   onBrokerTypeChange,
   onStatusChange,
-  onApply,
+  onGenerate,
   onReset,
 }: OfferReportFilterProps) {
   return (
@@ -136,8 +136,8 @@ export function OfferReportFilter({
           <Button type="button" variant="outline" onClick={onReset}>
             Reset
           </Button>
-          <Button type="button" onClick={onApply}>
-            Apply
+          <Button type="button" onClick={onGenerate}>
+            Generate
           </Button>
         </div>
       </div>
