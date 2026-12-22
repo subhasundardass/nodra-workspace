@@ -202,6 +202,58 @@ export const navGroups: NavGroup[] = [
         ],
       },
 
+      // 4.3. Auction
+      {
+        title: "Auction",
+        url: "#",
+        icon: "scale",
+        isActive: false,
+        items: [
+          {
+            title: "Auction Transfer",
+            url: "#",
+            icon: "product",
+            isActive: false,
+            items: [],
+          },
+          {
+            title: "Auction Receipt",
+            url: "#",
+            icon: "product",
+            isActive: false,
+            items: [],
+          },
+          {
+            title: "Auction Catalogue",
+            url: "#",
+            icon: "page",
+            isActive: false,
+            items: [],
+          },
+          {
+            title: "Auction Results",
+            url: "#",
+            icon: "page",
+            isActive: false,
+            items: [],
+          },
+          {
+            title: "Buyer Allocation",
+            url: "#",
+            icon: "user",
+            isActive: false,
+            items: [],
+          },
+          {
+            title: "Auction Reports",
+            url: "#",
+            icon: "page",
+            isActive: false,
+            items: [],
+          },
+        ],
+      },
+
       // 4.3. Accounts & Financials
       {
         title: "Accounts & Financials",
