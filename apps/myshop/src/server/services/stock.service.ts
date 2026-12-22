@@ -305,6 +305,7 @@ export class StockService {
         available_bags: locationBalance.bags,
         available_quantity: locationBalance.quantity,
         net_kg_per_bag: this.getNumber(lotDoc.get("net_kg_per_bag")),
+        original_brand: String(lotDoc.get("original_brand") ?? ""),
       });
     }
 

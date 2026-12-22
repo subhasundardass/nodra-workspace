@@ -11,7 +11,7 @@
   "title_field": "name",
   "search_fields": [
     "name",
-    "lot",
+    "source_factory",
     "broker",
     "auction_centre",
     "warehouse"
@@ -30,7 +30,7 @@
       "label": "Lot",
       "fieldtype": "Link",
       "options": "Lots",
-      "reqd": true,
+      "reqd": false,
       "in_list_view": true
     },
     {
@@ -38,6 +38,13 @@
       "label": "Source Factory",
       "fieldtype": "Link",
       "options": "Factory",
+      "reqd": true
+    },
+    {
+      "fieldname": "transfer_items",
+      "label": "Transfer Lots",
+      "fieldtype": "Table",
+      "options": "AuctionTransferItem",
       "reqd": true
     },
     {
@@ -67,14 +74,16 @@
       "fieldname": "bags",
       "label": "Bags",
       "fieldtype": "Int",
-      "reqd": true
+      "reqd": true,
+      "read_only": true
     },
     {
       "fieldname": "quantity",
       "label": "Quantity (KG)",
       "fieldtype": "Float",
       "precision": 3,
-      "reqd": true
+      "reqd": true,
+      "read_only": true
     },
     {
       "fieldname": "vehicle_no",
