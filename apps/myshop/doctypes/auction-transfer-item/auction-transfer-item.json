@@ -1,0 +1,64 @@
+{
+  "name": "AuctionTransferItem",
+  "module": "App",
+  "is_submittable": false,
+  "is_child": true,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "lot",
+  "fields": [
+    {
+      "fieldname": "lot",
+      "label": "Lot",
+      "fieldtype": "Link",
+      "options": "Lots",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "brand",
+      "label": "Auction Brand",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "available_bags",
+      "label": "Available Bags",
+      "fieldtype": "Int",
+      "read_only": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "available_quantity",
+      "label": "Available Quantity (KG)",
+      "fieldtype": "Float",
+      "precision": 3,
+      "read_only": true
+    },
+    {
+      "fieldname": "net_kg_per_bag",
+      "label": "Net KG Per Bag",
+      "fieldtype": "Float",
+      "precision": 3,
+      "read_only": true
+    },
+    {
+      "fieldname": "transfer_bags",
+      "label": "Transfer Bags",
+      "fieldtype": "Int",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "transfer_quantity",
+      "label": "Transfer Quantity (KG)",
+      "fieldtype": "Float",
+      "precision": 3,
+      "reqd": true,
+      "in_list_view": true
+    }
+  ],
+  "permissions": []
+}

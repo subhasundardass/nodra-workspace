@@ -12,7 +12,7 @@ function AuctionPage() {
     <AuctionListPage
       title="Auction Transfers"
       records={records}
-      columns={[{"key":"name","label":"Transfer"},{"key":"lot","label":"Lot"},{"key":"broker","label":"Broker"},{"key":"auction_centre","label":"Auction Centre"},{"key":"warehouse","label":"Warehouse"},{"key":"bags","label":"Bags"},{"key":"quantity","label":"KG"},{"key":"workflow_state","label":"Status"}]}
+      columns={[{"key":"name","label":"Transfer"},{"key":"source_factory","label":"Source Factory"},{"key":"broker","label":"Broker"},{"key":"auction_centre","label":"Auction Centre"},{"key":"warehouse","label":"Warehouse"},{"key":"bags","label":"Bags"},{"key":"quantity","label":"KG"},{"key":"workflow_state","label":"Status"}]}
       createPath="/dashboard/auction/transfer/new"
       dispatchTransfers
     />
