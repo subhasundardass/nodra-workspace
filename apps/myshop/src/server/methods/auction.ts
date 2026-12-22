@@ -1,4 +1,4 @@
-import type { MethodRegistry } from "nodra";
+import { Document, type MethodRegistry } from "nodra";
 import { StockService } from "../services/stock.service";
 import { getNodra } from "../nodra-app";
 
@@ -97,8 +97,61 @@ export function registerAuctionMethods(registry: MethodRegistry): void {
       throw new Error("Received quantity cannot exceed the dispatched quantity.");
     }
 
+    const postReceiptShortage = async (receiptData: Data): Promise<void> => {
+      const shortageBags = numeric(receiptData, "shortage_bags");
+      const shortageQuantity = numeric(receiptData, "shortage_quantity");
+      if (shortageBags <= 0 && shortageQuantity <= 0) return;
+
+      const lot = text(transferData, "lot");
+      const warehouse = text(transferData, "warehouse");
+      const receiptName = text(receiptData, "name");
+      if (!lot || !warehouse || !receiptName) throw new Error("Receipt shortage details are incomplete.");
+
+      await app.orm.transaction(async (tx) => {
+        const posted = await tx.getList("StockLedger", {
+          filters: { voucher_type: "AuctionReceipt", voucher_no: receiptName, movement_type: "Adjustment Out" },
+          limit: 1,
+        });
+        if (posted.length) return;
+
+        const entries = await tx.getList("StockLedger", { filters: { lot }, limit: 10000 });
+        const balance = entries.reduce(
+          (current, entry) => {
+            if (entry.get("location_type") === "Warehouse" && String(entry.get("warehouse") ?? "") === warehouse) {
+              current.bags += Number(entry.get("bags") ?? 0);
+              current.quantity += Number(entry.get("quantity") ?? 0);
+            }
+            return current;
+          },
+          { bags: 0, quantity: 0 },
+        );
+        if (balance.bags + 0.000001 < shortageBags || balance.quantity + 0.000001 < shortageQuantity) {
+          throw new Error("Warehouse stock is insufficient to post the recorded receipt shortage.");
+        }
+
+        const entry = new Document(app.registry.get("StockLedger"), {
+          posting_date: text(receiptData, "receipt_date") || new Date().toISOString().slice(0, 10),
+          lot,
+          location_type: "Warehouse",
+          factory: "",
+          warehouse,
+          movement_type: "Adjustment Out",
+          bags: -shortageBags,
+          quantity: -shortageQuantity,
+          voucher_type: "AuctionReceipt",
+          voucher_no: receiptName,
+          voucher_detail_no: "",
+          is_reversal: false,
+          against_ledger: "",
+          remarks: "Auction receipt shortage adjustment",
+        });
+        await tx.insert(entry);
+      });
+    };
+
     const existing = await app.orm.getList("AuctionReceipt", { filters: { auction_transfer: transferName }, limit: 1 });
     if (existing.length) {
+      await postReceiptShortage(dataOf(existing[0]));
       transfer.set("workflow_state", "Received");
       await app.orm.update(transfer);
       return { document: dataOf(existing[0]), already_received: true };
@@ -114,6 +167,7 @@ export function registerAuctionMethods(registry: MethodRegistry): void {
       shortage_quantity: Number((numeric(transferData, "quantity") - receivedQuantity).toFixed(3)),
       remarks: text(args, "remarks"),
     });
+    await postReceiptShortage(dataOf(receipt));
     transfer.set("workflow_state", "Received");
     await app.orm.update(transfer);
     return { document: dataOf(receipt) };
