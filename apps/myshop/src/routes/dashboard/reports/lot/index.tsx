@@ -8,7 +8,10 @@ import { LotReportFilter } from "@/features/reports/lot/lot-report-filter";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
-import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import {
+  DocTypeListPending,
+  DocTypeListTemplate,
+} from "@/components/doctype/templates/doctype-list-template";
 
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 import { Printer, Plus } from "lucide-react";
@@ -229,7 +232,7 @@ function RouteComponent() {
           onFactoryChange={setFactory}
           onBrandChange={setBrand}
           onStatusChange={setStatus}
-          onApply={applyFilters}
+          onGenerate={applyFilters}
           onReset={resetFilters}
         />
       }

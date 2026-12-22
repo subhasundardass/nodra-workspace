@@ -23,7 +23,7 @@ type SaleReportFilterProps = {
   onBrandChange: (value: string) => void;
   onStatusChange: (value: string) => void;
 
-  onApply: () => void;
+  onGenerate: () => void;
   onReset: () => void;
 };
 
@@ -40,7 +40,7 @@ export function SaleReportFilter({
   onFactoryChange,
   onBrandChange,
   onStatusChange,
-  onApply,
+  onGenerate,
   onReset,
 }: SaleReportFilterProps) {
   return (
@@ -112,7 +112,7 @@ export function SaleReportFilter({
 
         {/* Actions */}
         <div className="flex gap-2">
-          <Button onClick={onApply}>Apply</Button>
+          <Button onClick={onGenerate}>Generate</Button>
           <Button variant="outline" onClick={onReset}>
             Reset
           </Button>

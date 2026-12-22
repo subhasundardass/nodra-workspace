@@ -65,7 +65,19 @@ export class QueryReportExecutor {
 
     return report.filters.map((filter) => {
       const value = context.filters[filter.fieldname];
-      return value !== undefined ? value : null;
+      const resolvedValue =
+        value !== undefined ? value : filter.default;
+
+      if (
+        filter.reqd &&
+        (resolvedValue === undefined ||
+          resolvedValue === null ||
+          resolvedValue === "")
+      ) {
+        throw new Error(`Required report filter "${filter.label || filter.fieldname}" is missing`);
+      }
+
+      return resolvedValue !== undefined ? resolvedValue : null;
     });
   }
 

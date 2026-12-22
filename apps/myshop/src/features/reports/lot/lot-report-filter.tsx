@@ -25,7 +25,7 @@ type LotReportFilterProps = {
   onBrandChange: (value: string) => void;
   onStatusChange: (value: string) => void;
 
-  onApply: () => void;
+  onGenerate: () => void;
   onReset: () => void;
 };
 
@@ -42,7 +42,7 @@ export function LotReportFilter({
   onFactoryChange,
   onBrandChange,
   onStatusChange,
-  onApply,
+  onGenerate,
   onReset,
 }: LotReportFilterProps) {
   return (
@@ -117,8 +117,8 @@ export function LotReportFilter({
           <Button type="button" variant="outline" onClick={onReset}>
             Reset
           </Button>
-          <Button type="button" onClick={onApply}>
-            Apply
+          <Button type="button" onClick={onGenerate}>
+            Generate
           </Button>
         </div>
       </div>

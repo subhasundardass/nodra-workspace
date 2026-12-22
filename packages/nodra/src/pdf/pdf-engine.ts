@@ -4,6 +4,7 @@ import autoTable from "jspdf-autotable";
 import { addPdfHeader } from "./pdf-header";
 import { addPdfFooter } from "./pdf-footer";
 import { addPdfTable } from "./pdf-table";
+import { addPdfFilters, addPdfSummary } from "./pdf-summary";
 import { formatPdfValue } from "./pdf-formatters";
 import { createLayoutContext } from "./pdf-layout";
 
@@ -59,7 +60,12 @@ export function renderSections<T>(
   context: PdfLayoutContext,
   options: PdfOptions<T>,
 ): void {
-  const { pdf, margins, cursor } = context;
+  const { pdf, cursor } = context;
+  cursor.y = Math.max(cursor.y, 38);
+
+  if (options.filters?.length) addPdfFilters(pdf, options.filters, context);
+  if (options.summary?.length) addPdfSummary(pdf, options.summary, context);
+
   const columns = options.columns ?? [];
 
   // Standard table.
@@ -131,15 +137,18 @@ export function renderSections<T>(
 
       columnStyles: Object.fromEntries(
         options.columns
-          .filter((column) => column.align)
-          .map((column) => [column.key, { halign: column.align }]),
+          .filter((column) => column.align || column.width)
+          .map((column) => [column.key, {
+            ...(column.align ? { halign: column.align } : {}),
+            ...(column.width ? { cellWidth: column.width } : {}),
+          }]),
       ),
 
       margin: {
-        top: Math.max(margins.top, 38),
-        right: margins.right,
-        bottom: margins.bottom,
-        left: margins.left,
+        top: Math.max(context.margins.top, 38),
+        right: context.margins.right,
+        bottom: context.margins.bottom,
+        left: context.margins.left,
       },
     });
 
@@ -150,13 +159,19 @@ export function renderSections<T>(
     ).lastAutoTable?.finalY;
 
     cursor.y = (finalY ?? cursor.y + 20) + 12;
-    cursor.x = margins.left;
+    cursor.x = context.margins.left;
   }
 }
 
 // Add standard header and footer to every page.
 export function finalizePDF<T>(pdf: PdfDocument, options: PdfOptions<T>): void {
   const totalPages = pdf.getNumberOfPages();
+  const generatedAt = options.generatedAt === false
+    ? ""
+    : options.generatedAt
+      ? (options.generatedAt instanceof Date ? options.generatedAt : new Date(options.generatedAt)).toLocaleString("en-IN")
+      : new Date().toLocaleString("en-IN");
+  const footerText = [options.footerText, generatedAt ? `Generated: ${generatedAt}` : ""].filter(Boolean).join("  |  ");
 
   for (let page = 1; page <= totalPages; page++) {
     pdf.setPage(page);
@@ -167,6 +182,6 @@ export function finalizePDF<T>(pdf: PdfDocument, options: PdfOptions<T>): void {
       subtitle: options.subtitle,
     });
 
-    addPdfFooter(pdf, page, options.footerText);
+    addPdfFooter(pdf, page, footerText, totalPages);
   }
 }

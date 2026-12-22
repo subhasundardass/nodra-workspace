@@ -14,7 +14,17 @@ export class DefaultReportRegistry implements ReportRegistry {
    * Register a report
    */
   register(report: ReportDefinition): void {
-    this.reports.set(report.name, report);
+    const name = report.name?.trim();
+
+    if (!name) {
+      throw new Error("Report name is required");
+    }
+
+    if (this.reports.has(name)) {
+      throw new Error(`Report "${name}" is already registered`);
+    }
+
+    this.reports.set(name, report);
   }
 
   /**

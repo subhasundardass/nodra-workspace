@@ -5,6 +5,8 @@ import type { PdfColumn } from "./types";
 import { formatPdfValue } from "./pdf-formatters";
 import type { PdfLayoutContext } from "./pdf-layout";
 
+type PdfWithAutoTable = jsPDF & { lastAutoTable?: { finalY: number } };
+
 export function addPdfTable<T>(
   pdf: jsPDF,
   columns: PdfColumn<T>[],
@@ -31,7 +33,7 @@ export function addPdfTable<T>(
       return result;
     }),
 
-    startY: layout ? Math.max(layout.cursor.y, 38) : 30,
+    startY: layout ? Math.max(layout.cursor.y, 38) : 38,
     theme: "grid",
 
     headStyles: {
@@ -50,8 +52,11 @@ export function addPdfTable<T>(
 
     columnStyles: Object.fromEntries(
       columns
-        .filter((column) => column.align)
-        .map((column) => [column.key, { halign: column.align }]),
+        .filter((column) => column.align || column.width)
+        .map((column) => [column.key, {
+          ...(column.align ? { halign: column.align } : {}),
+          ...(column.width ? { cellWidth: column.width } : {}),
+        }]),
     ),
 
     margin: layout
@@ -62,10 +67,15 @@ export function addPdfTable<T>(
           left: layout.margins.left,
         }
       : {
-          top: 30,
+          top: 38,
           right: 14,
           bottom: 18,
           left: 14,
         },
   });
+
+  if (layout) {
+    const finalY = (pdf as PdfWithAutoTable).lastAutoTable?.finalY;
+    if (typeof finalY === "number") layout.cursor.y = finalY;
+  }
 }

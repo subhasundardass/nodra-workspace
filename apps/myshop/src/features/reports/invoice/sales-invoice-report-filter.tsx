@@ -21,7 +21,7 @@ type SalesInvoiceReportFilterProps = {
   onBuyerChange: (value: string) => void;
   onBrokerChange: (value: string) => void;
 
-  onApply: () => void;
+  onGenerate: () => void;
   onReset: () => void;
 };
 
@@ -36,7 +36,7 @@ export function SalesInvoiceReportFilter({
   onToDateChange,
   onBuyerChange,
   onBrokerChange,
-  onApply,
+  onGenerate,
   onReset,
 }: SalesInvoiceReportFilterProps) {
   const invalidDateRange = Boolean(fromDate && toDate && fromDate > toDate);
@@ -91,8 +91,8 @@ export function SalesInvoiceReportFilter({
         </div>
 
         <div className="flex gap-2">
-          <Button type="button" onClick={onApply} disabled={invalidDateRange}>
-            Apply
+          <Button type="button" onClick={onGenerate} disabled={invalidDateRange}>
+            Generate
           </Button>
 
           <Button type="button" variant="outline" onClick={onReset}>

@@ -3,6 +3,7 @@ export { createPDF, generatePDF, createPdfDocument } from "./pdf-engine";
 export { addPdfHeader } from "./pdf-header";
 export { addPdfFooter } from "./pdf-footer";
 export { addPdfTable } from "./pdf-table";
+export { addPdfFilters, addPdfSummary } from "./pdf-summary";
 
 export {
   formatPdfValue,
@@ -27,4 +28,6 @@ export type {
   PdfColumn,
   PdfGroup,
   PdfCompanyDetails,
+  PdfInfoItem,
+  PdfSummaryItem,
 } from "./types";

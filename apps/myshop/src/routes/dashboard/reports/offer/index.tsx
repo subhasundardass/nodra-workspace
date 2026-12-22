@@ -3,7 +3,10 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
-import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import {
+  DocTypeListPending,
+  DocTypeListTemplate,
+} from "@/components/doctype/templates/doctype-list-template";
 import { generateOfferReportPdf } from "@/features/reports/offer/offer-report-pdf";
 import { Printer } from "lucide-react";
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
@@ -253,7 +256,7 @@ function RouteComponent() {
           onBrandChange={setBrand}
           onBrokerTypeChange={setBrokerType}
           onStatusChange={setStatus}
-          onApply={applyFilters}
+          onGenerate={applyFilters}
           onReset={resetFilters}
         />
       }
