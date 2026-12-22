@@ -1,0 +1,133 @@
+{
+  "name": "AuctionTransfer",
+  "module": "App",
+  "naming_rule": "series",
+  "naming_series": "ATYY#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "lot",
+    "broker",
+    "auction_centre",
+    "warehouse"
+  ],
+  "fields": [
+    {
+      "fieldname": "transfer_date",
+      "label": "Transfer Date",
+      "fieldtype": "Date",
+      "default": "Today",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "lot",
+      "label": "Lot",
+      "fieldtype": "Link",
+      "options": "Lots",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "source_factory",
+      "label": "Source Factory",
+      "fieldtype": "Link",
+      "options": "Factory",
+      "reqd": true
+    },
+    {
+      "fieldname": "broker",
+      "label": "Broker",
+      "fieldtype": "Link",
+      "options": "Broker",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "auction_centre",
+      "label": "Auction Centre",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "warehouse",
+      "label": "Destination Warehouse",
+      "fieldtype": "Link",
+      "options": "Warehouse",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "bags",
+      "label": "Bags",
+      "fieldtype": "Int",
+      "reqd": true
+    },
+    {
+      "fieldname": "quantity",
+      "label": "Quantity (KG)",
+      "fieldtype": "Float",
+      "precision": 3,
+      "reqd": true
+    },
+    {
+      "fieldname": "vehicle_no",
+      "label": "Vehicle No",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "dispatch_date",
+      "label": "Dispatch Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "workflow_state",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": [
+        "Draft",
+        "Dispatched",
+        "Received",
+        "Cancelled"
+      ],
+      "default": "Draft",
+      "read_only": true,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Operator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "name": "AuctionCatalogueItem",
+  "module": "App",
+  "naming_rule": "series",
+  "naming_series": "ACIYY#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "lot",
+  "search_fields": [
+    "catalogue",
+    "lot",
+    "catalogue_lot_no"
+  ],
+  "fields": [
+    {
+      "fieldname": "catalogue",
+      "label": "Auction Catalogue",
+      "fieldtype": "Link",
+      "options": "AuctionCatalogue",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "lot",
+      "label": "Lot",
+      "fieldtype": "Link",
+      "options": "Lots",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "auction_transfer",
+      "label": "Auction Transfer",
+      "fieldtype": "Link",
+      "options": "AuctionTransfer",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "catalogue_lot_no",
+      "label": "Catalogue Lot No.",
+      "fieldtype": "Data",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "bags",
+      "label": "Bags",
+      "fieldtype": "Int",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "quantity",
+      "label": "Quantity (KG)",
+      "fieldtype": "Float",
+      "precision": 3,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "reserve_rate",
+      "label": "Reserve Rate",
+      "fieldtype": "Currency"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Operator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    }
+  ]
+}

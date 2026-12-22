@@ -1,0 +1,78 @@
+{
+  "name": "AuctionCatalogue",
+  "module": "App",
+  "naming_rule": "series",
+  "naming_series": "ACYY#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "catalogue_no",
+  "search_fields": [
+    "name",
+    "catalogue_no",
+    "broker",
+    "auction_centre"
+  ],
+  "fields": [
+    {
+      "fieldname": "catalogue_no",
+      "label": "Catalogue No.",
+      "fieldtype": "Data",
+      "reqd": true,
+      "unique": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "broker",
+      "label": "Broker",
+      "fieldtype": "Link",
+      "options": "Broker",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "auction_centre",
+      "label": "Auction Centre",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "sale_date",
+      "label": "Auction Date",
+      "fieldtype": "Date",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Operator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    }
+  ]
+}
