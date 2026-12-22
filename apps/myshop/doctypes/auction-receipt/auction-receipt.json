@@ -1,0 +1,99 @@
+{
+  "name": "AuctionReceipt",
+  "module": "App",
+  "naming_rule": "series",
+  "naming_series": "ARYY#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "auction_transfer",
+    "warehouse"
+  ],
+  "fields": [
+    {
+      "fieldname": "receipt_date",
+      "label": "Receipt Date",
+      "fieldtype": "Date",
+      "default": "Today",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "auction_transfer",
+      "label": "Auction Transfer",
+      "fieldtype": "Link",
+      "options": "AuctionTransfer",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "warehouse",
+      "label": "Warehouse",
+      "fieldtype": "Link",
+      "options": "Warehouse",
+      "reqd": true,
+      "read_only": true
+    },
+    {
+      "fieldname": "received_bags",
+      "label": "Received Bags",
+      "fieldtype": "Int",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "received_quantity",
+      "label": "Received Quantity (KG)",
+      "fieldtype": "Float",
+      "precision": 3,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "shortage_bags",
+      "label": "Shortage Bags",
+      "fieldtype": "Int",
+      "read_only": true
+    },
+    {
+      "fieldname": "shortage_quantity",
+      "label": "Shortage Quantity (KG)",
+      "fieldtype": "Float",
+      "precision": 3,
+      "read_only": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Operator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    }
+  ]
+}

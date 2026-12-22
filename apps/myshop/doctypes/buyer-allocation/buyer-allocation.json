@@ -1,0 +1,85 @@
+{
+  "name": "BuyerAllocation",
+  "module": "App",
+  "naming_rule": "series",
+  "naming_series": "BAYY#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "auction_result",
+    "buyer"
+  ],
+  "fields": [
+    {
+      "fieldname": "auction_result",
+      "label": "Auction Result",
+      "fieldtype": "Link",
+      "options": "AuctionResult",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "buyer",
+      "label": "Buyer",
+      "fieldtype": "Link",
+      "options": "Party",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "allocated_bags",
+      "label": "Allocated Bags",
+      "fieldtype": "Int",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "allocated_quantity",
+      "label": "Allocated Quantity (KG)",
+      "fieldtype": "Float",
+      "precision": 3,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "rate",
+      "label": "Rate",
+      "fieldtype": "Currency",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Operator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    }
+  ]
+}
