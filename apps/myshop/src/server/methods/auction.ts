@@ -39,7 +39,7 @@ export function registerAuctionMethods(registry: MethodRegistry): void {
     const app = await getNodra();
     return new StockService(app.orm).getAvailableLotsAtLocation({
       location: { location_type: "Factory", factory },
-      limit: 1000,
+      limit: 10000,
       offset: 0,
     });
   }, { requireAuth: true });
