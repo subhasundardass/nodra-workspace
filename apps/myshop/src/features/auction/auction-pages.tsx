@@ -17,6 +17,7 @@ type FieldMeta = {
   options?: string | string[];
   reqd?: boolean;
   read_only?: boolean;
+  default?: unknown;
 };
 
 export function AuctionListPage({
