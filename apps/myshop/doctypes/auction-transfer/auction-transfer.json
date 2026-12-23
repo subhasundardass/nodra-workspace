@@ -13,7 +13,7 @@
     "name",
     "source_factory",
     "broker",
-    "auction_house",
+    "auction_centre",
     "warehouse"
   ],
   "fields": [
@@ -56,7 +56,7 @@
       "in_list_view": true
     },
     {
-      "fieldname": "auction_house",
+      "fieldname": "auction_centre",
       "label": "Auction Center",
       "fieldtype": "Link",
       "reqd": true,
