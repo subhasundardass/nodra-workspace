@@ -79,6 +79,19 @@ import { Route as DashboardAccountingBuyerLedgerIndexRouteImport } from './route
 import { Route as DashboardAccountingBuyerOutstandingIndexRouteImport } from './routes/dashboard/accounting/buyer-outstanding/index'
 import { Route as DashboardAccountingBuyerPaymentIndexRouteImport } from './routes/dashboard/accounting/buyer-payment/index'
 import { Route as DashboardAccountingReceiptEntryIndexRouteImport } from './routes/dashboard/accounting/receipt-entry/index'
+import { Route as DashboardAuctionAllocationsIndexRouteImport } from './routes/dashboard/auction/allocations/index'
+import { Route as DashboardAuctionAllocationsNewRouteImport } from './routes/dashboard/auction/allocations/new'
+import { Route as DashboardAuctionCatalogueLotsIndexRouteImport } from './routes/dashboard/auction/catalogue-lots/index'
+import { Route as DashboardAuctionCatalogueLotsNewRouteImport } from './routes/dashboard/auction/catalogue-lots/new'
+import { Route as DashboardAuctionCatalogueIndexRouteImport } from './routes/dashboard/auction/catalogue/index'
+import { Route as DashboardAuctionCatalogueNewRouteImport } from './routes/dashboard/auction/catalogue/new'
+import { Route as DashboardAuctionReceiptIndexRouteImport } from './routes/dashboard/auction/receipt/index'
+import { Route as DashboardAuctionReceiptNewRouteImport } from './routes/dashboard/auction/receipt/new'
+import { Route as DashboardAuctionReportsIndexRouteImport } from './routes/dashboard/auction/reports/index'
+import { Route as DashboardAuctionResultsIndexRouteImport } from './routes/dashboard/auction/results/index'
+import { Route as DashboardAuctionResultsNewRouteImport } from './routes/dashboard/auction/results/new'
+import { Route as DashboardAuctionTransferIndexRouteImport } from './routes/dashboard/auction/transfer/index'
+import { Route as DashboardAuctionTransferNewRouteImport } from './routes/dashboard/auction/transfer/new'
 import { Route as DashboardBillingPendingInvoicesIndexRouteImport } from './routes/dashboard/billing/pending-invoices/index'
 import { Route as DashboardBillingSalesInvoiceIndexRouteImport } from './routes/dashboard/billing/sales-invoice/index'
 import { Route as DashboardBillingSalesInvoiceNameRouteImport } from './routes/dashboard/billing/sales-invoice/$name'
@@ -97,20 +110,6 @@ import { Route as DashboardReportsLotIndexRouteImport } from './routes/dashboard
 import { Route as DashboardReportsOfferIndexRouteImport } from './routes/dashboard/reports/offer/index'
 import { Route as DashboardReportsSaleIndexRouteImport } from './routes/dashboard/reports/sale/index'
 import { Route as DashboardReportsStockIndexRouteImport } from './routes/dashboard/reports/stock/index'
-
-import { Route as DashboardAuctionTransferIndexRouteImport } from './routes/dashboard/auction/transfer/index'
-import { Route as DashboardAuctionTransferNewRouteImport } from './routes/dashboard/auction/transfer/new'
-import { Route as DashboardAuctionReceiptIndexRouteImport } from './routes/dashboard/auction/receipt/index'
-import { Route as DashboardAuctionReceiptNewRouteImport } from './routes/dashboard/auction/receipt/new'
-import { Route as DashboardAuctionCatalogueIndexRouteImport } from './routes/dashboard/auction/catalogue/index'
-import { Route as DashboardAuctionCatalogueNewRouteImport } from './routes/dashboard/auction/catalogue/new'
-import { Route as DashboardAuctionCatalogueLotsIndexRouteImport } from './routes/dashboard/auction/catalogue-lots/index'
-import { Route as DashboardAuctionCatalogueLotsNewRouteImport } from './routes/dashboard/auction/catalogue-lots/new'
-import { Route as DashboardAuctionResultsIndexRouteImport } from './routes/dashboard/auction/results/index'
-import { Route as DashboardAuctionResultsNewRouteImport } from './routes/dashboard/auction/results/new'
-import { Route as DashboardAuctionAllocationsIndexRouteImport } from './routes/dashboard/auction/allocations/index'
-import { Route as DashboardAuctionAllocationsNewRouteImport } from './routes/dashboard/auction/allocations/new'
-import { Route as DashboardAuctionReportsIndexRouteImport } from './routes/dashboard/auction/reports/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -493,6 +492,84 @@ const DashboardAccountingReceiptEntryIndexRoute =
     path: '/receipt-entry/',
     getParentRoute: () => DashboardAccountingRouteRoute,
   } as any)
+const DashboardAuctionAllocationsIndexRoute =
+  DashboardAuctionAllocationsIndexRouteImport.update({
+    id: '/auction/allocations/',
+    path: '/auction/allocations/',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionAllocationsNewRoute =
+  DashboardAuctionAllocationsNewRouteImport.update({
+    id: '/auction/allocations/new',
+    path: '/auction/allocations/new',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionCatalogueLotsIndexRoute =
+  DashboardAuctionCatalogueLotsIndexRouteImport.update({
+    id: '/auction/catalogue-lots/',
+    path: '/auction/catalogue-lots/',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionCatalogueLotsNewRoute =
+  DashboardAuctionCatalogueLotsNewRouteImport.update({
+    id: '/auction/catalogue-lots/new',
+    path: '/auction/catalogue-lots/new',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionCatalogueIndexRoute =
+  DashboardAuctionCatalogueIndexRouteImport.update({
+    id: '/auction/catalogue/',
+    path: '/auction/catalogue/',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionCatalogueNewRoute =
+  DashboardAuctionCatalogueNewRouteImport.update({
+    id: '/auction/catalogue/new',
+    path: '/auction/catalogue/new',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionReceiptIndexRoute =
+  DashboardAuctionReceiptIndexRouteImport.update({
+    id: '/auction/receipt/',
+    path: '/auction/receipt/',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionReceiptNewRoute =
+  DashboardAuctionReceiptNewRouteImport.update({
+    id: '/auction/receipt/new',
+    path: '/auction/receipt/new',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionReportsIndexRoute =
+  DashboardAuctionReportsIndexRouteImport.update({
+    id: '/auction/reports/',
+    path: '/auction/reports/',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionResultsIndexRoute =
+  DashboardAuctionResultsIndexRouteImport.update({
+    id: '/auction/results/',
+    path: '/auction/results/',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionResultsNewRoute =
+  DashboardAuctionResultsNewRouteImport.update({
+    id: '/auction/results/new',
+    path: '/auction/results/new',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionTransferIndexRoute =
+  DashboardAuctionTransferIndexRouteImport.update({
+    id: '/auction/transfer/',
+    path: '/auction/transfer/',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardAuctionTransferNewRoute =
+  DashboardAuctionTransferNewRouteImport.update({
+    id: '/auction/transfer/new',
+    path: '/auction/transfer/new',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardBillingPendingInvoicesIndexRoute =
   DashboardBillingPendingInvoicesIndexRouteImport.update({
     id: '/pending-invoices/',
@@ -602,98 +679,7 @@ const DashboardReportsStockIndexRoute =
     getParentRoute: () => DashboardReportsStockRouteRoute,
   } as any)
 
-const DashboardAuctionTransferIndexRoute = DashboardAuctionTransferIndexRouteImport.update({
-  id: '/dashboard/auction/transfer/',
-  path: '/auction/transfer',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionTransferNewRoute = DashboardAuctionTransferNewRouteImport.update({
-  id: '/dashboard/auction/transfer/new',
-  path: '/auction/transfer/new',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionReceiptIndexRoute = DashboardAuctionReceiptIndexRouteImport.update({
-  id: '/dashboard/auction/receipt/',
-  path: '/auction/receipt',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionReceiptNewRoute = DashboardAuctionReceiptNewRouteImport.update({
-  id: '/dashboard/auction/receipt/new',
-  path: '/auction/receipt/new',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionCatalogueIndexRoute = DashboardAuctionCatalogueIndexRouteImport.update({
-  id: '/dashboard/auction/catalogue/',
-  path: '/auction/catalogue',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionCatalogueNewRoute = DashboardAuctionCatalogueNewRouteImport.update({
-  id: '/dashboard/auction/catalogue/new',
-  path: '/auction/catalogue/new',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionCatalogueLotsIndexRoute = DashboardAuctionCatalogueLotsIndexRouteImport.update({
-  id: '/dashboard/auction/catalogue-lots/',
-  path: '/auction/catalogue-lots',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionCatalogueLotsNewRoute = DashboardAuctionCatalogueLotsNewRouteImport.update({
-  id: '/dashboard/auction/catalogue-lots/new',
-  path: '/auction/catalogue-lots/new',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionResultsIndexRoute = DashboardAuctionResultsIndexRouteImport.update({
-  id: '/dashboard/auction/results/',
-  path: '/auction/results',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionResultsNewRoute = DashboardAuctionResultsNewRouteImport.update({
-  id: '/dashboard/auction/results/new',
-  path: '/auction/results/new',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionAllocationsIndexRoute = DashboardAuctionAllocationsIndexRouteImport.update({
-  id: '/dashboard/auction/allocations/',
-  path: '/auction/allocations',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionAllocationsNewRoute = DashboardAuctionAllocationsNewRouteImport.update({
-  id: '/dashboard/auction/allocations/new',
-  path: '/auction/allocations/new',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
-const DashboardAuctionReportsIndexRoute = DashboardAuctionReportsIndexRouteImport.update({
-  id: '/dashboard/auction/reports/',
-  path: '/auction/reports',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-
 export interface FileRoutesByFullPath {
-  '/dashboard/auction/transfer/': typeof DashboardAuctionTransferIndexRoute
-  '/dashboard/auction/transfer/new': typeof DashboardAuctionTransferNewRoute
-  '/dashboard/auction/receipt/': typeof DashboardAuctionReceiptIndexRoute
-  '/dashboard/auction/receipt/new': typeof DashboardAuctionReceiptNewRoute
-  '/dashboard/auction/catalogue/': typeof DashboardAuctionCatalogueIndexRoute
-  '/dashboard/auction/catalogue/new': typeof DashboardAuctionCatalogueNewRoute
-  '/dashboard/auction/catalogue-lots/': typeof DashboardAuctionCatalogueLotsIndexRoute
-  '/dashboard/auction/catalogue-lots/new': typeof DashboardAuctionCatalogueLotsNewRoute
-  '/dashboard/auction/results/': typeof DashboardAuctionResultsIndexRoute
-  '/dashboard/auction/results/new': typeof DashboardAuctionResultsNewRoute
-  '/dashboard/auction/allocations/': typeof DashboardAuctionAllocationsIndexRoute
-  '/dashboard/auction/allocations/new': typeof DashboardAuctionAllocationsNewRoute
-  '/dashboard/auction/reports/': typeof DashboardAuctionReportsIndexRoute
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/about': typeof AboutRoute
@@ -760,6 +746,12 @@ export interface FileRoutesByFullPath {
   '/dashboard/tea-testing/': typeof DashboardTeaTestingIndexRoute
   '/dashboard/tea-valuation/': typeof DashboardTeaValuationIndexRoute
   '/dashboard/user/': typeof DashboardUserIndexRoute
+  '/dashboard/auction/allocations/new': typeof DashboardAuctionAllocationsNewRoute
+  '/dashboard/auction/catalogue-lots/new': typeof DashboardAuctionCatalogueLotsNewRoute
+  '/dashboard/auction/catalogue/new': typeof DashboardAuctionCatalogueNewRoute
+  '/dashboard/auction/receipt/new': typeof DashboardAuctionReceiptNewRoute
+  '/dashboard/auction/results/new': typeof DashboardAuctionResultsNewRoute
+  '/dashboard/auction/transfer/new': typeof DashboardAuctionTransferNewRoute
   '/dashboard/billing/sales-invoice/$name': typeof DashboardBillingSalesInvoiceNameRoute
   '/dashboard/billing/sales-invoice/new': typeof DashboardBillingSalesInvoiceNewRoute
   '/dashboard/billing/sales-returns/$name': typeof DashboardBillingSalesReturnsNameRoute
@@ -772,6 +764,13 @@ export interface FileRoutesByFullPath {
   '/dashboard/accounting/buyer-outstanding/': typeof DashboardAccountingBuyerOutstandingIndexRoute
   '/dashboard/accounting/buyer-payment/': typeof DashboardAccountingBuyerPaymentIndexRoute
   '/dashboard/accounting/receipt-entry/': typeof DashboardAccountingReceiptEntryIndexRoute
+  '/dashboard/auction/allocations/': typeof DashboardAuctionAllocationsIndexRoute
+  '/dashboard/auction/catalogue-lots/': typeof DashboardAuctionCatalogueLotsIndexRoute
+  '/dashboard/auction/catalogue/': typeof DashboardAuctionCatalogueIndexRoute
+  '/dashboard/auction/receipt/': typeof DashboardAuctionReceiptIndexRoute
+  '/dashboard/auction/reports/': typeof DashboardAuctionReportsIndexRoute
+  '/dashboard/auction/results/': typeof DashboardAuctionResultsIndexRoute
+  '/dashboard/auction/transfer/': typeof DashboardAuctionTransferIndexRoute
   '/dashboard/billing/pending-invoices/': typeof DashboardBillingPendingInvoicesIndexRoute
   '/dashboard/billing/sales-invoice/': typeof DashboardBillingSalesInvoiceIndexRoute
   '/dashboard/billing/sales-returns/': typeof DashboardBillingSalesReturnsIndexRoute
@@ -784,19 +783,6 @@ export interface FileRoutesByFullPath {
   '/dashboard/reports/stock/': typeof DashboardReportsStockIndexRoute
 }
 export interface FileRoutesByTo {
-  '/dashboard/auction/transfer': typeof DashboardAuctionTransferIndexRoute
-  '/dashboard/auction/transfer/new': typeof DashboardAuctionTransferNewRoute
-  '/dashboard/auction/receipt': typeof DashboardAuctionReceiptIndexRoute
-  '/dashboard/auction/receipt/new': typeof DashboardAuctionReceiptNewRoute
-  '/dashboard/auction/catalogue': typeof DashboardAuctionCatalogueIndexRoute
-  '/dashboard/auction/catalogue/new': typeof DashboardAuctionCatalogueNewRoute
-  '/dashboard/auction/catalogue-lots': typeof DashboardAuctionCatalogueLotsIndexRoute
-  '/dashboard/auction/catalogue-lots/new': typeof DashboardAuctionCatalogueLotsNewRoute
-  '/dashboard/auction/results': typeof DashboardAuctionResultsIndexRoute
-  '/dashboard/auction/results/new': typeof DashboardAuctionResultsNewRoute
-  '/dashboard/auction/allocations': typeof DashboardAuctionAllocationsIndexRoute
-  '/dashboard/auction/allocations/new': typeof DashboardAuctionAllocationsNewRoute
-  '/dashboard/auction/reports': typeof DashboardAuctionReportsIndexRoute
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/about': typeof AboutRoute
@@ -853,6 +839,12 @@ export interface FileRoutesByTo {
   '/dashboard/tea-testing': typeof DashboardTeaTestingIndexRoute
   '/dashboard/tea-valuation': typeof DashboardTeaValuationIndexRoute
   '/dashboard/user': typeof DashboardUserIndexRoute
+  '/dashboard/auction/allocations/new': typeof DashboardAuctionAllocationsNewRoute
+  '/dashboard/auction/catalogue-lots/new': typeof DashboardAuctionCatalogueLotsNewRoute
+  '/dashboard/auction/catalogue/new': typeof DashboardAuctionCatalogueNewRoute
+  '/dashboard/auction/receipt/new': typeof DashboardAuctionReceiptNewRoute
+  '/dashboard/auction/results/new': typeof DashboardAuctionResultsNewRoute
+  '/dashboard/auction/transfer/new': typeof DashboardAuctionTransferNewRoute
   '/dashboard/billing/sales-invoice/$name': typeof DashboardBillingSalesInvoiceNameRoute
   '/dashboard/billing/sales-invoice/new': typeof DashboardBillingSalesInvoiceNewRoute
   '/dashboard/billing/sales-returns/$name': typeof DashboardBillingSalesReturnsNameRoute
@@ -865,6 +857,13 @@ export interface FileRoutesByTo {
   '/dashboard/accounting/buyer-outstanding': typeof DashboardAccountingBuyerOutstandingIndexRoute
   '/dashboard/accounting/buyer-payment': typeof DashboardAccountingBuyerPaymentIndexRoute
   '/dashboard/accounting/receipt-entry': typeof DashboardAccountingReceiptEntryIndexRoute
+  '/dashboard/auction/allocations': typeof DashboardAuctionAllocationsIndexRoute
+  '/dashboard/auction/catalogue-lots': typeof DashboardAuctionCatalogueLotsIndexRoute
+  '/dashboard/auction/catalogue': typeof DashboardAuctionCatalogueIndexRoute
+  '/dashboard/auction/receipt': typeof DashboardAuctionReceiptIndexRoute
+  '/dashboard/auction/reports': typeof DashboardAuctionReportsIndexRoute
+  '/dashboard/auction/results': typeof DashboardAuctionResultsIndexRoute
+  '/dashboard/auction/transfer': typeof DashboardAuctionTransferIndexRoute
   '/dashboard/billing/pending-invoices': typeof DashboardBillingPendingInvoicesIndexRoute
   '/dashboard/billing/sales-invoice': typeof DashboardBillingSalesInvoiceIndexRoute
   '/dashboard/billing/sales-returns': typeof DashboardBillingSalesReturnsIndexRoute
@@ -877,19 +876,6 @@ export interface FileRoutesByTo {
   '/dashboard/reports/stock': typeof DashboardReportsStockIndexRoute
 }
 export interface FileRoutesById {
-  '/dashboard/auction/transfer/': typeof DashboardAuctionTransferIndexRoute
-  '/dashboard/auction/transfer/new': typeof DashboardAuctionTransferNewRoute
-  '/dashboard/auction/receipt/': typeof DashboardAuctionReceiptIndexRoute
-  '/dashboard/auction/receipt/new': typeof DashboardAuctionReceiptNewRoute
-  '/dashboard/auction/catalogue/': typeof DashboardAuctionCatalogueIndexRoute
-  '/dashboard/auction/catalogue/new': typeof DashboardAuctionCatalogueNewRoute
-  '/dashboard/auction/catalogue-lots/': typeof DashboardAuctionCatalogueLotsIndexRoute
-  '/dashboard/auction/catalogue-lots/new': typeof DashboardAuctionCatalogueLotsNewRoute
-  '/dashboard/auction/results/': typeof DashboardAuctionResultsIndexRoute
-  '/dashboard/auction/results/new': typeof DashboardAuctionResultsNewRoute
-  '/dashboard/auction/allocations/': typeof DashboardAuctionAllocationsIndexRoute
-  '/dashboard/auction/allocations/new': typeof DashboardAuctionAllocationsNewRoute
-  '/dashboard/auction/reports/': typeof DashboardAuctionReportsIndexRoute
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
@@ -957,6 +943,12 @@ export interface FileRoutesById {
   '/dashboard/tea-testing/': typeof DashboardTeaTestingIndexRoute
   '/dashboard/tea-valuation/': typeof DashboardTeaValuationIndexRoute
   '/dashboard/user/': typeof DashboardUserIndexRoute
+  '/dashboard/auction/allocations/new': typeof DashboardAuctionAllocationsNewRoute
+  '/dashboard/auction/catalogue-lots/new': typeof DashboardAuctionCatalogueLotsNewRoute
+  '/dashboard/auction/catalogue/new': typeof DashboardAuctionCatalogueNewRoute
+  '/dashboard/auction/receipt/new': typeof DashboardAuctionReceiptNewRoute
+  '/dashboard/auction/results/new': typeof DashboardAuctionResultsNewRoute
+  '/dashboard/auction/transfer/new': typeof DashboardAuctionTransferNewRoute
   '/dashboard/billing/sales-invoice/$name': typeof DashboardBillingSalesInvoiceNameRoute
   '/dashboard/billing/sales-invoice/new': typeof DashboardBillingSalesInvoiceNewRoute
   '/dashboard/billing/sales-returns/$name': typeof DashboardBillingSalesReturnsNameRoute
@@ -969,6 +961,13 @@ export interface FileRoutesById {
   '/dashboard/accounting/buyer-outstanding/': typeof DashboardAccountingBuyerOutstandingIndexRoute
   '/dashboard/accounting/buyer-payment/': typeof DashboardAccountingBuyerPaymentIndexRoute
   '/dashboard/accounting/receipt-entry/': typeof DashboardAccountingReceiptEntryIndexRoute
+  '/dashboard/auction/allocations/': typeof DashboardAuctionAllocationsIndexRoute
+  '/dashboard/auction/catalogue-lots/': typeof DashboardAuctionCatalogueLotsIndexRoute
+  '/dashboard/auction/catalogue/': typeof DashboardAuctionCatalogueIndexRoute
+  '/dashboard/auction/receipt/': typeof DashboardAuctionReceiptIndexRoute
+  '/dashboard/auction/reports/': typeof DashboardAuctionReportsIndexRoute
+  '/dashboard/auction/results/': typeof DashboardAuctionResultsIndexRoute
+  '/dashboard/auction/transfer/': typeof DashboardAuctionTransferIndexRoute
   '/dashboard/billing/pending-invoices/': typeof DashboardBillingPendingInvoicesIndexRoute
   '/dashboard/billing/sales-invoice/': typeof DashboardBillingSalesInvoiceIndexRoute
   '/dashboard/billing/sales-returns/': typeof DashboardBillingSalesReturnsIndexRoute
@@ -1049,6 +1048,12 @@ export interface FileRouteTypes {
     | '/dashboard/tea-testing/'
     | '/dashboard/tea-valuation/'
     | '/dashboard/user/'
+    | '/dashboard/auction/allocations/new'
+    | '/dashboard/auction/catalogue-lots/new'
+    | '/dashboard/auction/catalogue/new'
+    | '/dashboard/auction/receipt/new'
+    | '/dashboard/auction/results/new'
+    | '/dashboard/auction/transfer/new'
     | '/dashboard/billing/sales-invoice/$name'
     | '/dashboard/billing/sales-invoice/new'
     | '/dashboard/billing/sales-returns/$name'
@@ -1061,6 +1066,13 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/buyer-outstanding/'
     | '/dashboard/accounting/buyer-payment/'
     | '/dashboard/accounting/receipt-entry/'
+    | '/dashboard/auction/allocations/'
+    | '/dashboard/auction/catalogue-lots/'
+    | '/dashboard/auction/catalogue/'
+    | '/dashboard/auction/receipt/'
+    | '/dashboard/auction/reports/'
+    | '/dashboard/auction/results/'
+    | '/dashboard/auction/transfer/'
     | '/dashboard/billing/pending-invoices/'
     | '/dashboard/billing/sales-invoice/'
     | '/dashboard/billing/sales-returns/'
@@ -1071,19 +1083,6 @@ export interface FileRouteTypes {
     | '/dashboard/reports/offer/'
     | '/dashboard/reports/sale/'
     | '/dashboard/reports/stock/'
-    | '/dashboard/auction/transfer/'
-    | '/dashboard/auction/transfer/new'
-    | '/dashboard/auction/receipt/'
-    | '/dashboard/auction/receipt/new'
-    | '/dashboard/auction/catalogue/'
-    | '/dashboard/auction/catalogue/new'
-    | '/dashboard/auction/catalogue-lots/'
-    | '/dashboard/auction/catalogue-lots/new'
-    | '/dashboard/auction/results/'
-    | '/dashboard/auction/results/new'
-    | '/dashboard/auction/allocations/'
-    | '/dashboard/auction/allocations/new'
-    | '/dashboard/auction/reports/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -1142,6 +1141,12 @@ export interface FileRouteTypes {
     | '/dashboard/tea-testing'
     | '/dashboard/tea-valuation'
     | '/dashboard/user'
+    | '/dashboard/auction/allocations/new'
+    | '/dashboard/auction/catalogue-lots/new'
+    | '/dashboard/auction/catalogue/new'
+    | '/dashboard/auction/receipt/new'
+    | '/dashboard/auction/results/new'
+    | '/dashboard/auction/transfer/new'
     | '/dashboard/billing/sales-invoice/$name'
     | '/dashboard/billing/sales-invoice/new'
     | '/dashboard/billing/sales-returns/$name'
@@ -1154,6 +1159,13 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/buyer-outstanding'
     | '/dashboard/accounting/buyer-payment'
     | '/dashboard/accounting/receipt-entry'
+    | '/dashboard/auction/allocations'
+    | '/dashboard/auction/catalogue-lots'
+    | '/dashboard/auction/catalogue'
+    | '/dashboard/auction/receipt'
+    | '/dashboard/auction/reports'
+    | '/dashboard/auction/results'
+    | '/dashboard/auction/transfer'
     | '/dashboard/billing/pending-invoices'
     | '/dashboard/billing/sales-invoice'
     | '/dashboard/billing/sales-returns'
@@ -1164,19 +1176,6 @@ export interface FileRouteTypes {
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
     | '/dashboard/reports/stock'
-    | '/dashboard/auction/transfer'
-    | '/dashboard/auction/transfer/new'
-    | '/dashboard/auction/receipt'
-    | '/dashboard/auction/receipt/new'
-    | '/dashboard/auction/catalogue'
-    | '/dashboard/auction/catalogue/new'
-    | '/dashboard/auction/catalogue-lots'
-    | '/dashboard/auction/catalogue-lots/new'
-    | '/dashboard/auction/results'
-    | '/dashboard/auction/results/new'
-    | '/dashboard/auction/allocations'
-    | '/dashboard/auction/allocations/new'
-    | '/dashboard/auction/reports'
   id:
     | '__root__'
     | '/'
@@ -1245,6 +1244,12 @@ export interface FileRouteTypes {
     | '/dashboard/tea-testing/'
     | '/dashboard/tea-valuation/'
     | '/dashboard/user/'
+    | '/dashboard/auction/allocations/new'
+    | '/dashboard/auction/catalogue-lots/new'
+    | '/dashboard/auction/catalogue/new'
+    | '/dashboard/auction/receipt/new'
+    | '/dashboard/auction/results/new'
+    | '/dashboard/auction/transfer/new'
     | '/dashboard/billing/sales-invoice/$name'
     | '/dashboard/billing/sales-invoice/new'
     | '/dashboard/billing/sales-returns/$name'
@@ -1257,6 +1262,13 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/buyer-outstanding/'
     | '/dashboard/accounting/buyer-payment/'
     | '/dashboard/accounting/receipt-entry/'
+    | '/dashboard/auction/allocations/'
+    | '/dashboard/auction/catalogue-lots/'
+    | '/dashboard/auction/catalogue/'
+    | '/dashboard/auction/receipt/'
+    | '/dashboard/auction/reports/'
+    | '/dashboard/auction/results/'
+    | '/dashboard/auction/transfer/'
     | '/dashboard/billing/pending-invoices/'
     | '/dashboard/billing/sales-invoice/'
     | '/dashboard/billing/sales-returns/'
@@ -1267,19 +1279,6 @@ export interface FileRouteTypes {
     | '/dashboard/reports/offer/'
     | '/dashboard/reports/sale/'
     | '/dashboard/reports/stock/'
-    | '/dashboard/auction/transfer/'
-    | '/dashboard/auction/transfer/new'
-    | '/dashboard/auction/receipt/'
-    | '/dashboard/auction/receipt/new'
-    | '/dashboard/auction/catalogue/'
-    | '/dashboard/auction/catalogue/new'
-    | '/dashboard/auction/catalogue-lots/'
-    | '/dashboard/auction/catalogue-lots/new'
-    | '/dashboard/auction/results/'
-    | '/dashboard/auction/results/new'
-    | '/dashboard/auction/allocations/'
-    | '/dashboard/auction/allocations/new'
-    | '/dashboard/auction/reports/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1785,6 +1784,97 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAccountingReceiptEntryIndexRouteImport
       parentRoute: typeof DashboardAccountingRouteRoute
     }
+    '/dashboard/auction/allocations/': {
+      id: '/dashboard/auction/allocations/'
+      path: '/auction/allocations'
+      fullPath: '/dashboard/auction/allocations/'
+      preLoaderRoute: typeof DashboardAuctionAllocationsIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/allocations/new': {
+      id: '/dashboard/auction/allocations/new'
+      path: '/auction/allocations/new'
+      fullPath: '/dashboard/auction/allocations/new'
+      preLoaderRoute: typeof DashboardAuctionAllocationsNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/catalogue-lots/': {
+      id: '/dashboard/auction/catalogue-lots/'
+      path: '/auction/catalogue-lots'
+      fullPath: '/dashboard/auction/catalogue-lots/'
+      preLoaderRoute: typeof DashboardAuctionCatalogueLotsIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/catalogue-lots/new': {
+      id: '/dashboard/auction/catalogue-lots/new'
+      path: '/auction/catalogue-lots/new'
+      fullPath: '/dashboard/auction/catalogue-lots/new'
+      preLoaderRoute: typeof DashboardAuctionCatalogueLotsNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/catalogue/': {
+      id: '/dashboard/auction/catalogue/'
+      path: '/auction/catalogue'
+      fullPath: '/dashboard/auction/catalogue/'
+      preLoaderRoute: typeof DashboardAuctionCatalogueIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/catalogue/new': {
+      id: '/dashboard/auction/catalogue/new'
+      path: '/auction/catalogue/new'
+      fullPath: '/dashboard/auction/catalogue/new'
+      preLoaderRoute: typeof DashboardAuctionCatalogueNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/receipt/': {
+      id: '/dashboard/auction/receipt/'
+      path: '/auction/receipt'
+      fullPath: '/dashboard/auction/receipt/'
+      preLoaderRoute: typeof DashboardAuctionReceiptIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/receipt/new': {
+      id: '/dashboard/auction/receipt/new'
+      path: '/auction/receipt/new'
+      fullPath: '/dashboard/auction/receipt/new'
+      preLoaderRoute: typeof DashboardAuctionReceiptNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/reports/': {
+      id: '/dashboard/auction/reports/'
+      path: '/auction/reports'
+      fullPath: '/dashboard/auction/reports/'
+      preLoaderRoute: typeof DashboardAuctionReportsIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/results/': {
+      id: '/dashboard/auction/results/'
+      path: '/auction/results'
+      fullPath: '/dashboard/auction/results/'
+      preLoaderRoute: typeof DashboardAuctionResultsIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/results/new': {
+      id: '/dashboard/auction/results/new'
+      path: '/auction/results/new'
+      fullPath: '/dashboard/auction/results/new'
+      preLoaderRoute: typeof DashboardAuctionResultsNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/transfer/': {
+      id: '/dashboard/auction/transfer/'
+      path: '/auction/transfer'
+      fullPath: '/dashboard/auction/transfer/'
+      preLoaderRoute: typeof DashboardAuctionTransferIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/auction/transfer/new': {
+      id: '/dashboard/auction/transfer/new'
+      path: '/auction/transfer/new'
+      fullPath: '/dashboard/auction/transfer/new'
+      preLoaderRoute: typeof DashboardAuctionTransferNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/billing/pending-invoices/': {
       id: '/dashboard/billing/pending-invoices/'
       path: '/pending-invoices'
@@ -1911,98 +2001,7 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardReportsStockIndexRouteImport
       parentRoute: typeof DashboardReportsStockRouteRoute
     }
-
-    '/dashboard/auction/transfer/': {
-      id: '/dashboard/auction/transfer/'
-      path: '/auction/transfer'
-      fullPath: '/dashboard/auction/transfer/'
-      preLoaderRoute: typeof DashboardAuctionTransferIndexRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/transfer/new': {
-      id: '/dashboard/auction/transfer/new'
-      path: '/auction/transfer/new'
-      fullPath: '/dashboard/auction/transfer/new'
-      preLoaderRoute: typeof DashboardAuctionTransferNewRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/receipt/': {
-      id: '/dashboard/auction/receipt/'
-      path: '/auction/receipt'
-      fullPath: '/dashboard/auction/receipt/'
-      preLoaderRoute: typeof DashboardAuctionReceiptIndexRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/receipt/new': {
-      id: '/dashboard/auction/receipt/new'
-      path: '/auction/receipt/new'
-      fullPath: '/dashboard/auction/receipt/new'
-      preLoaderRoute: typeof DashboardAuctionReceiptNewRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/catalogue/': {
-      id: '/dashboard/auction/catalogue/'
-      path: '/auction/catalogue'
-      fullPath: '/dashboard/auction/catalogue/'
-      preLoaderRoute: typeof DashboardAuctionCatalogueIndexRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/catalogue/new': {
-      id: '/dashboard/auction/catalogue/new'
-      path: '/auction/catalogue/new'
-      fullPath: '/dashboard/auction/catalogue/new'
-      preLoaderRoute: typeof DashboardAuctionCatalogueNewRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/catalogue-lots/': {
-      id: '/dashboard/auction/catalogue-lots/'
-      path: '/auction/catalogue-lots'
-      fullPath: '/dashboard/auction/catalogue-lots/'
-      preLoaderRoute: typeof DashboardAuctionCatalogueLotsIndexRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/catalogue-lots/new': {
-      id: '/dashboard/auction/catalogue-lots/new'
-      path: '/auction/catalogue-lots/new'
-      fullPath: '/dashboard/auction/catalogue-lots/new'
-      preLoaderRoute: typeof DashboardAuctionCatalogueLotsNewRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/results/': {
-      id: '/dashboard/auction/results/'
-      path: '/auction/results'
-      fullPath: '/dashboard/auction/results/'
-      preLoaderRoute: typeof DashboardAuctionResultsIndexRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/results/new': {
-      id: '/dashboard/auction/results/new'
-      path: '/auction/results/new'
-      fullPath: '/dashboard/auction/results/new'
-      preLoaderRoute: typeof DashboardAuctionResultsNewRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/allocations/': {
-      id: '/dashboard/auction/allocations/'
-      path: '/auction/allocations'
-      fullPath: '/dashboard/auction/allocations/'
-      preLoaderRoute: typeof DashboardAuctionAllocationsIndexRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/allocations/new': {
-      id: '/dashboard/auction/allocations/new'
-      path: '/auction/allocations/new'
-      fullPath: '/dashboard/auction/allocations/new'
-      preLoaderRoute: typeof DashboardAuctionAllocationsNewRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }
-    '/dashboard/auction/reports/': {
-      id: '/dashboard/auction/reports/'
-      path: '/auction/reports'
-      fullPath: '/dashboard/auction/reports/'
-      preLoaderRoute: typeof DashboardAuctionReportsIndexRouteImport
-      parentRoute: typeof DashboardRouteRouteImport
-    }  }
+  }
 }
 
 interface DashboardAccountingBuyerLedgerRouteRouteChildren {
@@ -2181,19 +2180,6 @@ const DashboardReportsStockRouteRouteWithChildren =
   )
 
 interface DashboardRouteRouteChildren {
-  DashboardAuctionTransferIndexRoute: typeof DashboardAuctionTransferIndexRoute
-  DashboardAuctionTransferNewRoute: typeof DashboardAuctionTransferNewRoute
-  DashboardAuctionReceiptIndexRoute: typeof DashboardAuctionReceiptIndexRoute
-  DashboardAuctionReceiptNewRoute: typeof DashboardAuctionReceiptNewRoute
-  DashboardAuctionCatalogueIndexRoute: typeof DashboardAuctionCatalogueIndexRoute
-  DashboardAuctionCatalogueNewRoute: typeof DashboardAuctionCatalogueNewRoute
-  DashboardAuctionCatalogueLotsIndexRoute: typeof DashboardAuctionCatalogueLotsIndexRoute
-  DashboardAuctionCatalogueLotsNewRoute: typeof DashboardAuctionCatalogueLotsNewRoute
-  DashboardAuctionResultsIndexRoute: typeof DashboardAuctionResultsIndexRoute
-  DashboardAuctionResultsNewRoute: typeof DashboardAuctionResultsNewRoute
-  DashboardAuctionAllocationsIndexRoute: typeof DashboardAuctionAllocationsIndexRoute
-  DashboardAuctionAllocationsNewRoute: typeof DashboardAuctionAllocationsNewRoute
-  DashboardAuctionReportsIndexRoute: typeof DashboardAuctionReportsIndexRoute
   DashboardAccountingRouteRoute: typeof DashboardAccountingRouteRouteWithChildren
   DashboardBillingRouteRoute: typeof DashboardBillingRouteRouteWithChildren
   DashboardOverviewRoute: typeof DashboardOverviewRoute
@@ -2243,28 +2229,28 @@ interface DashboardRouteRouteChildren {
   DashboardTeaTestingIndexRoute: typeof DashboardTeaTestingIndexRoute
   DashboardTeaValuationIndexRoute: typeof DashboardTeaValuationIndexRoute
   DashboardUserIndexRoute: typeof DashboardUserIndexRoute
+  DashboardAuctionAllocationsNewRoute: typeof DashboardAuctionAllocationsNewRoute
+  DashboardAuctionCatalogueLotsNewRoute: typeof DashboardAuctionCatalogueLotsNewRoute
+  DashboardAuctionCatalogueNewRoute: typeof DashboardAuctionCatalogueNewRoute
+  DashboardAuctionReceiptNewRoute: typeof DashboardAuctionReceiptNewRoute
+  DashboardAuctionResultsNewRoute: typeof DashboardAuctionResultsNewRoute
+  DashboardAuctionTransferNewRoute: typeof DashboardAuctionTransferNewRoute
   DashboardInventoryStockTransferNameRoute: typeof DashboardInventoryStockTransferNameRoute
   DashboardInventoryStockTransferNewRoute: typeof DashboardInventoryStockTransferNewRoute
   DashboardMasterDiscountNameRoute: typeof DashboardMasterDiscountNameRoute
   DashboardMasterDiscountNewRoute: typeof DashboardMasterDiscountNewRoute
+  DashboardAuctionAllocationsIndexRoute: typeof DashboardAuctionAllocationsIndexRoute
+  DashboardAuctionCatalogueLotsIndexRoute: typeof DashboardAuctionCatalogueLotsIndexRoute
+  DashboardAuctionCatalogueIndexRoute: typeof DashboardAuctionCatalogueIndexRoute
+  DashboardAuctionReceiptIndexRoute: typeof DashboardAuctionReceiptIndexRoute
+  DashboardAuctionReportsIndexRoute: typeof DashboardAuctionReportsIndexRoute
+  DashboardAuctionResultsIndexRoute: typeof DashboardAuctionResultsIndexRoute
+  DashboardAuctionTransferIndexRoute: typeof DashboardAuctionTransferIndexRoute
   DashboardInventoryStockTransferIndexRoute: typeof DashboardInventoryStockTransferIndexRoute
   DashboardMasterDiscountIndexRoute: typeof DashboardMasterDiscountIndexRoute
 }
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
-  DashboardAuctionTransferIndexRoute: DashboardAuctionTransferIndexRoute,
-  DashboardAuctionTransferNewRoute: DashboardAuctionTransferNewRoute,
-  DashboardAuctionReceiptIndexRoute: DashboardAuctionReceiptIndexRoute,
-  DashboardAuctionReceiptNewRoute: DashboardAuctionReceiptNewRoute,
-  DashboardAuctionCatalogueIndexRoute: DashboardAuctionCatalogueIndexRoute,
-  DashboardAuctionCatalogueNewRoute: DashboardAuctionCatalogueNewRoute,
-  DashboardAuctionCatalogueLotsIndexRoute: DashboardAuctionCatalogueLotsIndexRoute,
-  DashboardAuctionCatalogueLotsNewRoute: DashboardAuctionCatalogueLotsNewRoute,
-  DashboardAuctionResultsIndexRoute: DashboardAuctionResultsIndexRoute,
-  DashboardAuctionResultsNewRoute: DashboardAuctionResultsNewRoute,
-  DashboardAuctionAllocationsIndexRoute: DashboardAuctionAllocationsIndexRoute,
-  DashboardAuctionAllocationsNewRoute: DashboardAuctionAllocationsNewRoute,
-  DashboardAuctionReportsIndexRoute: DashboardAuctionReportsIndexRoute,
   DashboardAccountingRouteRoute: DashboardAccountingRouteRouteWithChildren,
   DashboardBillingRouteRoute: DashboardBillingRouteRouteWithChildren,
   DashboardOverviewRoute: DashboardOverviewRoute,
@@ -2316,12 +2302,26 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardTeaTestingIndexRoute: DashboardTeaTestingIndexRoute,
   DashboardTeaValuationIndexRoute: DashboardTeaValuationIndexRoute,
   DashboardUserIndexRoute: DashboardUserIndexRoute,
+  DashboardAuctionAllocationsNewRoute: DashboardAuctionAllocationsNewRoute,
+  DashboardAuctionCatalogueLotsNewRoute: DashboardAuctionCatalogueLotsNewRoute,
+  DashboardAuctionCatalogueNewRoute: DashboardAuctionCatalogueNewRoute,
+  DashboardAuctionReceiptNewRoute: DashboardAuctionReceiptNewRoute,
+  DashboardAuctionResultsNewRoute: DashboardAuctionResultsNewRoute,
+  DashboardAuctionTransferNewRoute: DashboardAuctionTransferNewRoute,
   DashboardInventoryStockTransferNameRoute:
     DashboardInventoryStockTransferNameRoute,
   DashboardInventoryStockTransferNewRoute:
     DashboardInventoryStockTransferNewRoute,
   DashboardMasterDiscountNameRoute: DashboardMasterDiscountNameRoute,
   DashboardMasterDiscountNewRoute: DashboardMasterDiscountNewRoute,
+  DashboardAuctionAllocationsIndexRoute: DashboardAuctionAllocationsIndexRoute,
+  DashboardAuctionCatalogueLotsIndexRoute:
+    DashboardAuctionCatalogueLotsIndexRoute,
+  DashboardAuctionCatalogueIndexRoute: DashboardAuctionCatalogueIndexRoute,
+  DashboardAuctionReceiptIndexRoute: DashboardAuctionReceiptIndexRoute,
+  DashboardAuctionReportsIndexRoute: DashboardAuctionReportsIndexRoute,
+  DashboardAuctionResultsIndexRoute: DashboardAuctionResultsIndexRoute,
+  DashboardAuctionTransferIndexRoute: DashboardAuctionTransferIndexRoute,
   DashboardInventoryStockTransferIndexRoute:
     DashboardInventoryStockTransferIndexRoute,
   DashboardMasterDiscountIndexRoute: DashboardMasterDiscountIndexRoute,
