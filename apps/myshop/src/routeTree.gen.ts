@@ -41,6 +41,7 @@ import { Route as DashboardInventoryStockOverviewRouteImport } from './routes/da
 import { Route as DashboardLotIndexRouteImport } from './routes/dashboard/lot/index'
 import { Route as DashboardLotNameRouteImport } from './routes/dashboard/lot/$name'
 import { Route as DashboardLotNewRouteImport } from './routes/dashboard/lot/new'
+import { Route as DashboardMasterAuctionHousesRouteImport } from './routes/dashboard/master/auction-houses'
 import { Route as DashboardMasterBrandsRouteImport } from './routes/dashboard/master/brands'
 import { Route as DashboardMasterFactoriesRouteImport } from './routes/dashboard/master/factories'
 import { Route as DashboardMasterTeaGradesRouteImport } from './routes/dashboard/master/tea-grades'
@@ -279,6 +280,11 @@ const DashboardLotNameRoute = DashboardLotNameRouteImport.update({
 const DashboardLotNewRoute = DashboardLotNewRouteImport.update({
   id: '/lot/new',
   path: '/lot/new',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardMasterAuctionHousesRoute = DashboardMasterAuctionHousesRouteImport.update({
+  id: '/master/auction-houses',
+  path: '/master/auction-houses',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
 const DashboardMasterBrandsRoute = DashboardMasterBrandsRouteImport.update({
@@ -711,6 +717,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/inventory/stock-overview': typeof DashboardInventoryStockOverviewRoute
   '/dashboard/lot/$name': typeof DashboardLotNameRoute
   '/dashboard/lot/new': typeof DashboardLotNewRoute
+  '/dashboard/master/auction-houses': typeof DashboardMasterAuctionHousesRoute
   '/dashboard/master/brands': typeof DashboardMasterBrandsRoute
   '/dashboard/master/factories': typeof DashboardMasterFactoriesRoute
   '/dashboard/master/tea-grades': typeof DashboardMasterTeaGradesRoute
@@ -804,6 +811,7 @@ export interface FileRoutesByTo {
   '/dashboard/inventory/stock-overview': typeof DashboardInventoryStockOverviewRoute
   '/dashboard/lot/$name': typeof DashboardLotNameRoute
   '/dashboard/lot/new': typeof DashboardLotNewRoute
+  '/dashboard/master/auction-houses': typeof DashboardMasterAuctionHousesRoute
   '/dashboard/master/brands': typeof DashboardMasterBrandsRoute
   '/dashboard/master/factories': typeof DashboardMasterFactoriesRoute
   '/dashboard/master/tea-grades': typeof DashboardMasterTeaGradesRoute
@@ -908,6 +916,7 @@ export interface FileRoutesById {
   '/dashboard/inventory/stock-overview': typeof DashboardInventoryStockOverviewRoute
   '/dashboard/lot/$name': typeof DashboardLotNameRoute
   '/dashboard/lot/new': typeof DashboardLotNewRoute
+  '/dashboard/master/auction-houses': typeof DashboardMasterAuctionHousesRoute
   '/dashboard/master/brands': typeof DashboardMasterBrandsRoute
   '/dashboard/master/factories': typeof DashboardMasterFactoriesRoute
   '/dashboard/master/tea-grades': typeof DashboardMasterTeaGradesRoute
@@ -2197,6 +2206,7 @@ interface DashboardRouteRouteChildren {
   DashboardInventoryStockOverviewRoute: typeof DashboardInventoryStockOverviewRoute
   DashboardLotNameRoute: typeof DashboardLotNameRoute
   DashboardLotNewRoute: typeof DashboardLotNewRoute
+  DashboardMasterAuctionHousesRoute: typeof DashboardMasterAuctionHousesRoute
   DashboardMasterBrandsRoute: typeof DashboardMasterBrandsRoute
   DashboardMasterFactoriesRoute: typeof DashboardMasterFactoriesRoute
   DashboardMasterTeaGradesRoute: typeof DashboardMasterTeaGradesRoute
@@ -2270,6 +2280,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardInventoryStockOverviewRoute: DashboardInventoryStockOverviewRoute,
   DashboardLotNameRoute: DashboardLotNameRoute,
   DashboardLotNewRoute: DashboardLotNewRoute,
+  DashboardMasterAuctionHousesRoute: DashboardMasterAuctionHousesRoute,
   DashboardMasterBrandsRoute: DashboardMasterBrandsRoute,
   DashboardMasterFactoriesRoute: DashboardMasterFactoriesRoute,
   DashboardMasterTeaGradesRoute: DashboardMasterTeaGradesRoute,
