@@ -466,6 +466,13 @@ export const navGroups: NavGroup[] = [
             items: [],
           },
           {
+            title: "Auction Houses",
+            url: "/dashboard/master/auction-houses",
+            icon: "scale",
+            isActive: false,
+            items: [],
+          },
+          {
             title: "Warehouses",
             url: "/dashboard/master/warehouses",
             icon: "workspace",
