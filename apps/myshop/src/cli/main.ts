@@ -4,6 +4,7 @@ import { registerAppCommands } from "nodra/cli/app-commands.js";
 import { seedRoles } from "./seed-roles.js";
 import { seedStates } from "./seed-states.js";
 import { seedAccounts } from "./seed-account.js";
+import { seedAuctionHouses } from "./seed-auction-houses.js";
 
 const program = new Command();
 
@@ -47,6 +48,11 @@ program
   .command("seed:accounts")
   .description("Create default Chart of Accounts")
   .action(() => runSeed("accounts", seedAccounts));
+
+program
+  .command("seed:auction-houses")
+  .description("Create Indian tea auction houses and centres")
+  .action(() => runSeed("auction houses", seedAuctionHouses));
 
 program
   .command("seed:states")
