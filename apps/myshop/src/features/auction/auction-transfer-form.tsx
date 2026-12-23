@@ -33,10 +33,15 @@ type TableField = {
 function FormField({ label, children, required = false }: {
   label: string; children: ReactNode; required?: boolean;
 }) {
-  return <div className="min-w-0 space-y-1.5">
-    <label className="text-sm font-medium">{label}{required && <span className="ml-1 text-destructive">*</span>}</label>
-    {children}
-  </div>;
+  return (
+    <div className="grid min-w-0 grid-cols-[120px_minmax(0,1fr)] items-center gap-3">
+      <label className="min-w-0 text-sm font-medium text-foreground">
+        {label}
+        {required && <span className="ml-1 text-destructive">*</span>}
+      </label>
+      <div className="min-w-0 *:w-full">{children}</div>
+    </div>
+  );
 }
 
 export function AuctionTransferFields({ form }: { form: NodraForm }) {
@@ -80,9 +85,9 @@ export function AuctionTransferFields({ form }: { form: NodraForm }) {
   }, [lots, search]);
 
   return <div className="space-y-5">
-    <section className="rounded-md border p-4">
-      <h3 className="mb-3 text-sm font-semibold">Transfer Details</h3>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <section className="w-full min-w-0 space-y-4 rounded-lg border bg-card p-4 md:p-5">
+      <h3 className="text-base font-semibold">Transfer Details</h3>
+      <div className="grid w-full min-w-0 grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2">
         <form.Field name="transfer_date">{(field) => <FormField label="Transfer Date" required>
           <DateField name="transfer_date" value={String(field.state.value ?? "")} onChange={field.handleChange} required className="w-full" />
         </FormField>}</form.Field>
@@ -109,7 +114,7 @@ export function AuctionTransferFields({ form }: { form: NodraForm }) {
       </div>
     </section>
 
-    <section className="space-y-3 rounded-md border p-4">
+    <section className="w-full min-w-0 space-y-4 rounded-lg border bg-card p-4 md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><h3 className="text-sm font-semibold">Available Factory Lots</h3>
           <p className="text-xs text-muted-foreground">Select multiple lots. Change brand, bags and quantity for each selected lot.</p></div>
