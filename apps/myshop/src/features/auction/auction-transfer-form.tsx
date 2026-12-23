@@ -95,7 +95,7 @@ export function AuctionTransferFields({ form }: { form: NodraForm }) {
           <LinkField doctype="Broker" value={String(field.state.value ?? "")} onChange={field.handleChange} required className="w-full" />
         </FormField>}</form.Field>
         <form.Field name="auction_centre">{(field) => <FormField label="Auction Centre" required>
-          <LinkField doctype="AuctionHouse" value={String(field.state.value ?? "")} onChange={field.handleChange} required className="w-full" />
+          <LinkField doctype="AuctionHouse" value={String(field.state.value ?? "")} onChange={field.handleChange} filters={{ is_active: true }} required className="w-full" />
         </FormField>}</form.Field>
         <form.Field name="warehouse">{(field) => <FormField label="Destination Warehouse" required>
           <LinkField doctype="Warehouse" value={String(field.state.value ?? "")} onChange={field.handleChange} required className="w-full" />
