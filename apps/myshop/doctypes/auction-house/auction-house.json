@@ -1,0 +1,85 @@
+{
+  "name": "AuctionHouse",
+  "module": "App",
+  "naming_rule": "field",
+  "naming_field": "auction_house_name",
+  "title_field": "auction_house_name",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "search_fields": [
+    "auction_house_name",
+    "auction_centre",
+    "city",
+    "state"
+  ],
+  "fields": [
+    {
+      "fieldname": "auction_house_name",
+      "label": "Auction House",
+      "fieldtype": "Data",
+      "reqd": true,
+      "unique": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "auction_centre",
+      "label": "Auction Centre",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "city",
+      "label": "City",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "state",
+      "label": "State",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "website",
+      "label": "Website",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": "1",
+      "reqd": true,
+      "in_list_view": true
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Operator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    }
+  ]
+}
