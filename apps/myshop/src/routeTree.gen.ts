@@ -282,11 +282,12 @@ const DashboardLotNewRoute = DashboardLotNewRouteImport.update({
   path: '/lot/new',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
-const DashboardMasterAuctionHousesRoute = DashboardMasterAuctionHousesRouteImport.update({
-  id: '/master/auction-houses',
-  path: '/master/auction-houses',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
+const DashboardMasterAuctionHousesRoute =
+  DashboardMasterAuctionHousesRouteImport.update({
+    id: '/master/auction-houses',
+    path: '/master/auction-houses',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardMasterBrandsRoute = DashboardMasterBrandsRouteImport.update({
   id: '/master/brands',
   path: '/master/brands',
@@ -1022,6 +1023,7 @@ export interface FileRouteTypes {
     | '/dashboard/inventory/stock-overview'
     | '/dashboard/lot/$name'
     | '/dashboard/lot/new'
+    | '/dashboard/master/auction-houses'
     | '/dashboard/master/brands'
     | '/dashboard/master/factories'
     | '/dashboard/master/tea-grades'
@@ -1115,6 +1117,7 @@ export interface FileRouteTypes {
     | '/dashboard/inventory/stock-overview'
     | '/dashboard/lot/$name'
     | '/dashboard/lot/new'
+    | '/dashboard/master/auction-houses'
     | '/dashboard/master/brands'
     | '/dashboard/master/factories'
     | '/dashboard/master/tea-grades'
@@ -1218,6 +1221,7 @@ export interface FileRouteTypes {
     | '/dashboard/inventory/stock-overview'
     | '/dashboard/lot/$name'
     | '/dashboard/lot/new'
+    | '/dashboard/master/auction-houses'
     | '/dashboard/master/brands'
     | '/dashboard/master/factories'
     | '/dashboard/master/tea-grades'
@@ -1525,6 +1529,13 @@ declare module '@tanstack/react-router' {
       path: '/lot/new'
       fullPath: '/dashboard/lot/new'
       preLoaderRoute: typeof DashboardLotNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/master/auction-houses': {
+      id: '/dashboard/master/auction-houses'
+      path: '/master/auction-houses'
+      fullPath: '/dashboard/master/auction-houses'
+      preLoaderRoute: typeof DashboardMasterAuctionHousesRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/master/brands': {
