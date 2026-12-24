@@ -280,6 +280,7 @@ export class StockService {
       available_bags: number;
       available_quantity: number;
       net_kg_per_bag: number;
+      original_brand: string;
     }[] = [];
 
     for (const lotDoc of lots) {
