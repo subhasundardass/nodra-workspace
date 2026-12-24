@@ -141,12 +141,18 @@ export default function CommandMenu({ children }: { children: React.ReactNode })
   }, []);
 
   const handleKeyDown = React.useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Escape' || !stack.length) return;
+    if (event.key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
-    if (search) setSearch('');
-    else goBack();
-  }, [goBack, search, stack.length]);
+
+    if (search) {
+      setSearch('');
+    } else if (stack.length > 1) {
+      goBack();
+    } else {
+      handleOpenChange(false);
+    }
+  }, [goBack, handleOpenChange, search, stack.length]);
 
   const currentItems = stack.at(-1)?.item.items ?? null;
   const currentGroup = stack.at(-1)?.groupLabel;
