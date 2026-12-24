@@ -147,7 +147,7 @@ export default function CommandMenu({ children }: { children: React.ReactNode })
 
     if (search) {
       setSearch('');
-    } else if (stack.length > 1) {
+    } else if (stack.length > 0) {
       goBack();
     } else {
       handleOpenChange(false);
