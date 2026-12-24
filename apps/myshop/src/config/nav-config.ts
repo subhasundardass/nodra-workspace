@@ -279,6 +279,24 @@ export const navGroups: NavGroup[] = [
               },
             ],
           },
+          {
+            title: "Due Recovery",
+            url: "#",
+            items: [
+              {
+                title: "Recovery Dashboard",
+                url: "#",
+              },
+              {
+                title: "Recovery Follow-ups",
+                url: "#",
+              },
+              {
+                title: "Recovery Reports",
+                url: "#",
+              },
+            ],
+          },
           // {
           //   title: "Payables",
           //   url: "#",

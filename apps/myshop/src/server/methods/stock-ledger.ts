@@ -159,7 +159,7 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
 
         const raw = String(value).trim();
         const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
-        if (iso) return iso[1];
+        if (iso) return iso[1] ?? "";
 
         const display = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
         return display ? `${display[3]}-${display[2]}-${display[1]}` : "";
@@ -172,10 +172,17 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         offset: 0,
       });
 
-      const testingRecords = await app.orm.getList("TeaTesting", {
-        limit: 10000,
-        offset: 0,
-      });
+      const lotNames = lots
+        .map((lot) => String(lot.get("name") ?? "").trim())
+        .filter(Boolean);
+
+      const testingRecords = lotNames.length
+        ? await app.orm.getList("TeaTesting", {
+            filters: {
+              lot: ["in", lotNames],
+            },
+          })
+        : [];
 
       const testingByLot = new Map<
         string,

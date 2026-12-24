@@ -35,7 +35,7 @@ export function DataTable<TData>({
   const visibleColumns = table.getVisibleLeafColumns();
 
   return (
-    <div className="flex flex-1 flex-col space-y-4">
+    <div className="flex flex-1 flex-col space-y-2">
       {children}
 
       <div className="relative flex flex-1">
@@ -149,7 +149,7 @@ export function DataTable<TData>({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-1.5">
         <DataTablePagination table={table} />
 
         {actionBar &&

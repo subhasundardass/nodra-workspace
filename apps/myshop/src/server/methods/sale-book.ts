@@ -336,9 +336,14 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
           saleData.map((sale) => String(sale.lot ?? "")).filter(Boolean),
         ),
       ];
+      const brokerNames = [
+        ...new Set(
+          saleData.map((sale) => String(sale.broker ?? "")).filter(Boolean),
+        ),
+      ];
 
-      // Fetch related information only for referenced Lots.
-      const [lots, allSaleEntries, offerSheets, brokers, teaTestings] =
+      // Fetch related information only for records referenced by this page.
+      const [lots, allSaleEntries, offerLotEntries, brokers, teaTestings] =
         lotNames.length
           ? await Promise.all([
               app.orm.getList("Lots", {
@@ -349,37 +354,63 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
                 },
               }),
 
+              // All SaleBook history for only the Lots on this page.
               app.orm.getList("SaleBook", {
-                limit: 1000,
-                offset: 0,
                 filters: {
                   lot: ["in", lotNames],
                   docstatus: ["in", [0, 51]],
                 },
               }),
 
-              app.orm.getList("OfferSheet", {
-                limit: 1000,
-                offset: 0,
+              // Query child rows by Lot instead of loading every OfferSheet.
+              app.orm.getList("OfferLots", {
                 filters: {
-                  docstatus: 51,
+                  lot: ["in", lotNames],
+                  parenttype: "OfferSheet",
+                  parentfield: "offer_lots",
                 },
               }),
 
-              app.orm.getList("Broker", {
-                limit: 1000,
-                offset: 0,
-              }),
+              brokerNames.length
+                ? app.orm.getList("Broker", {
+                    filters: {
+                      name: ["in", brokerNames],
+                    },
+                  })
+                : Promise.resolve([]),
 
               app.orm.getList("TeaTesting", {
-                limit: 1000,
-                offset: 0,
                 filters: {
+                  lot: ["in", lotNames],
                   docstatus: 51,
                 },
               }),
             ])
           : [[], [], [], [], []];
+
+      const offerLotData = offerLotEntries.map(
+        (entry) => serialise(entry) as DocumentData,
+      );
+      const offerSheetNames = [
+        ...new Set(
+          offerLotData
+            .map((entry) => String(entry.parent ?? ""))
+            .filter(Boolean),
+        ),
+      ];
+      const offerSheets = offerSheetNames.length
+        ? await app.orm.getList("OfferSheet", {
+            limit: offerSheetNames.length,
+            offset: 0,
+            filters: {
+              name: ["in", offerSheetNames],
+              docstatus: 51,
+            },
+          })
+        : [];
+      const confirmedOfferNames = new Set(
+        offerSheets.map((offer) => String(offer.get("name") ?? "")),
+      );
 
       // Lot lookup.
       const lotMap = new Map<string, DocumentData>();
@@ -421,21 +452,15 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
         }
       }
 
-      // Asking price from confirmed OfferLots.
+      // Asking price from confirmed OfferLots linked to the current page.
       const askingPriceByLot = new Map<string, number>();
 
-      for (const offer of offerSheets) {
-        const data = serialise(offer) as DocumentData;
+      for (const offerLot of offerLotData) {
+        const parentName = String(offerLot.parent ?? "");
+        const lotName = String(offerLot.lot ?? "");
 
-        const offerLots = Array.isArray(data.offer_lots) ? data.offer_lots : [];
-
-        for (const row of offerLots) {
-          const offerLot = row as DocumentData;
-          const lotName = String(offerLot.lot ?? "");
-
-          if (lotNames.includes(lotName)) {
-            askingPriceByLot.set(lotName, toNumber(offerLot.asking_rate));
-          }
+        if (confirmedOfferNames.has(parentName) && lotName) {
+          askingPriceByLot.set(lotName, toNumber(offerLot.asking_rate));
         }
       }
 
@@ -564,8 +589,6 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
       }
 
       const entries = await app.orm.getList("SaleBook", {
-        limit: 1000,
-        offset: 0,
         filters: {
           lot: lotName,
         },
@@ -608,22 +631,27 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
         orderBy: `lot_no ${sortOrder}`,
       };
 
-      const [lots, totalCount, teaTestings] = await Promise.all([
+      const [lots, totalCount] = await Promise.all([
         app.orm.getList("Lots", {
           ...lotOptions,
           filters: lotFilters,
         }),
 
         app.orm.getCount("Lots", lotFilters),
-
-        app.orm.getList("TeaTesting", {
-          limit: 1000,
-          offset: 0,
-          filters: {
-            docstatus: 51,
-          },
-        }),
       ]);
+
+      const lotNames = lots
+        .map((lot) => String(lot.get("name") ?? "").trim())
+        .filter(Boolean);
+
+      const teaTestings = lotNames.length
+        ? await app.orm.getList("TeaTesting", {
+            filters: {
+              lot: ["in", lotNames],
+              docstatus: 51,
+            },
+          })
+        : [];
 
       // Latest completed TeaTesting entry by Lot.
       const testingByLot = new Map<string, DocumentData>();

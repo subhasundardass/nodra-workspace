@@ -45,56 +45,87 @@ export function registerOfferLotsMethods(registry: MethodRegistry): void {
       const offset = Math.max(Number(args.offset) || 0, 0);
       const sortOrder = args.sort_order === "asc" ? "asc" : "desc";
 
-      const [
-        lotDocuments,
-        offerDocuments,
-        saleBookDocuments,
-        teaTestingDocuments,
-        totalCount,
-      ] = await Promise.all([
+      const [lotDocuments, totalCount] = await Promise.all([
         app.orm.getList("Lots", {
           limit,
           offset,
           orderBy: `entry_date ${sortOrder}`,
         }),
-        app.orm.getList("OfferSheet", {
-          limit: 1000,
-          offset: 0,
-          orderBy: "offer_date desc",
-        }),
-        app.orm.getList("SaleBook", {
-          limit: 1000,
-          offset: 0,
-          orderBy: "modified desc",
-        }),
-        app.orm.getList("TeaTesting", {
-          limit: 1000,
-          offset: 0,
-          orderBy: "sample_date desc",
-        }),
         app.orm.getCount("Lots"),
       ]);
 
-      // OfferSheet rows grouped by Lot.
+      const lotNames = lotDocuments
+        .map((document) => String(document.get("name") ?? "").trim())
+        .filter(Boolean);
+
+      const [offerLotDocuments, saleBookDocuments, teaTestingDocuments] =
+        lotNames.length
+          ? await Promise.all([
+              app.orm.getList("OfferLots", {
+                filters: {
+                  lot: ["in", lotNames],
+                  parenttype: "OfferSheet",
+                  parentfield: "offer_lots",
+                },
+                orderBy: "idx asc",
+              }),
+              app.orm.getList("SaleBook", {
+                filters: {
+                  lot: ["in", lotNames],
+                },
+                orderBy: "modified desc",
+              }),
+              app.orm.getList("TeaTesting", {
+                filters: {
+                  lot: ["in", lotNames],
+                  docstatus: 51,
+                },
+                orderBy: "sample_date desc",
+              }),
+            ])
+          : [[], [], []];
+
+      // Fetch only parent OfferSheets referenced by matching child rows.
+      const offerLotRowsByParent = new Map<
+        string,
+        Array<Record<string, unknown>>
+      >();
+      const offerSheetNames = new Set<string>();
+
+      for (const document of offerLotDocuments) {
+        const row = serialise(document);
+        const parentName = String(row.parent ?? "").trim();
+
+        if (!parentName) continue;
+
+        offerSheetNames.add(parentName);
+        const rows = offerLotRowsByParent.get(parentName) ?? [];
+        rows.push(row);
+        offerLotRowsByParent.set(parentName, rows);
+      }
+
+      const offerDocuments = offerSheetNames.size
+        ? await app.orm.getList("OfferSheet", {
+            filters: {
+              name: ["in", [...offerSheetNames]],
+            },
+            orderBy: "offer_date desc",
+          })
+        : [];
+
+      // OfferSheet rows grouped by Lot, newest OfferSheet first.
       const offersByLot = new Map<string, Array<Record<string, unknown>>>();
 
       for (const document of offerDocuments) {
         const offer = serialise(document);
+        const offerLots = offerLotRowsByParent.get(String(offer.name)) ?? [];
 
-        const offerLots = Array.isArray(offer.offer_lots)
-          ? offer.offer_lots
-          : [];
-
-        for (const item of offerLots) {
-          const offerLot = item as Record<string, unknown>;
-
-          // Use Link field, not the display field lot_no.
+        for (const offerLot of offerLots) {
           const lotName = String(offerLot.lot ?? "").trim();
 
           if (!lotName) continue;
 
           const matched = offersByLot.get(lotName) ?? [];
-
           matched.push({
             ...offerLot,
             offer_no: offer.name,
@@ -102,7 +133,6 @@ export function registerOfferLotsMethods(registry: MethodRegistry): void {
             broker_type: offer.broker_type,
             offer_status: offer.workflow_state,
           });
-
           offersByLot.set(lotName, matched);
         }
       }
@@ -125,9 +155,6 @@ export function registerOfferLotsMethods(registry: MethodRegistry): void {
 
       for (const document of teaTestingDocuments) {
         const testing = serialise(document);
-
-        if (Number(testing.docstatus) !== 51) continue;
-
         const lotName = String(testing.lot ?? "");
 
         if (!lotName || teaTestingByLot.has(lotName)) continue;

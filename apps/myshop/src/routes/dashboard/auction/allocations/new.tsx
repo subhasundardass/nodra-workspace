@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AuctionCreatePage, loadAuctionDocType } from "@/features/auction/auction-pages";
+import {
+  AuctionCreatePage,
+  loadAuctionDocType,
+} from "@/features/auction/auction-pages";
 
 export const Route = createFileRoute("/dashboard/auction/allocations/new")({
   loader: () => loadAuctionDocType("BuyerAllocation"),
