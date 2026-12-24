@@ -94,9 +94,9 @@ function DashboardLayout() {
           <Header />
           <WorkspaceTabs />
 
-          {/* <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-4 md:p-4"> */}
-          <Outlet />
-          {/* </div> */}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+            <Outlet />
+          </div>
           {/* <InfobarProvider defaultOpen={false}>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <Outlet />
