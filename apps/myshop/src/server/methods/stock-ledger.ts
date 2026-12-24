@@ -159,7 +159,7 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
 
         const raw = String(value).trim();
         const iso = raw.match(/^(\d{4}-\d{2}-\d{2})/);
-        if (iso) return iso[1];
+        if (iso) return iso[1] ?? "";
 
         const display = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
         return display ? `${display[3]}-${display[2]}-${display[1]}` : "";
