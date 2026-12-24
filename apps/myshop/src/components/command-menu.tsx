@@ -140,19 +140,13 @@ export default function CommandMenu({ children }: { children: React.ReactNode })
     setSearch('');
   }, []);
 
-  const handleKeyDown = React.useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
+  const handleEscapeKeyDown = React.useCallback((event: KeyboardEvent) => {
+    if (stack.length === 0) return;
 
-    if (search) {
-      setSearch('');
-    } else if (stack.length > 0) {
-      goBack();
-    } else {
-      handleOpenChange(false);
-    }
-  }, [goBack, handleOpenChange, search, stack.length]);
+    event.preventDefault();
+    if (search) setSearch('');
+    goBack();
+  }, [goBack, search, stack.length]);
 
   const currentItems = stack.at(-1)?.item.items ?? null;
   const currentGroup = stack.at(-1)?.groupLabel;
@@ -211,8 +205,9 @@ export default function CommandMenu({ children }: { children: React.ReactNode })
         title="Navigation"
         description="Browse menus or search for any page"
         className="sm:max-w-xl"
+        onEscapeKeyDown={handleEscapeKeyDown}
       >
-        <div onKeyDown={handleKeyDown}>
+        <div>
           <div className="flex h-11 items-center gap-2 border-b px-3">
             {stack.length > 0 && (
               <button
