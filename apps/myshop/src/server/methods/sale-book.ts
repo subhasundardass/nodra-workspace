@@ -336,8 +336,13 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
           saleData.map((sale) => String(sale.lot ?? "")).filter(Boolean),
         ),
       ];
+      const brokerNames = [
+        ...new Set(
+          saleData.map((sale) => String(sale.broker ?? "")).filter(Boolean),
+        ),
+      ];
 
-      // Fetch related information only for referenced Lots.
+      // Fetch related information only for records referenced by this page.
       const [lots, allSaleEntries, offerSheets, brokers, teaTestings] =
         lotNames.length
           ? await Promise.all([
@@ -366,15 +371,21 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
                 },
               }),
 
-              app.orm.getList("Broker", {
-                limit: 1000,
-                offset: 0,
-              }),
+              brokerNames.length
+                ? app.orm.getList("Broker", {
+                    limit: brokerNames.length,
+                    offset: 0,
+                    filters: {
+                      name: ["in", brokerNames],
+                    },
+                  })
+                : Promise.resolve([]),
 
               app.orm.getList("TeaTesting", {
-                limit: 1000,
+                limit: lotNames.length * 10,
                 offset: 0,
                 filters: {
+                  lot: ["in", lotNames],
                   docstatus: 51,
                 },
               }),
@@ -608,22 +619,29 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
         orderBy: `lot_no ${sortOrder}`,
       };
 
-      const [lots, totalCount, teaTestings] = await Promise.all([
+      const [lots, totalCount] = await Promise.all([
         app.orm.getList("Lots", {
           ...lotOptions,
           filters: lotFilters,
         }),
 
         app.orm.getCount("Lots", lotFilters),
-
-        app.orm.getList("TeaTesting", {
-          limit: 1000,
-          offset: 0,
-          filters: {
-            docstatus: 51,
-          },
-        }),
       ]);
+
+      const lotNames = lots
+        .map((lot) => String(lot.get("name") ?? "").trim())
+        .filter(Boolean);
+
+      const teaTestings = lotNames.length
+        ? await app.orm.getList("TeaTesting", {
+            limit: lotNames.length * 10,
+            offset: 0,
+            filters: {
+              lot: ["in", lotNames],
+              docstatus: 51,
+            },
+          })
+        : [];
 
       // Latest completed TeaTesting entry by Lot.
       const testingByLot = new Map<string, DocumentData>();
