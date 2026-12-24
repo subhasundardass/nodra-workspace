@@ -589,8 +589,6 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
       }
 
       const entries = await app.orm.getList("SaleBook", {
-        limit: 1000,
-        offset: 0,
         filters: {
           lot: lotName,
         },
