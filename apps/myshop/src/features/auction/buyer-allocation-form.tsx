@@ -192,7 +192,13 @@ export function BuyerAllocationForm({ form }: { form: NodraForm }) {
         </p>
       )}
 
-      {summary && (
+      {summary && summary.result_status !== "Sold" && (
+        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          Only Sold Auction Results can be allocated.
+        </p>
+      )}
+
+      {summary?.result_status === "Sold" && (
         <FormSection
           title="Allocation Details"
           description="Allocate part of the sold quantity. The remaining balance is shown for reference."
