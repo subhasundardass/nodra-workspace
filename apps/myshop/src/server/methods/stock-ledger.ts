@@ -172,10 +172,19 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         offset: 0,
       });
 
-      const testingRecords = await app.orm.getList("TeaTesting", {
-        limit: 10000,
-        offset: 0,
-      });
+      const lotNames = lots
+        .map((lot) => String(lot.get("name") ?? "").trim())
+        .filter(Boolean);
+
+      const testingRecords = lotNames.length
+        ? await app.orm.getList("TeaTesting", {
+            filters: {
+              lot: ["in", lotNames],
+            },
+            limit: 10000,
+            offset: 0,
+          })
+        : [];
 
       const testingByLot = new Map<
         string,
