@@ -382,7 +382,7 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
                 : Promise.resolve([]),
 
               app.orm.getList("TeaTesting", {
-                limit: lotNames.length * 10,
+                limit: 10000,
                 offset: 0,
                 filters: {
                   lot: ["in", lotNames],
@@ -634,7 +634,7 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
 
       const teaTestings = lotNames.length
         ? await app.orm.getList("TeaTesting", {
-            limit: lotNames.length * 10,
+            limit: 10000,
             offset: 0,
             filters: {
               lot: ["in", lotNames],
