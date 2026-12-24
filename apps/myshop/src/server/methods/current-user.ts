@@ -24,6 +24,5 @@ export function registerCurrentUserMethods(registry: MethodRegistry): void {
         },
       };
     },
-    { requireAuth: true },
   );
 }
