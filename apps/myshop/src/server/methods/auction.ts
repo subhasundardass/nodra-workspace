@@ -290,11 +290,18 @@ export function registerAuctionMethods(registry: MethodRegistry): void {
     };
 
     const existing = await app.orm.getList("AuctionReceipt", { filters: { auction_transfer: transferName }, limit: 1 });
-    if (existing.length) {
-      await postReceiptShortage(dataOf(existing[0]));
+    const existingReceipt = existing[0];
+    if (existingReceipt) {
+      const receiptData = dataOf(existingReceipt);
+
+      await postReceiptShortage(receiptData);
       transfer.set("workflow_state", "Received");
       await app.orm.update(transfer);
-      return { document: dataOf(existing[0]), already_received: true };
+
+      return {
+        document: receiptData,
+        already_received: true,
+      };
     }
 
     const receipt = await app.resource.create("AuctionReceipt", {
