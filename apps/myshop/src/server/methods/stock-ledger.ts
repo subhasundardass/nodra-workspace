@@ -181,8 +181,6 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
             filters: {
               lot: ["in", lotNames],
             },
-            limit: 10000,
-            offset: 0,
           })
         : [];
 
