@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { ChevronLeft, ChevronRight, CornerDownLeft } from 'lucide-react';
 import { useRouter } from '@tanstack/react-router';
 import { useHotkey, useHotkeySequence, type HotkeySequence } from '@tanstack/react-hotkeys';
 import { useTheme } from 'next-themes';
@@ -15,6 +16,8 @@ import { navGroups } from '@/config/nav-config';
 import { useFilteredNavGroups } from '@/hooks/use-nav';
 import { useThemeConfig } from '@/components/themes/active-theme';
 import { THEMES } from '@/components/themes/theme.config';
+import { Icons } from '@/components/icons';
+import type { NavGroup, NavItem } from '@/types';
 
 type CommandMenuContextValue = {
   open: boolean;
@@ -22,22 +25,21 @@ type CommandMenuContextValue = {
   toggle: () => void;
 };
 
+type NavigationResult = {
+  id: string;
+  item: NavItem;
+  groupLabel: string;
+  path: NavItem[];
+};
+
 const CommandMenuContext = React.createContext<CommandMenuContextValue | null>(null);
 
-/** Open/close the ⌘K command palette from anywhere in the dashboard tree. */
 export function useCommandMenu() {
   const context = React.useContext(CommandMenuContext);
-  if (!context) {
-    throw new Error('useCommandMenu must be used within <CommandMenu>');
-  }
+  if (!context) throw new Error('useCommandMenu must be used within <CommandMenu>');
   return context;
 }
 
-/**
- * Registers one key sequence. Rendered once per shortcut so a dynamic list of
- * nav items can each own a `useHotkeySequence` call without breaking the rules
- * of hooks (mount/unmount handles registration as the list changes).
- */
 function SequenceHotkey({
   sequence,
   onTrigger
@@ -49,32 +51,45 @@ function SequenceHotkey({
   return null;
 }
 
-// Sequences owned by the global theme shortcuts. A nav item carrying the same
-// combo (Dashboard's `d d`) yields to the theme toggle and is not bound or
-// badged as a navigation sequence.
 const RESERVED_SEQUENCES = new Set(['t,t', 'd,d']);
 const isReserved = (shortcut?: string[]) =>
   !!shortcut?.length && RESERVED_SEQUENCES.has(shortcut.join(','));
 
-type PaletteItem = {
-  id: string;
-  name: string;
-  shortcut?: string[];
-  url: string;
-};
+function flattenNavigation(groups: NavGroup[]): NavigationResult[] {
+  const results: NavigationResult[] = [];
+
+  const visit = (items: NavItem[], groupLabel: string, parents: NavItem[]) => {
+    for (const item of items) {
+      const path = [...parents, item];
+      if (item.url !== '#' || item.items?.length) {
+        results.push({
+          id: path.map((part) => part.title).join('/'),
+          item,
+          groupLabel,
+          path
+        });
+      }
+      if (item.items?.length) visit(item.items, groupLabel, path);
+    }
+  };
+
+  for (const group of groups) visit(group.items, group.label, []);
+  return results;
+}
 
 export default function CommandMenu({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
-  const toggle = React.useCallback(() => setOpen((prev) => !prev), []);
+  const [search, setSearch] = React.useState('');
+  const [stack, setStack] = React.useState<{ item: NavItem; groupLabel: string }[]>([]);
 
+  const toggle = React.useCallback(() => setOpen((previous) => !previous), []);
   const { theme, setTheme } = useTheme();
   const { activeTheme, setActiveTheme } = useThemeConfig();
 
   const cycleTheme = React.useCallback(() => {
-    const currentIndex = THEMES.findIndex((t) => t.value === activeTheme);
-    const nextIndex = (currentIndex + 1) % THEMES.length;
-    const nextTheme = THEMES[nextIndex] ?? THEMES[0];
+    const index = THEMES.findIndex((item) => item.value === activeTheme);
+    const nextTheme = THEMES[(index + 1) % THEMES.length] ?? THEMES[0];
     if (nextTheme) setActiveTheme(nextTheme.value);
   }, [activeTheme, setActiveTheme]);
 
@@ -82,72 +97,65 @@ export default function CommandMenu({ children }: { children: React.ReactNode })
     setTheme(theme === 'light' ? 'dark' : 'light');
   }, [theme, setTheme]);
 
-  // Global shortcuts. react-hotkeys calls preventDefault and ignores hotkeys
-  // while an input/textarea is focused by default, so these stay out of the way
-  // of the form fields throughout the app.
   useHotkey('Mod+K', toggle);
   useHotkeySequence(['T', 'T'], cycleTheme);
   useHotkeySequence(['D', 'D'], toggleDarkLight);
 
   const filteredGroups = useFilteredNavGroups(navGroups);
-
-  // Mirror the previous kbar grouping: leaf items under "Navigation", nested
-  // items under their parent's title.
-  const sections = React.useMemo(() => {
-    const map = new Map<string, PaletteItem[]>();
-    const push = (section: string, item: PaletteItem) => {
-      const items = map.get(section) ?? [];
-      items.push(item);
-      map.set(section, items);
-    };
-
-    for (const group of filteredGroups) {
-      for (const navItem of group.items) {
-        if (navItem.url !== '#') {
-          push('Navigation', {
-            id: navItem.title,
-            name: navItem.title,
-            shortcut: navItem.shortcut,
-            url: navItem.url
-          });
-        }
-        for (const child of navItem.items ?? []) {
-          push(navItem.title, {
-            id: `${navItem.title}-${child.title}`,
-            name: child.title,
-            shortcut: child.shortcut,
-            url: child.url
-          });
-        }
-      }
-    }
-
-    return [...map.entries()];
-  }, [filteredGroups]);
-
-  const runAndClose = React.useCallback((action: () => void) => {
-    setOpen(false);
-    action();
-  }, []);
-
-  const navigateTo = React.useCallback(
-    (url: string) => {
-      runAndClose(() => router.history.push(url));
-    },
-    [router, runAndClose]
+  const allNavigation = React.useMemo(
+    () => flattenNavigation(filteredGroups),
+    [filteredGroups]
   );
 
-  // Every nav item with a shortcut becomes a global sequence, except combos the
-  // theme owns.
+  const navigateTo = React.useCallback((url: string) => {
+    setOpen(false);
+    setSearch('');
+    setStack([]);
+    router.history.push(url);
+  }, [router]);
+
+  const openItem = React.useCallback((
+    item: NavItem,
+    groupLabel: string,
+    path: NavItem[]
+  ) => {
+    if (item.items?.length) {
+      setStack(path.map((part) => ({ item: part, groupLabel })));
+      setSearch('');
+    } else if (item.url && item.url !== '#') {
+      navigateTo(item.url);
+    }
+  }, [navigateTo]);
+
+  const handleOpenChange = React.useCallback((nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setSearch('');
+      setStack([]);
+    }
+  }, []);
+
+  const goBack = React.useCallback(() => {
+    setStack((current) => current.slice(0, -1));
+    setSearch('');
+  }, []);
+
+  const handleEscapeKeyDown = React.useCallback((event: KeyboardEvent) => {
+    if (stack.length === 0) return;
+
+    event.preventDefault();
+    if (search) setSearch('');
+    goBack();
+  }, [goBack, search, stack.length]);
+
+  const currentItems = stack.at(-1)?.item.items ?? null;
+  const currentGroup = stack.at(-1)?.groupLabel;
+
   const navSequences = React.useMemo(
-    () =>
-      sections
-        .flatMap(([, items]) => items)
-        .filter(
-          (item): item is PaletteItem & { shortcut: string[] } =>
-            !!item.shortcut?.length && !isReserved(item.shortcut)
-        ),
-    [sections]
+    () => allNavigation.filter((result) =>
+      !!result.item.shortcut?.length && !isReserved(result.item.shortcut)
+    ),
+    [allNavigation]
   );
 
   const value = React.useMemo<CommandMenuContextValue>(
@@ -155,67 +163,152 @@ export default function CommandMenu({ children }: { children: React.ReactNode })
     [open, toggle]
   );
 
+  const renderItem = (item: NavItem, groupLabel: string, path: NavItem[]) => {
+    const Icon = item.icon ? Icons[item.icon] : null;
+    const hasChildren = !!item.items?.length;
+
+    return (
+      <CommandItem
+        key={path.map((part) => part.title).join('/')}
+        value={path.map((part) => part.title).join(' ')}
+        onSelect={() => openItem(item, groupLabel, path)}
+        className="gap-3"
+      >
+        {Icon ? <Icon className="size-4 shrink-0" /> : <span className="size-4" />}
+        <span className="min-w-0 flex-1 truncate">{item.title}</span>
+        {hasChildren ? (
+          <ChevronRight className="size-4 text-muted-foreground" />
+        ) : item.shortcut?.length && !isReserved(item.shortcut) ? (
+          <CommandShortcut>{item.shortcut.join('').toUpperCase()}</CommandShortcut>
+        ) : (
+          <CornerDownLeft className="size-3.5 text-muted-foreground" />
+        )}
+      </CommandItem>
+    );
+  };
+
   return (
     <CommandMenuContext.Provider value={value}>
       {children}
 
-      {navSequences.map((item) => (
+      {navSequences.map((result) => (
         <SequenceHotkey
-          key={item.id}
-          sequence={item.shortcut.map((key) => key.toUpperCase()) as HotkeySequence}
-          onTrigger={() => navigateTo(item.url)}
+          key={result.id}
+          sequence={result.item.shortcut!.map((key) => key.toUpperCase()) as HotkeySequence}
+          onTrigger={() => navigateTo(result.item.url)}
         />
       ))}
 
       <CommandDialog
         open={open}
-        onOpenChange={setOpen}
-        title='Command Palette'
-        description='Search for a page or run a command'
+        onOpenChange={handleOpenChange}
+        title="Navigation"
+        description="Browse menus or search for any page"
+        className="sm:max-w-xl"
+        onEscapeKeyDown={handleEscapeKeyDown}
       >
-        <CommandInput placeholder='Type a command or search...' />
-        <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
+        <div>
+          <div className="flex h-11 items-center gap-2 border-b px-3">
+            {stack.length > 0 && (
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label="Go back"
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+            )}
+            <CommandInput
+              value={search}
+              onValueChange={setSearch}
+              placeholder="Search pages and menus..."
+              className="h-11"
+            />
+          </div>
 
-          {sections.map(([section, items]) => (
-            <CommandGroup key={section} heading={section}>
-              {items.map((item) => (
-                <CommandItem key={item.id} value={item.name} onSelect={() => navigateTo(item.url)}>
-                  <span>{item.name}</span>
-                  {item.shortcut?.length && !isReserved(item.shortcut) ? (
-                    <CommandShortcut>{item.shortcut.join('').toUpperCase()}</CommandShortcut>
-                  ) : null}
-                </CommandItem>
+          {stack.length > 0 && (
+            <div className="flex min-w-0 items-center gap-1 border-b px-3 py-2 text-xs text-muted-foreground">
+              <button
+                type="button"
+                onClick={() => { setStack([]); setSearch(''); }}
+                className="shrink-0 hover:text-foreground"
+              >
+                {stack[0]?.groupLabel}
+              </button>
+              {stack.map((part, index) => (
+                <React.Fragment key={part.item.title}>
+                  <ChevronRight className="size-3 shrink-0" />
+                  <button
+                    type="button"
+                    onClick={() => { setStack((current) => current.slice(0, index + 1)); setSearch(''); }}
+                    className={index === stack.length - 1 ? 'truncate text-foreground' : 'truncate hover:text-foreground'}
+                  >
+                    {part.item.title}
+                  </button>
+                </React.Fragment>
               ))}
-            </CommandGroup>
-          ))}
+            </div>
+          )}
 
-          <CommandGroup heading='Theme'>
-            <CommandItem value='Switch Theme' onSelect={() => runAndClose(cycleTheme)}>
-              <span>Switch Theme</span>
-              <CommandShortcut>TT</CommandShortcut>
-            </CommandItem>
-            <CommandItem
-              value='Toggle Dark Light Mode'
-              onSelect={() => runAndClose(toggleDarkLight)}
-            >
-              <span>Toggle Dark/Light Mode</span>
-              <CommandShortcut>DD</CommandShortcut>
-            </CommandItem>
-            <CommandItem
-              value='Set Light Theme'
-              onSelect={() => runAndClose(() => setTheme('light'))}
-            >
-              <span>Set Light Theme</span>
-            </CommandItem>
-            <CommandItem
-              value='Set Dark Theme'
-              onSelect={() => runAndClose(() => setTheme('dark'))}
-            >
-              <span>Set Dark Theme</span>
-            </CommandItem>
-          </CommandGroup>
-        </CommandList>
+          <CommandList className="max-h-[min(420px,60vh)] p-1">
+            <CommandEmpty>No pages or menus found.</CommandEmpty>
+
+            {search.trim() ? (
+              filteredGroups.map((group) => {
+                const results = allNavigation.filter((result) =>
+                  result.groupLabel === group.label &&
+                  result.path.map((part) => part.title).join(' ').toLowerCase().includes(search.toLowerCase())
+                );
+                if (!results.length) return null;
+                return (
+                  <CommandGroup key={group.label} heading={group.label}>
+                    {results.map((result) =>
+                      renderItem(result.item, result.groupLabel, result.path)
+                    )}
+                  </CommandGroup>
+                );
+              })
+            ) : currentItems ? (
+              <CommandGroup heading={currentGroup}>
+                {currentItems.map((item) =>
+                  renderItem(item, currentGroup ?? '', [...stack.map((part) => part.item), item])
+                )}
+              </CommandGroup>
+            ) : (
+              <>
+                {filteredGroups.map((group) => (
+                  <CommandGroup key={group.label} heading={group.label}>
+                    {group.items.map((item) => renderItem(item, group.label, [item]))}
+                  </CommandGroup>
+                ))}
+                <CommandGroup heading="Theme">
+                  <CommandItem value="Switch Theme" onSelect={() => { setOpen(false); cycleTheme(); }}>
+                    <span>Switch Theme</span><CommandShortcut>TT</CommandShortcut>
+                  </CommandItem>
+                  <CommandItem value="Toggle Dark Light Mode" onSelect={() => { setOpen(false); toggleDarkLight(); }}>
+                    <span>Toggle Dark/Light Mode</span><CommandShortcut>DD</CommandShortcut>
+                  </CommandItem>
+                  <CommandItem value="Set Light Theme" onSelect={() => { setOpen(false); setTheme('light'); }}>
+                    Set Light Theme
+                  </CommandItem>
+                  <CommandItem value="Set Dark Theme" onSelect={() => { setOpen(false); setTheme('dark'); }}>
+                    Set Dark Theme
+                  </CommandItem>
+                </CommandGroup>
+              </>
+            )}
+          </CommandList>
+
+          <div className="flex items-center justify-between border-t px-3 py-2 text-[11px] text-muted-foreground">
+            <span>{search ? 'Search all navigation' : stack.length ? 'Menu navigation' : 'Browse navigation'}</span>
+            <span className="flex items-center gap-3">
+              <span><kbd className="rounded border px-1">↑</kbd> <kbd className="rounded border px-1">↓</kbd> Navigate</span>
+              <span><kbd className="rounded border px-1">↵</kbd> Open</span>
+              <span><kbd className="rounded border px-1">esc</kbd> Back</span>
+            </span>
+          </div>
+        </div>
       </CommandDialog>
     </CommandMenuContext.Provider>
   );
