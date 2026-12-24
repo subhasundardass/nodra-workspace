@@ -349,8 +349,9 @@ export function registerAuctionMethods(registry: MethodRegistry): void {
       throw new Error("Catalogue quantity cannot exceed the transferred quantity for this Lot.");
     }
     const receipt = await app.orm.getList("AuctionReceipt", { filters: { auction_transfer: transferName }, limit: 1 });
-    if (!receipt.length) throw new Error("A warehouse receipt is required before cataloguing.");
-    const receiptData = dataOf(receipt[0]);
+    const receiptDocument = receipt[0];
+    if (!receiptDocument) throw new Error("A warehouse receipt is required before cataloguing.");
+    const receiptData = dataOf(receiptDocument);
     if (bags > numeric(receiptData, "received_bags") || quantity > numeric(receiptData, "received_quantity")) {
       throw new Error("Catalogue quantity cannot exceed the received quantity.");
     }
@@ -378,8 +379,9 @@ export function registerAuctionMethods(registry: MethodRegistry): void {
 
     const app = await getNodra();
     const catalogueItems = await app.orm.getList("AuctionCatalogueItem", { filters: { catalogue, lot }, limit: 1 });
-    if (!catalogueItems.length) throw new Error("The Lot is not part of the selected Auction Catalogue.");
-    const catalogueItem = dataOf(catalogueItems[0]);
+    const catalogueItemDocument = catalogueItems[0];
+    if (!catalogueItemDocument) throw new Error("The Lot is not part of the selected Auction Catalogue.");
+    const catalogueItem = dataOf(catalogueItemDocument);
     const duplicate = await app.orm.getList("AuctionResult", { filters: { catalogue, lot }, limit: 1 });
     if (duplicate.length) throw new Error("An auction result already exists for this Lot in the selected Catalogue.");
 
