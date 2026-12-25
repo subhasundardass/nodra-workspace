@@ -94,9 +94,7 @@ export class DocumentPermissionService {
   ): void {
     if (!this.enforcePermissions || !s || s.user === "Administrator")
       return;
-    const up = s.userPermissions;
-    if (!up) return;
-
+    const up = s.userPermissions ?? {};
     const strictTargets = new Set(s.strictUserPermissions ?? []);
     const own = up[meta.name];
     const nm = get("name");
