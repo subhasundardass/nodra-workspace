@@ -112,7 +112,7 @@
       "fieldtype": "Float",
       "label": "Commission (%)",
       "precision": 2,
-      "default": 0.00,
+      "default": 0,
       "in_list_view": true
     },
     {
@@ -247,6 +247,13 @@
       "create": true,
       "delete": false,
       "cancel": false
+    },
+    {
+      "role": "Office Administrator",
+      "read": true,
+      "write": false,
+      "create": false,
+      "delete": false
     }
   ]
 }
