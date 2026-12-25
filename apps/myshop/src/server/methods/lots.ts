@@ -241,7 +241,7 @@ export function registerLotsMethods(registry: MethodRegistry): void {
       };
     },
     {
-      requireAuth: true,
+      requiredRoles: ["System Manager", "Administrator", "Office Administrator", "Factory Manager"],
     },
   );
 
