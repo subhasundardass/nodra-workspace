@@ -77,7 +77,7 @@ describe("strict factory user permissions", () => {
       },
     });
 
-    expect(clauses).toContain('t.factory = ANY($1)');
+    expect(clauses).toContain('t."factory" = ANY($1)');
     expect(clauses.some((clause) => clause.includes("IS NULL"))).toBe(false);
     expect(params).toEqual([["Suman Factory"]]);
   });
@@ -98,7 +98,7 @@ describe("strict factory user permissions", () => {
       },
     });
 
-    expect(clauses).toContain('t.factory = ANY($1)');
+    expect(clauses).toContain('t."factory" = ANY($1)');
     expect(params).toEqual([[]]);
   });
 });
