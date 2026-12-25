@@ -164,6 +164,51 @@ export function createColumns(
         </div>
       ),
     },
+
+    {
+      accessorKey: "sold_bags",
+      id: "sold_bags",
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title="Sold Bags"
+          className="[&>span:first-child]:ml-auto"
+        />
+      ),
+      meta: {
+        className: "text-right tabular-nums",
+      },
+      enableSorting: true,
+      size: 85,
+      minSize: 85,
+      cell: ({ getValue }) => (
+        <div className="text-right tabular-nums">
+          {formatNumber(Number(getValue()))}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "sold_quantity",
+      id: "sold_quantity",
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title="Sold Kgs"
+          className="[&>span:first-child]:ml-auto"
+        />
+      ),
+      meta: {
+        className: "text-right tabular-nums",
+      },
+      enableSorting: true,
+      size: 95,
+      minSize: 95,
+      cell: ({ getValue }) => (
+        <div className="text-right tabular-nums">
+          {formatNumber(Number(getValue()), 3)}
+        </div>
+      ),
+    },
     {
       accessorKey: "test_information",
       header: ({ column }) => (
