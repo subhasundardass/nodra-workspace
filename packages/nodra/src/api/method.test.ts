@@ -71,6 +71,27 @@ describe("DefaultMethodRegistry method overrides", () => {
     expect(order).toEqual(["middleware:before", "override", "middleware:after"]);
   });
 
+  it("uses server-selected roles for method authorization", async () => {
+    const registry = new DefaultMethodRegistry();
+    const handler = vi.fn();
+    registry.register("stock.post_movement", handler, {
+      requiredRoles: ["Operator"],
+    });
+
+    await expect(
+      registry.execute("stock.post_movement", {
+        request,
+        user: {
+          email: "factory@example.com",
+          roles: ["Factory Manager", "Operator"],
+          permissionRoles: ["Factory Manager"],
+        },
+      }),
+    ).rejects.toThrow("You need one of these roles");
+
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it("checks required roles before running method middleware", async () => {
     const registry = new DefaultMethodRegistry();
     const middleware = vi.fn();
