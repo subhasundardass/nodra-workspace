@@ -120,6 +120,13 @@
       "create": true,
       "delete": true,
       "cancel": true
+    },
+    {
+      "role": "Office Administrator",
+      "read": true,
+      "write": false,
+      "create": false,
+      "delete": false
     }
   ]
 }
