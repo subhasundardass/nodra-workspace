@@ -37,6 +37,16 @@ describe("field permissions across multiple roles", () => {
     expect(getEditableFields(doctype, user)).toEqual(["public_note", "internal_note"]);
   });
 
+  it("does not inherit field grants from roles outside the selected role set", () => {
+    const scopedUser = {
+      email: "factory@example.com",
+      roles: ["Factory Manager", "Manager"],
+      permissionRoles: ["Factory Manager"],
+    };
+    expect(hasFieldPermission(doctype, "internal_note", "read", scopedUser)).toBe(false);
+    expect(getVisibleFields(doctype, scopedUser)).toEqual([]);
+  });
+
   it("evaluates conditional grants against the document", () => {
     const conditional = parseDocType({
       name: "Conditional Permission Test",
