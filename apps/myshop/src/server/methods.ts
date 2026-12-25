@@ -123,10 +123,27 @@ export function registerAppMethods(registry: MethodRegistry): void {
       return next();
     }
 
+    const appUser = user as AppMethodUser;
+    const hasGlobalRole = appUser.roles.some((role) =>
+      ["System Manager", "Administrator", "Office Administrator"].includes(role),
+    );
+    const isFactoryManager =
+      appUser.roles.includes("Factory Manager") && !hasGlobalRole;
+
+    const factoryScope = isFactoryManager
+      ? { Factory: appUser.defaultFactory ? [appUser.defaultFactory] : [] }
+      : undefined;
+
     return runWithSession(
       {
         user: session.subject.id,
-        roles: user.roles,
+        roles: appUser.roles,
+        ...(factoryScope
+          ? {
+              userPermissions: factoryScope,
+              strictUserPermissions: ["Factory"],
+            }
+          : {}),
       },
       () => next(),
     );
