@@ -118,8 +118,11 @@ export class DocumentPermissionService {
       if (!allowed && !strictTargets.has(target)) continue;
       const v = get(f.fieldname);
       if (
-        (strictTargets.has(target) && (v === undefined || v === null || v === "")) ||
-        (allowed && v !== undefined && v !== null && v !== "" &&
+        (strictTargets.has(target) &&
+          (!allowed || v === undefined || v === null || v === "" ||
+            !allowed.includes(String(v)))) ||
+        (!strictTargets.has(target) && allowed &&
+          v !== undefined && v !== null && v !== "" &&
           !allowed.includes(String(v)))
       ) {
         throw new PermissionError(
