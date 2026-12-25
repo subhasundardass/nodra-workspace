@@ -265,11 +265,12 @@ export function compose(
 
 /** Check if user has any of the required roles. */
 export function hasRequiredRole(
-  user: Pick<MethodUser, "roles">,
+  user: Pick<MethodUser, "roles" | "permissionRoles">,
   requiredRoles: string[],
 ): boolean {
   if (requiredRoles.length === 0) return true;
-  return requiredRoles.some((role) => user.roles.includes(role));
+  const roles = user.permissionRoles ?? user.roles;
+  return requiredRoles.some((role) => roles.includes(role));
 }
 
 /** Enforces `requireAuth` / `requiredRoles` from the method definition. */
