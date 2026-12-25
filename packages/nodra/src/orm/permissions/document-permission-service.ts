@@ -97,6 +97,7 @@ export class DocumentPermissionService {
     const up = s.userPermissions;
     if (!up) return;
 
+    const strictTargets = new Set(s.strictUserPermissions ?? []);
     const own = up[meta.name];
     const nm = get("name");
     if (own && nm !== undefined && nm !== "" && !own.includes(String(nm))) {
@@ -113,16 +114,15 @@ export class DocumentPermissionService {
       const target = type === "Link" ? opts(f) : get(opts(f));
       if (typeof target !== "string" || target.length === 0) continue;
       const allowed = up[target];
+      if (!allowed && !strictTargets.has(target)) continue;
       const v = get(f.fieldname);
       if (
-        allowed &&
-        v !== undefined &&
-        v !== null &&
-        v !== "" &&
-        !allowed.includes(String(v))
+        (strictTargets.has(target) && (v === undefined || v === null || v === "")) ||
+        (allowed && v !== undefined && v !== null && v !== "" &&
+          !allowed.includes(String(v)))
       ) {
         throw new PermissionError(
-          `${s.user} is not permitted to use ${target} ${String(v)}`,
+          `${s.user} is not permitted to use ${target} ${String(v ?? "")}`,
         );
       }
     }
@@ -136,15 +136,21 @@ export class DocumentPermissionService {
     const out: string[] = [];
     if (a.ownerOnly) out.push(`t."owner" = ${ctx.p(s.user)}`);
     const up = s.userPermissions ?? {};
+    const strictTargets = new Set(s.strictUserPermissions ?? []);
     const own = up[meta.name];
     if (own) out.push(`t."name" = ANY(${ctx.p(own)})`);
     for (const f of meta.fields) {
       const type = ftype(f);
       if (type === "Link") {
-        const allowed = up[opts(f)];
-        if (!allowed) continue;
+        const target = opts(f);
+        const allowed = up[target];
+        if (!allowed && !strictTargets.has(target)) continue;
         const col = `t.${ident(f.fieldname)}`;
-        out.push(`(${col} = ANY(${ctx.p(allowed)}) OR ${col} IS NULL)`);
+        if (strictTargets.has(target)) {
+          out.push(`${col} = ANY(${ctx.p(allowed ?? [])})`);
+        } else {
+          out.push(`(${col} = ANY(${ctx.p(allowed)}) OR ${col} IS NULL)`);
+        }
         continue;
       }
 
@@ -154,13 +160,17 @@ export class DocumentPermissionService {
 
         const targetCol = `t.${ident(targetField)}`;
         const valueCol = `t.${ident(f.fieldname)}`;
-        // A dynamic target can name any DocType. Restrict rows for each
-        // target that has a user-permission list; leave other targets alone,
-        // matching the behavior of static Links without a configured list.
         for (const [target, allowed] of Object.entries(up)) {
+          const nullRule = strictTargets.has(target) ? "" : ` OR ${valueCol} IS NULL`;
           out.push(
             `(${targetCol} IS DISTINCT FROM ${ctx.p(target)} OR ` +
-              `${valueCol} = ANY(${ctx.p(allowed)}) OR ${valueCol} IS NULL)`,
+              `${valueCol} = ANY(${ctx.p(allowed)})${nullRule})`,
+          );
+        }
+        for (const target of strictTargets) {
+          if (Object.prototype.hasOwnProperty.call(up, target)) continue;
+          out.push(
+            `(${targetCol} IS DISTINCT FROM ${ctx.p(target)} OR FALSE)`,
           );
         }
       }
