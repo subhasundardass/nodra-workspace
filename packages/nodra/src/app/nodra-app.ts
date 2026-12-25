@@ -72,7 +72,7 @@ export interface NodraAppOptions {
   resolveUserPermissions?: (
     user: Document,
     roles: string[],
-  ) => Pick<SessionContext, "userPermissions" | "strictUserPermissions"> | undefined;
+  ) => Pick<SessionContext, "userPermissions" | "strictUserPermissions" | "documentDefaults"> | undefined;
 
   /**
    * Redis key prefix for sessions.
