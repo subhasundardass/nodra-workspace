@@ -57,7 +57,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
         openingBalance: Number(openingRows[0]?.balance ?? 0),
       };
     },
-    { requireAuth: true },
+    { requiredRoles: ["System Manager", "Administrator", "Office Administrator"] },
   );
 
   registry.register(
@@ -90,7 +90,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       );
       return { invoices: invoices.map((row) => ({ ...row, outstanding: Number(row.outstanding ?? 0), grand_total: Number(row.grand_total ?? 0) })) };
     },
-    { requireAuth: true },
+    { requiredRoles: ["System Manager", "Administrator", "Office Administrator"] },
   );
 
   registry.register(
@@ -182,7 +182,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
         partyBalances: partyBalances.map((row) => ({ ...row, balance: Number(row.balance ?? 0) })),
       };
     },
-    { requireAuth: true },
+    { requiredRoles: ["System Manager", "Administrator", "Office Administrator"] },
   );
 
   registry.register(
@@ -270,7 +270,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
         buyers: buyerRows,
       };
     },
-    { requireAuth: true },
+    { requiredRoles: ["System Manager", "Administrator", "Office Administrator"] },
   );
 
   registry.register(
@@ -374,7 +374,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
 
       return serialise(created);
     },
-    { requireAuth: true },
+    { requiredRoles: ["System Manager", "Administrator", "Office Administrator"] },
   );
 
   registry.register(
@@ -404,6 +404,6 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
 
       return { balance: Number.isFinite(balance) ? balance : 0 };
     },
-    { requireAuth: true },
+    { requiredRoles: ["System Manager", "Administrator", "Office Administrator"] },
   );
 }
