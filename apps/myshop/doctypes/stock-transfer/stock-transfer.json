@@ -163,6 +163,13 @@
       "write": true,
       "create": true,
       "delete": false
+    },
+    {
+      "role": "Office Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
     }
   ]
 }
