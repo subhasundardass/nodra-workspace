@@ -12,6 +12,11 @@ export interface SessionContext {
   roles: string[];
   /** e.g. { Branch: ['BR-01'] } -> user only sees docs linked to that branch. */
   userPermissions?: Record<string, string[]>;
+  /**
+   * Link targets whose user-permission scope is mandatory.
+   * Unlike ordinary user permissions, null/empty links are not visible or writable.
+   */
+  strictUserPermissions?: string[];
 }
 
 // Keep one store even when the package is loaded through multiple entry points.
