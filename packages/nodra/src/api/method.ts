@@ -38,6 +38,10 @@ export interface MethodUser {
   fullName?: string;
   userType?: string;
   roles: string[];
+  /** Server-resolved document scopes; never supplied by the client. */
+  userPermissions?: Record<string, string[]>;
+  /** Permission targets for which NULL links must also be denied. */
+  strictUserPermissions?: string[];
 }
 
 /** Minimal, framework-neutral view of the incoming request. */
