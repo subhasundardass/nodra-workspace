@@ -347,6 +347,18 @@ export class ORM {
     const user = this.documentPermissions.user();
     const a = this.documentPermissions.access(meta, "create");
 
+    // Apply trusted, server-resolved defaults before validation. Client values
+    // are not overwritten; strict user permissions validate them below.
+    const defaults =
+      this.documentPermissions.session()?.documentDefaults?.[meta.name] ?? {};
+    for (const [fieldname, value] of Object.entries(defaults)) {
+      if (!meta.fields.some((field) => field.fieldname === fieldname)) continue;
+      const current = doc.get(fieldname);
+      if (current === undefined || current === null || current === "") {
+        doc.set(fieldname, value);
+      }
+    }
+
     // Generate the name before workflow initialization.
     if (!doc.name) {
       doc.name = await this.naming.generateName(this.q, meta, doc, now);
