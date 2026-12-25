@@ -3,7 +3,7 @@ import type {
   FieldPermissionRule,
 } from "../core/doctype/schema";
 import { PermissionError } from "../core/errors";
-import type { UserContext } from "./permission";
+import { getUserPermissionRoles, type UserContext } from "./permission";
 
 export type { FieldPermissionRule };
 
@@ -31,7 +31,7 @@ function matchingRules(
   user: UserContext,
 ): FieldPermissionRule[] {
   return (doctype.field_permissions ?? []).filter((rule) =>
-    user.roles.includes(rule.role),
+    getUserPermissionRoles(user).includes(rule.role),
   );
 }
 
@@ -72,8 +72,8 @@ export function hasFieldPermission(
   }
 
   if (
-    user.roles.includes("System Manager") ||
-    user.roles.includes("Administrator")
+    getUserPermissionRoles(user).includes("System Manager") ||
+    getUserPermissionRoles(user).includes("Administrator")
   ) {
     return true;
   }
