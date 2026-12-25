@@ -17,6 +17,7 @@ import {
 } from "../core/doctype/loader";
 import { registerFrameworkMethods } from "../methods";
 import type { WorkflowActionHooks } from "../orm/workflow-hooks";
+import type { Document } from "../core/document/document";
 import { DocTypeControllerRegistry } from "./controller-registry";
 import {
   ORM,
@@ -63,6 +64,15 @@ export interface NodraAppOptions {
 
   /** Resolves configured hook paths against eagerly imported application modules. */
   hookHandlerResolver?: HookHandlerResolver;
+
+  /**
+   * Resolve application-specific document scopes from the authenticated User.
+   * The callback runs server-side after the User record and roles are loaded.
+   */
+  resolveUserPermissions?: (
+    user: Document,
+    roles: string[],
+  ) => Pick<SessionContext, "userPermissions" | "strictUserPermissions"> | undefined;
 
   /**
    * Redis key prefix for sessions.
@@ -264,7 +274,11 @@ export class NodraApp {
       getApp: async () => app,
     });
 
-    registerAppMethods(app, options.methodModules ?? {});
+    registerAppMethods(
+      app,
+      options.methodModules ?? {},
+      options.resolveUserPermissions,
+    );
 
     return app;
   }
