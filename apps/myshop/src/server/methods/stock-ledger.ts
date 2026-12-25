@@ -38,7 +38,9 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
 
       return { success: true };
     },
-    { requireAuth: true },
+    {
+      requiredRoles: ["System Manager", "Administrator", "Office Administrator"],
+    },
   );
 
   registry.register(
@@ -71,7 +73,7 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
     const stockService = new StockService(app.orm);
 
     return await stockService.stockLocation(lot);
-  });
+  }, { requireAuth: true });
 
   // Factory Brand
   registry.register(
