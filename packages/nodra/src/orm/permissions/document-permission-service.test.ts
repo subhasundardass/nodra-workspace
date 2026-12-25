@@ -101,4 +101,35 @@ describe("strict factory user permissions", () => {
     expect(clauses).toContain('t."factory" = ANY($1)');
     expect(params).toEqual([[]]);
   });
+  it("does not let another role widen a scoped Factory Manager's access", () => {
+    const service = createService({
+      user: "factory.manager",
+      roles: ["Factory Manager", "Operator"],
+      userPermissions: { Factory: ["Suman Factory"] },
+      strictUserPermissions: ["Factory"],
+    });
+    const saleBookMeta = {
+      name: "SaleBook",
+      fields: [{ fieldname: "lot", fieldtype: "Link", options: "Lots" }],
+      permissions: [
+        { role: "Operator", read: true, write: true, create: true },
+      ],
+    } as unknown as DocTypeDefinition;
+
+    expect(() => service.access(saleBookMeta, "read")).toThrow(
+      /has no read permission on SaleBook/,
+    );
+  });
+
+  it("keeps Factory Manager's own permission when another role is also assigned", () => {
+    const service = createService({
+      user: "factory.manager",
+      roles: ["Factory Manager", "Operator"],
+      userPermissions: { Factory: ["Suman Factory"] },
+      strictUserPermissions: ["Factory"],
+    });
+
+    expect(() => service.access(lotsMeta, "read")).not.toThrow();
+  });
+
 });
