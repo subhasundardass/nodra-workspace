@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { DataField } from "@/components/doctype/fields/data-field";
 import { DateField } from "@/components/doctype/fields/date-field";
 import { LinkField } from "@/components/doctype/fields/link-field";
+import { getCurrentUser } from "@/lib/auth-current-user";
 
 import type { NodraForm } from "@/components/doctype/templates/doctype-form-template";
 
@@ -121,6 +122,40 @@ function calculateTotalBags(from: number, to: number): number {
 }
 
 export function LotForm({ form }: LotFormProps) {
+  const [factoryLocked, setFactoryLocked] = React.useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+
+    void getCurrentUser()
+      .then((user) => {
+        if (!active || !user) return;
+
+        const hasGlobalRole = user.roles.some((role) =>
+          ["System Manager", "Administrator", "Office Administrator"].includes(role),
+        );
+        const isFactoryManager =
+          user.roles.includes("Factory Manager") && !hasGlobalRole;
+
+        setFactoryLocked(isFactoryManager);
+
+        if (
+          isFactoryManager &&
+          user.defaultFactory &&
+          !form.getFieldValue("factory")
+        ) {
+          form.setFieldValue("factory", user.defaultFactory);
+        }
+      })
+      .catch(() => {
+        if (active) setFactoryLocked(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [form]);
+
   return (
     <div className="space-y-2">
       {/* 1. Entry Information */}
@@ -165,6 +200,7 @@ export function LotForm({ form }: LotFormProps) {
                 value={String(field.state.value ?? "")}
                 onChange={field.handleChange}
                 doctype="Factory"
+                disabled={factoryLocked}
                 className="w-full"
               />
             </FieldRow>
