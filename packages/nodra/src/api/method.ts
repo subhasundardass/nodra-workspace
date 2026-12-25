@@ -42,6 +42,8 @@ export interface MethodUser {
   userPermissions?: Record<string, string[]>;
   /** Permission targets for which NULL links must also be denied. */
   strictUserPermissions?: string[];
+  /** Server-resolved defaults; never accepted from request arguments. */
+  documentDefaults?: Record<string, Record<string, unknown>>;
 }
 
 /** Minimal, framework-neutral view of the incoming request. */
