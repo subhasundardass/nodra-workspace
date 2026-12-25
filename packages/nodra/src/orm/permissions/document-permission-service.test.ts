@@ -61,6 +61,20 @@ describe("strict user permissions", () => {
     ).toThrow(/not permitted to use Division/);
   });
 
+  it("rejects a strict link when its allowed assignment is missing", () => {
+    const service = createService({
+      user: "scoped.manager",
+      roles: ["Scoped Manager"],
+      strictUserPermissions: ["Division"],
+    });
+
+    expect(() =>
+      service.checkDocAccess(scopedDocumentMeta, "read", (field) =>
+        field === "division" ? "North Division" : undefined,
+      ),
+    ).toThrow(/not permitted to use Division/);
+  });
+
   it("adds a strict SQL condition without allowing NULL links", () => {
     const service = createService({
       user: "scoped.manager",
