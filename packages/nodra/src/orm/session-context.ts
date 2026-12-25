@@ -10,6 +10,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 export interface SessionContext {
   user: string;
   roles: string[];
+  /** Optional server-selected roles used for document permission evaluation. */
+  permissionRoles?: string[];
   /** e.g. { Branch: ['BR-01'] } -> user only sees docs linked to that branch. */
   userPermissions?: Record<string, string[]>;
   /**
