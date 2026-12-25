@@ -10,11 +10,16 @@ import {
 } from "nodra/api/method";
 import { extractSessionToken } from "nodra/auth";
 import { runWithSession } from "nodra/orm/crud";
-import { getNodra } from "./nodra-app";
+import { getNodra, resolveAppUserPermissions } from "./nodra-app";
 
-type AppMethodUser = ResolvedIdentity["user"] & {
-  defaultFactory: string | null;
-};
+type AppUserPermissionContext = NonNullable<
+  ReturnType<typeof resolveAppUserPermissions>
+>;
+
+type AppMethodUser = ResolvedIdentity["user"] &
+  AppUserPermissionContext & {
+    defaultFactory: string | null;
+  };
 
 type AppResolvedIdentity = Omit<ResolvedIdentity, "user"> & {
   user: AppMethodUser;
@@ -68,10 +73,10 @@ async function resolveMethodIdentity(
     return null;
   }
 
-  // Resolve user roles.
+  // Resolve user roles and the same server-side permission scope used by Nodra.
   const rawRoles = user.get("roles") as Array<{ role: string }> | undefined;
-
   const roles = rawRoles?.map((item) => item.role).filter(Boolean) ?? [];
+  const permissionContext = resolveAppUserPermissions(user, roles);
 
   return {
     user: {
@@ -85,6 +90,7 @@ async function resolveMethodIdentity(
         : null,
 
       roles,
+      ...permissionContext,
     },
     session,
   };
@@ -115,7 +121,7 @@ export function registerAppMethods(registry: MethodRegistry): void {
   // 1. Authenticate the request.
   registry.use(authenticate(resolveMethodIdentity));
 
-  // 2. Establish ORM session context.
+  // 2. Establish the complete server-resolved ORM session context.
   registry.use((ctx, next) => {
     const { user, session } = ctx;
 
@@ -127,6 +133,10 @@ export function registerAppMethods(registry: MethodRegistry): void {
       {
         user: session.subject.id,
         roles: user.roles,
+        permissionRoles: user.permissionRoles,
+        userPermissions: user.userPermissions,
+        strictUserPermissions: user.strictUserPermissions,
+        documentDefaults: user.documentDefaults,
       },
       () => next(),
     );
