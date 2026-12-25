@@ -34,4 +34,20 @@ export const getNodra = createGetNodra({
   methodModules,
   workflowHookModules,
   sessionKeyPrefix: process.env.SESSION_PREFIX ?? "nodra",
+  resolveUserPermissions: (user, roles) => {
+    const hasGlobalRole = roles.some((role) =>
+      ["System Manager", "Administrator", "Office Administrator"].includes(role),
+    );
+    if (!roles.includes("Factory Manager") || hasGlobalRole) {
+      return undefined;
+    }
+
+    const assignedFactory = user.get("default_factory");
+    return {
+      userPermissions: {
+        Factory: assignedFactory ? [String(assignedFactory)] : [],
+      },
+      strictUserPermissions: ["Factory"],
+    };
+  },
 });
