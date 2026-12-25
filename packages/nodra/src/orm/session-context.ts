@@ -17,6 +17,8 @@ export interface SessionContext {
    * Unlike ordinary user permissions, null/empty links are not visible or writable.
    */
   strictUserPermissions?: string[];
+  /** Server-owned defaults applied when a scoped user creates a document. */
+  documentDefaults?: Record<string, Record<string, unknown>>;
 }
 
 // Keep one store even when the package is loaded through multiple entry points.
