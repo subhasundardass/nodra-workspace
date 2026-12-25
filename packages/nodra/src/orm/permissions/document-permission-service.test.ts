@@ -3,13 +3,13 @@ import type { DocTypeDefinition } from "../../core/doctype/schema";
 import { DocumentPermissionService } from "./document-permission-service";
 import type { SessionContext } from "../session-context";
 
-const lotsMeta = {
-  name: "Lots",
+const scopedDocumentMeta = {
+  name: "ScopedDocument",
   fields: [
-    { fieldname: "factory", fieldtype: "Link", options: "Factory" },
+    { fieldname: "division", fieldtype: "Link", options: "Division" },
   ],
   permissions: [
-    { role: "Factory Manager", read: true, write: true, create: true },
+    { role: "Scoped Manager", read: true, write: true, create: true },
   ],
 } as unknown as DocTypeDefinition;
 
@@ -17,77 +17,77 @@ function createService(session: SessionContext) {
   return new DocumentPermissionService(true, () => session);
 }
 
-describe("strict factory user permissions", () => {
-  it("allows a document linked to the assigned factory", () => {
+describe("strict user permissions", () => {
+  it("allows a document linked to the assigned division", () => {
     const service = createService({
-      user: "factory.manager",
-      roles: ["Factory Manager"],
-      userPermissions: { Factory: ["Suman Factory"] },
-      strictUserPermissions: ["Factory"],
+      user: "division.manager",
+      roles: ["Scoped Manager"],
+      userPermissions: { Division: ["North Division"] },
+      strictUserPermissions: ["Division"],
     });
 
     expect(() =>
       service.checkDocAccess(lotsMeta, "read", (field) =>
-        field === "factory" ? "Suman Factory" : undefined,
+        field === "division" ? "North Division" : undefined,
       ),
     ).not.toThrow();
   });
 
-  it("rejects documents linked to another factory", () => {
+  it("rejects documents linked to another division", () => {
     const service = createService({
-      user: "factory.manager",
-      roles: ["Factory Manager"],
-      userPermissions: { Factory: ["Suman Factory"] },
-      strictUserPermissions: ["Factory"],
+      user: "division.manager",
+      roles: ["Division Manager"],
+      userPermissions: { Division: ["Suman Division"] },
+      strictUserPermissions: ["Division"],
     });
 
     expect(() =>
       service.checkDocAccess(lotsMeta, "read", (field) =>
-        field === "factory" ? "Another Factory" : undefined,
+        field === "division" ? "South Division" : undefined,
       ),
-    ).toThrow(/not permitted to use Factory/);
+    ).toThrow(/not permitted to use Division/);
   });
 
-  it("rejects documents with no factory assignment", () => {
+  it("rejects documents with no division assignment", () => {
     const service = createService({
-      user: "factory.manager",
-      roles: ["Factory Manager"],
-      userPermissions: { Factory: ["Suman Factory"] },
-      strictUserPermissions: ["Factory"],
+      user: "division.manager",
+      roles: ["Division Manager"],
+      userPermissions: { Division: ["Suman Division"] },
+      strictUserPermissions: ["Division"],
     });
 
     expect(() =>
       service.checkDocAccess(lotsMeta, "read", () => null),
-    ).toThrow(/not permitted to use Factory/);
+    ).toThrow(/not permitted to use Division/);
   });
 
-  it("adds a strict SQL condition without allowing NULL factory links", () => {
+  it("adds a strict SQL condition without allowing NULL division links", () => {
     const service = createService({
-      user: "factory.manager",
-      roles: ["Factory Manager"],
-      userPermissions: { Factory: ["Suman Factory"] },
-      strictUserPermissions: ["Factory"],
+      user: "division.manager",
+      roles: ["Division Manager"],
+      userPermissions: { Division: ["Suman Division"] },
+      strictUserPermissions: ["Division"],
     });
     const params: unknown[] = [];
 
-    const clauses = service.permClauses(lotsMeta, {
+    const clauses = service.permClauses(scopedDocumentMeta, {
       p(value) {
         params.push(value);
         return `$${params.length}`;
       },
     });
 
-    expect(clauses).toContain('t."factory" = ANY($1)');
+    expect(clauses).toContain('t."division" = ANY($1)');
     expect(clauses.some((clause) => clause.includes("IS NULL"))).toBe(false);
-    expect(params).toEqual([["Suman Factory"]]);
+    expect(params).toEqual([["Suman Division"]]);
   });
 
-  it("returns no rows when the factory assignment is missing", () => {
+  it("returns no rows when the division assignment is missing", () => {
     const service = createService({
-      user: "factory.manager",
-      roles: ["Factory Manager"],
-      userPermissions: { Factory: [] },
-      strictUserPermissions: ["Factory"],
+      user: "division.manager",
+      roles: ["Division Manager"],
+      userPermissions: { Division: [] },
+      strictUserPermissions: ["Division"],
     });
     const params: unknown[] = [];
 
@@ -98,38 +98,38 @@ describe("strict factory user permissions", () => {
       },
     });
 
-    expect(clauses).toContain('t."factory" = ANY($1)');
+    expect(clauses).toContain('t."division" = ANY($1)');
     expect(params).toEqual([[]]);
   });
-  it("does not let another role widen a scoped Factory Manager's access", () => {
+  it("does not let another role widen a scoped Division Manager's access", () => {
     const service = createService({
-      user: "factory.manager",
-      roles: ["Factory Manager", "Operator"],
-      userPermissions: { Factory: ["Suman Factory"] },
-      strictUserPermissions: ["Factory"],
+      user: "division.manager",
+      roles: ["Division Manager", "Operator"],
+      userPermissions: { Division: ["Suman Division"] },
+      strictUserPermissions: ["Division"],
     });
     const saleBookMeta = {
-      name: "SaleBook",
-      fields: [{ fieldname: "lot", fieldtype: "Link", options: "Lots" }],
+      name: "SalesDocument",
+      fields: [{ fieldname: "lot", fieldtype: "Link", options: "ScopedDocument" }],
       permissions: [
         { role: "Operator", read: true, write: true, create: true },
       ],
     } as unknown as DocTypeDefinition;
 
     expect(() => service.access(saleBookMeta, "read")).toThrow(
-      /has no read permission on SaleBook/,
+      /has no read permission on SalesDocument/,
     );
   });
 
-  it("keeps Factory Manager's own permission when another role is also assigned", () => {
+  it("keeps Division Manager's own permission when another role is also assigned", () => {
     const service = createService({
-      user: "factory.manager",
-      roles: ["Factory Manager", "Operator"],
-      userPermissions: { Factory: ["Suman Factory"] },
-      strictUserPermissions: ["Factory"],
+      user: "division.manager",
+      roles: ["Division Manager", "Operator"],
+      userPermissions: { Division: ["Suman Division"] },
+      strictUserPermissions: ["Division"],
     });
 
-    expect(() => service.access(lotsMeta, "read")).not.toThrow();
+    expect(() => service.access(scopedDocumentMeta, "read")).not.toThrow();
   });
 
 });
