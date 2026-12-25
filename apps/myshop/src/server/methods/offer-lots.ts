@@ -222,7 +222,7 @@ export function registerOfferLotsMethods(registry: MethodRegistry): void {
       };
     },
     {
-      requireAuth: true,
+      requiredRoles: ["System Manager", "Administrator", "Office Administrator"],
     },
   );
 
