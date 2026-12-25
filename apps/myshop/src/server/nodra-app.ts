@@ -48,6 +48,9 @@ export const getNodra = createGetNodra({
         Factory: assignedFactory ? [String(assignedFactory)] : [],
       },
       strictUserPermissions: ["Factory"],
+      ...(assignedFactory
+        ? { documentDefaults: { Lots: { factory: String(assignedFactory) } } }
+        : {}),
     };
   },
 });
