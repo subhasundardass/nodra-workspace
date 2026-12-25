@@ -985,7 +985,7 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
         offset,
       };
     },
-    { requireAuth: true },
+    { requiredRoles: ["System Manager", "Administrator", "Office Administrator"] },
   );
 
   /**
