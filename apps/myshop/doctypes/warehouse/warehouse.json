@@ -113,6 +113,20 @@
       "write": true,
       "create": true,
       "delete": true
+    },
+    {
+      "role": "Factory Manager",
+      "read": true,
+      "write": false,
+      "create": false,
+      "delete": false
+    },
+    {
+      "role": "Office Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
     }
   ]
 }
