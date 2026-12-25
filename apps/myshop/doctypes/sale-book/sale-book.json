@@ -134,7 +134,8 @@
         "to": "Confirmed",
         "roles": [
           "System Manager",
-          "Administrator"
+          "Administrator",
+          "Office Administrator"
         ]
       },
       {
@@ -143,7 +144,8 @@
         "to": "Cancelled",
         "roles": [
           "System Manager",
-          "Administrator"
+          "Administrator",
+          "Office Administrator"
         ]
       },
       {
@@ -152,7 +154,8 @@
         "to": "Cancelled",
         "roles": [
           "System Manager",
-          "Administrator"
+          "Administrator",
+          "Office Administrator"
         ]
       }
     ]
@@ -181,6 +184,14 @@
       "create": true,
       "delete": false,
       "cancel": false
+    },
+    {
+      "role": "Office Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": true,
+      "cancel": true
     }
   ]
 }
