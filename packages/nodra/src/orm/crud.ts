@@ -289,7 +289,7 @@ export class ORM {
         workflowDoc,
         action,
         session.user,
-        session.roles,
+        session.permissionRoles ?? session.roles,
       );
 
       // Synchronize the resulting workflow state with the Document.
@@ -308,7 +308,7 @@ export class ORM {
           doc: fresh,
           action,
           user: session.user,
-          roles: session.roles,
+          roles: session.permissionRoles ?? session.roles,
         });
       }
 
