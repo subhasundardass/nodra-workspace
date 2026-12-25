@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 import { resolve } from "node:path";
-import { createGetNodra } from "nodra/app";
+import { createGetNodra, type NodraAppOptions } from "nodra/app";
 import { loadConfig } from "nodra/core/config";
 
 dotenv.config({
@@ -27,6 +27,33 @@ const workflowHookModules = import.meta.glob<Record<string, unknown>>(
 // Config
 const config = await loadConfig(process.cwd());
 
+/**
+ * Resolve application-specific permissions for an authenticated user.
+ * Shared by both Nodra's method registry and the custom method transport.
+ */
+export const resolveAppUserPermissions: NonNullable<
+  NodraAppOptions["resolveUserPermissions"]
+> = (user, roles) => {
+  const hasGlobalRole = roles.some((role) =>
+    ["System Manager", "Administrator", "Office Administrator"].includes(role),
+  );
+  if (!roles.includes("Factory Manager") || hasGlobalRole) {
+    return undefined;
+  }
+
+  const assignedFactory = user.get("default_factory");
+  return {
+    userPermissions: {
+      Factory: assignedFactory ? [String(assignedFactory)] : [],
+    },
+    permissionRoles: ["Factory Manager"],
+    strictUserPermissions: ["Factory"],
+    ...(assignedFactory
+      ? { documentDefaults: { Lots: { factory: String(assignedFactory) } } }
+      : {}),
+  };
+};
+
 //--Nodra App
 export const getNodra = createGetNodra({
   config,
@@ -34,24 +61,5 @@ export const getNodra = createGetNodra({
   methodModules,
   workflowHookModules,
   sessionKeyPrefix: process.env.SESSION_PREFIX ?? "nodra",
-  resolveUserPermissions: (user, roles) => {
-    const hasGlobalRole = roles.some((role) =>
-      ["System Manager", "Administrator", "Office Administrator"].includes(role),
-    );
-    if (!roles.includes("Factory Manager") || hasGlobalRole) {
-      return undefined;
-    }
-
-    const assignedFactory = user.get("default_factory");
-    return {
-      userPermissions: {
-        Factory: assignedFactory ? [String(assignedFactory)] : [],
-      },
-      permissionRoles: ["Factory Manager"],
-      strictUserPermissions: ["Factory"],
-      ...(assignedFactory
-        ? { documentDefaults: { Lots: { factory: String(assignedFactory) } } }
-        : {}),
-    };
-  },
+  resolveUserPermissions: resolveAppUserPermissions,
 });
