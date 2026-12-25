@@ -307,7 +307,7 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         },
       };
     },
-    { requireAuth: true },
+    { requiredRoles: ["System Manager", "Administrator", "Office Administrator"] },
   );
 
   // Available Lots for Transfer
