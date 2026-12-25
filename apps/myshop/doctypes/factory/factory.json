@@ -115,6 +115,10 @@
       "write": true,
       "create": true,
       "delete": true
+    },
+    {
+      "role": "Factory Manager",
+      "read": true
     }
   ]
 }
