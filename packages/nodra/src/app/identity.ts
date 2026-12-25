@@ -6,14 +6,14 @@ import {
 } from "../api/method";
 import { extractSessionToken } from "../auth/session";
 import { runWithSession } from "../orm/crud";
-import type { NodraApp } from "./nodra-app";
+import type { NodraApp, NodraAppOptions } from "./nodra-app";
 
 type MethodModules = Record<string, Record<string, unknown>>;
 
 async function resolveMethodIdentity(
   app: NodraApp,
   ctx: MethodContext,
-  resolveUserPermissions?: NodraApp["resolveUserPermissions"],
+  resolveUserPermissions?: NodraAppOptions["resolveUserPermissions"],
 ): Promise<ResolvedIdentity | null> {
   const token = extractSessionToken(ctx.request.headers, "session_token");
 
@@ -73,7 +73,7 @@ function registerGeneratedMethods(
 export function registerAppMethods(
   app: NodraApp,
   modules: MethodModules = {},
-  resolveUserPermissions?: NodraApp["resolveUserPermissions"],
+  resolveUserPermissions?: NodraAppOptions["resolveUserPermissions"],
 ): void {
   app.methods.use(
     authenticate((ctx) => resolveMethodIdentity(app, ctx, resolveUserPermissions)),
