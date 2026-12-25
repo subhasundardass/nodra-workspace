@@ -47,6 +47,7 @@ export const getNodra = createGetNodra({
       userPermissions: {
         Factory: assignedFactory ? [String(assignedFactory)] : [],
       },
+      permissionRoles: ["Factory Manager"],
       strictUserPermissions: ["Factory"],
       ...(assignedFactory
         ? { documentDefaults: { Lots: { factory: String(assignedFactory) } } }
