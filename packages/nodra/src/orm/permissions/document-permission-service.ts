@@ -60,16 +60,9 @@ export class DocumentPermissionService {
     if (s.user === "Administrator")
       return { bypass: true, ownerOnly: false, s };
 
-    // A scoped Factory Manager must not gain broader access by combining
-    // the Factory Manager role with another operational role. Global access
-    // is resolved explicitly by the application and does not carry this
-    // strict Factory scope.
-    const scopedFactoryManager =
-      s.roles.includes("Factory Manager") &&
-      (s.strictUserPermissions ?? []).includes("Factory");
-    const permissionRoles = scopedFactoryManager
-      ? ["Factory Manager"]
-      : s.roles;
+    // Applications may narrow permission evaluation to a server-selected
+    // role set. The framework does not interpret application role names.
+    const permissionRoles = s.permissionRoles ?? s.roles;
     const rules = (
       (meta as { permissions?: PermRule[] }).permissions ?? []
     ).filter((r) => r[ptype] && permissionRoles.includes(r.role));
