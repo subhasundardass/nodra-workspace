@@ -18,54 +18,54 @@ function createService(session: SessionContext) {
 }
 
 describe("strict user permissions", () => {
-  it("allows a document linked to the assigned division", () => {
+  it("allows a document linked to an assigned value", () => {
     const service = createService({
-      user: "division.manager",
+      user: "scoped.manager",
       roles: ["Scoped Manager"],
       userPermissions: { Division: ["North Division"] },
       strictUserPermissions: ["Division"],
     });
 
     expect(() =>
-      service.checkDocAccess(lotsMeta, "read", (field) =>
+      service.checkDocAccess(scopedDocumentMeta, "read", (field) =>
         field === "division" ? "North Division" : undefined,
       ),
     ).not.toThrow();
   });
 
-  it("rejects documents linked to another division", () => {
+  it("rejects documents linked to a value outside the assignment", () => {
     const service = createService({
-      user: "division.manager",
-      roles: ["Division Manager"],
-      userPermissions: { Division: ["Suman Division"] },
+      user: "scoped.manager",
+      roles: ["Scoped Manager"],
+      userPermissions: { Division: ["North Division"] },
       strictUserPermissions: ["Division"],
     });
 
     expect(() =>
-      service.checkDocAccess(lotsMeta, "read", (field) =>
+      service.checkDocAccess(scopedDocumentMeta, "read", (field) =>
         field === "division" ? "South Division" : undefined,
       ),
     ).toThrow(/not permitted to use Division/);
   });
 
-  it("rejects documents with no division assignment", () => {
+  it("rejects documents with no scoped link value", () => {
     const service = createService({
-      user: "division.manager",
-      roles: ["Division Manager"],
-      userPermissions: { Division: ["Suman Division"] },
+      user: "scoped.manager",
+      roles: ["Scoped Manager"],
+      userPermissions: { Division: ["North Division"] },
       strictUserPermissions: ["Division"],
     });
 
     expect(() =>
-      service.checkDocAccess(lotsMeta, "read", () => null),
+      service.checkDocAccess(scopedDocumentMeta, "read", () => null),
     ).toThrow(/not permitted to use Division/);
   });
 
-  it("adds a strict SQL condition without allowing NULL division links", () => {
+  it("adds a strict SQL condition without allowing NULL links", () => {
     const service = createService({
-      user: "division.manager",
-      roles: ["Division Manager"],
-      userPermissions: { Division: ["Suman Division"] },
+      user: "scoped.manager",
+      roles: ["Scoped Manager"],
+      userPermissions: { Division: ["North Division"] },
       strictUserPermissions: ["Division"],
     });
     const params: unknown[] = [];
@@ -79,19 +79,19 @@ describe("strict user permissions", () => {
 
     expect(clauses).toContain('t."division" = ANY($1)');
     expect(clauses.some((clause) => clause.includes("IS NULL"))).toBe(false);
-    expect(params).toEqual([["Suman Division"]]);
+    expect(params).toEqual([["North Division"]]);
   });
 
-  it("returns no rows when the division assignment is missing", () => {
+  it("returns no rows when the scoped assignment is empty", () => {
     const service = createService({
-      user: "division.manager",
-      roles: ["Division Manager"],
+      user: "scoped.manager",
+      roles: ["Scoped Manager"],
       userPermissions: { Division: [] },
       strictUserPermissions: ["Division"],
     });
     const params: unknown[] = [];
 
-    const clauses = service.permClauses(lotsMeta, {
+    const clauses = service.permClauses(scopedDocumentMeta, {
       p(value) {
         params.push(value);
         return `$${params.length}`;
@@ -101,35 +101,49 @@ describe("strict user permissions", () => {
     expect(clauses).toContain('t."division" = ANY($1)');
     expect(params).toEqual([[]]);
   });
-  it("does not let another role widen a scoped Division Manager's access", () => {
+
+  it("uses only the server-selected permission roles when supplied", () => {
     const service = createService({
-      user: "division.manager",
-      roles: ["Division Manager", "Operator"],
-      userPermissions: { Division: ["Suman Division"] },
-      strictUserPermissions: ["Division"],
+      user: "scoped.manager",
+      roles: ["Scoped Manager", "Operator"],
+      permissionRoles: ["Scoped Manager"],
     });
-    const saleBookMeta = {
+    const salesDocumentMeta = {
       name: "SalesDocument",
-      fields: [{ fieldname: "lot", fieldtype: "Link", options: "ScopedDocument" }],
+      fields: [],
       permissions: [
         { role: "Operator", read: true, write: true, create: true },
       ],
     } as unknown as DocTypeDefinition;
 
-    expect(() => service.access(saleBookMeta, "read")).toThrow(
+    expect(() => service.access(salesDocumentMeta, "read")).toThrow(
       /has no read permission on SalesDocument/,
     );
   });
 
-  it("keeps Division Manager's own permission when another role is also assigned", () => {
+  it("retains the selected role's permissions alongside other assigned roles", () => {
     const service = createService({
-      user: "division.manager",
-      roles: ["Division Manager", "Operator"],
-      userPermissions: { Division: ["Suman Division"] },
-      strictUserPermissions: ["Division"],
+      user: "scoped.manager",
+      roles: ["Scoped Manager", "Operator"],
+      permissionRoles: ["Scoped Manager"],
     });
 
     expect(() => service.access(scopedDocumentMeta, "read")).not.toThrow();
   });
 
+  it("preserves role-union behaviour when no selection is supplied", () => {
+    const service = createService({
+      user: "operator",
+      roles: ["Scoped Manager", "Operator"],
+    });
+    const salesDocumentMeta = {
+      name: "SalesDocument",
+      fields: [],
+      permissions: [
+        { role: "Operator", read: true },
+      ],
+    } as unknown as DocTypeDefinition;
+
+    expect(() => service.access(salesDocumentMeta, "read")).not.toThrow();
+  });
 });
