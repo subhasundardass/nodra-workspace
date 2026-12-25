@@ -92,6 +92,7 @@ export function registerAppMethods(
         roles: user.roles,
         userPermissions: user.userPermissions,
         strictUserPermissions: user.strictUserPermissions,
+        documentDefaults: user.documentDefaults,
       },
       () => next(),
     );
