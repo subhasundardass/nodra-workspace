@@ -1,4 +1,4 @@
-import type { UserContext } from './permission';
+import { getUserPermissionRoles, type UserContext } from './permission';
 
 export interface UserPermissionRule {
   doctype: string;
@@ -34,7 +34,7 @@ export function hasRowPermission(context: RowPermissionContext): boolean {
     explicitPermissions,
   } = context;
 
-  if (user.roles.includes('System Manager')) {
+  if (getUserPermissionRoles(user).includes('System Manager')) {
     return true;
   }
 
@@ -50,7 +50,7 @@ export function hasRowPermission(context: RowPermissionContext): boolean {
             return false;
           }
           if (perm.applicable_for && perm.applicable_for.length > 0) {
-            const hasRole = perm.applicable_for.some((role) => user.roles.includes(role));
+            const hasRole = perm.applicable_for.some((role) => getUserPermissionRoles(user).includes(role));
             if (!hasRole) {
               return false;
             }
@@ -94,7 +94,7 @@ export function hasRowPermission(context: RowPermissionContext): boolean {
       return false;
     }
     if (perm.applicable_for && perm.applicable_for.length > 0) {
-      const hasRole = perm.applicable_for.some((role) => user.roles.includes(role));
+      const hasRole = perm.applicable_for.some((role) => getUserPermissionRoles(user).includes(role));
       if (!hasRole) {
         return false;
       }
@@ -176,7 +176,7 @@ export interface GetFilterOptions {
 export function getRowPermissionFilter(options: GetFilterOptions): Record<string, unknown> {
   const { doctype, user, userPermissions = [] } = options;
 
-  if (user.roles.includes('System Manager')) {
+  if (getUserPermissionRoles(user).includes('System Manager')) {
     return {};
   }
 
@@ -185,7 +185,7 @@ export function getRowPermissionFilter(options: GetFilterOptions): Record<string
       return false;
     }
     if (perm.applicable_for && perm.applicable_for.length > 0) {
-      const hasRole = perm.applicable_for.some((role) => user.roles.includes(role));
+      const hasRole = perm.applicable_for.some((role) => getUserPermissionRoles(user).includes(role));
       if (!hasRole) {
         return false;
       }
@@ -225,7 +225,7 @@ export interface ApplyPermissionsOptions {
 export function applyRowPermissions(options: ApplyPermissionsOptions): Record<string, unknown>[] {
   const { documents, doctype, user, userPermissions = [] } = options;
 
-  if (user.roles.includes('System Manager')) {
+  if (getUserPermissionRoles(user).includes('System Manager')) {
     return documents;
   }
 
@@ -285,7 +285,7 @@ export interface CheckPermissionOptions {
 export function checkUserPermission(options: CheckPermissionOptions): boolean {
   const { user, doctype, field, value, userPermissions = [] } = options;
 
-  if (user.roles.includes('System Manager')) {
+  if (getUserPermissionRoles(user).includes('System Manager')) {
     return true;
   }
 
@@ -297,7 +297,7 @@ export function checkUserPermission(options: CheckPermissionOptions): boolean {
       return false;
     }
     if (perm.applicable_for && perm.applicable_for.length > 0) {
-      const hasRole = perm.applicable_for.some((role) => user.roles.includes(role));
+      const hasRole = perm.applicable_for.some((role) => getUserPermissionRoles(user).includes(role));
       if (!hasRole) {
         return false;
       }
