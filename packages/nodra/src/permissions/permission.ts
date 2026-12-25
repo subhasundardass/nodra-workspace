@@ -18,6 +18,8 @@ export type PermissionAction = 'read' | 'write' | 'create' | 'delete' | 'submit'
 export interface UserContext {
   email: string;
   roles: string[];
+  /** Server-selected roles for authorization when a session narrows role access. */
+  permissionRoles?: string[];
   isOwner?: boolean;
   department?: string;
 }
@@ -31,6 +33,10 @@ export interface UserContext {
  * @param documentOwner - Owner of the document (for owner-based permissions)
  * @returns True if user has permission
  */
+export function getUserPermissionRoles(user: UserContext): string[] {
+  return user.permissionRoles ?? user.roles;
+}
+
 export function hasPermission(
   doctype: DocTypeDefinition,
   action: PermissionAction,
@@ -38,7 +44,7 @@ export function hasPermission(
   documentOwner?: string
 ): boolean {
   // System Manager has all permissions
-  if (user.roles.includes('System Manager')) {
+  if (getUserPermissionRoles(user).includes('System Manager')) {
     return true;
   }
 
@@ -47,7 +53,7 @@ export function hasPermission(
 
   // Find applicable permission rules for user's roles
   const applicablePermissions = doctype.permissions?.filter((perm) => {
-    return user.roles.includes(perm.role);
+    return getUserPermissionRoles(user).includes(perm.role);
   }) ?? [];
 
   if (applicablePermissions.length === 0) {
