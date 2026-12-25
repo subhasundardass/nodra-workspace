@@ -38,6 +38,8 @@ export interface MethodUser {
   fullName?: string;
   userType?: string;
   roles: string[];
+  /** Optional server-selected roles used for document permission evaluation. */
+  permissionRoles?: string[];
   /** Server-resolved document scopes; never supplied by the client. */
   userPermissions?: Record<string, string[]>;
   /** Permission targets for which NULL links must also be denied. */
