@@ -90,6 +90,7 @@ export function registerAppMethods(
       {
         user: session.subject.id,
         roles: user.roles,
+        permissionRoles: user.permissionRoles,
         userPermissions: user.userPermissions,
         strictUserPermissions: user.strictUserPermissions,
         documentDefaults: user.documentDefaults,
