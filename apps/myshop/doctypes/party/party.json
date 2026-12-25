@@ -257,6 +257,13 @@
       "cancel": false,
       "amend": false,
       "if_owner": false
+    },
+    {
+      "role": "Office Administrator",
+      "read": true,
+      "write": false,
+      "create": false,
+      "delete": false
     }
   ]
 }
