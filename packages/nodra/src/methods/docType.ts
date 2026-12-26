@@ -20,7 +20,7 @@ export function registerDocTypeMethods(
   ): Promise<DocTypeDefinition> => {
     const name = String(rawName ?? "").trim();
     if (!name) {
-      throw new ValidationError('"name' is required');
+      throw new ValidationError('"name" is required');
     }
 
     const app = await getApp();
