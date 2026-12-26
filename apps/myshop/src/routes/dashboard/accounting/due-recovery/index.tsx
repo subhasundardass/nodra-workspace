@@ -52,6 +52,7 @@ function DueRecoveryDashboard() {
   const router = useRouter();
   const invoices = useMemo(() => (data.records ?? []).map((invoice) => ({ ...invoice, outstanding: outstandingAmount(invoice), overdueDays: daysOverdue(invoice.due_date, asOfDate) })).filter((invoice) => invoice.outstanding > 0.01), [data.records, asOfDate]);
   const totalOutstanding = (data.partyBalances ?? []).reduce((sum, row) => sum + Math.max(0, Number(row.balance ?? 0)), 0);
+  const totalAdvances = (data.buyerAdvances ?? []).reduce((sum, row) => sum + Math.max(0, Number(row.advance_balance ?? 0)), 0);
   const overdueInvoices = invoices.filter((row) => row.overdueDays > 0);
   const overdueAmount = overdueInvoices.reduce((sum, row) => sum + row.outstanding, 0);
   const overdueBuyers = new Set(overdueInvoices.map((row) => row.party)).size;
@@ -82,6 +83,7 @@ function DueRecoveryDashboard() {
           <MetricCard title="Overdue Amount" value={formatCurrency(overdueAmount)} description="Invoices past their due date" icon={AlertCircle} />
           <MetricCard title="Overdue Buyers" value={String(overdueBuyers)} description="Buyers with overdue invoices" icon={Users} />
           <MetricCard title="Open Invoices" value={String(invoices.length)} description="Invoices with an unpaid balance" icon={CalendarClock} />
+          <MetricCard title="Unallocated Advances" value={formatCurrency(totalAdvances)} description="Buyer receipts not yet allocated to invoices" icon={IndianRupee} />
           <MetricCard title="Promises Due Today" value={String(promisesDueToday.length)} description={formatCurrency(promisesDueToday.reduce((sum, item) => sum + Number(item.promised_amount ?? 0), 0)) + " promised"} icon={CalendarClock} />
           <MetricCard title="Missed Promises" value={String(missedPromises.length)} description="Payment commitments past date" icon={AlertCircle} />
           <MetricCard title="Follow-ups Due" value={String(followUpsDueToday.length)} description="Next actions due on or before today" icon={Users} />
