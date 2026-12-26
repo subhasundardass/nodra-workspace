@@ -392,7 +392,7 @@ export function SalesInvoiceForm({
   const invoiceDate = String(form.state.values.invoice_date ?? "");
 
   React.useEffect(() => {
-    if (invoiceName || !buyerDetails || !invoiceDate) return;
+    if (invoiceName || !buyerDetails || buyerDetails.credit_days === undefined || buyerDetails.credit_days === null || !invoiceDate) return;
     const dueDate = new Date(`${invoiceDate}T00:00:00.000Z`);
     if (!Number.isFinite(dueDate.getTime())) return;
     dueDate.setUTCDate(dueDate.getUTCDate() + Math.max(0, Math.trunc(Number(buyerDetails.credit_days ?? 0))));
@@ -502,7 +502,7 @@ export function SalesInvoiceForm({
 
         <form.Field name="due_date">
           {(field) => (
-            <FieldRow label="Due Date" htmlFor={field.name} required>
+            <FieldRow label="Due Date" htmlFor={field.name}>
               <DateField
                 id={field.name}
                 name={field.name}
