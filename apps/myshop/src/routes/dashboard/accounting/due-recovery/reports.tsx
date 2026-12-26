@@ -15,6 +15,7 @@ type RecoveryActivityReport = {
   invoice?: string;
   contact_date: string;
   contact_type: string;
+  handled_by_name?: string;
   notes: string;
   promised_amount?: number;
   promised_date?: string;
@@ -46,6 +47,20 @@ function RecoveryReports() {
   const paymentPromises = activities.filter((item) => item.status === "Payment Promised");
   const missedPromises = paymentPromises.filter((item) => item.promised_date && item.promised_date < asOfDate);
   const disputedActivities = activities.filter((item) => item.status === "Disputed" || item.status === "Escalated");
+  const employeeRows = useMemo(() => {
+    const grouped = new Map<string, { employee: string; interactions: number; promises: number; promisedAmount: number }>();
+    for (const item of activities) {
+      const employee = item.handled_by_name || "Unassigned";
+      const row = grouped.get(employee) ?? { employee, interactions: 0, promises: 0, promisedAmount: 0 };
+      row.interactions += 1;
+      if (item.status === "Payment Promised") {
+        row.promises += 1;
+        row.promisedAmount += Number(item.promised_amount ?? 0);
+      }
+      grouped.set(employee, row);
+    }
+    return [...grouped.values()].sort((a, b) => b.interactions - a.interactions);
+  }, [activities]);
   const ageing = [
     { label: "Current", amount: rows.filter((row) => row.overdueDays === 0).reduce((sum, row) => sum + row.outstanding, 0) },
     { label: "1–30 days", amount: rows.filter((row) => row.overdueDays >= 1 && row.overdueDays <= 30).reduce((sum, row) => sum + row.outstanding, 0) },
@@ -97,6 +112,10 @@ function RecoveryReports() {
         <section className="overflow-hidden rounded-lg border bg-card">
           <div className="border-b px-4 py-3"><h2 className="font-semibold">Payment Promise & Recovery History</h2><p className="text-xs text-muted-foreground">Latest saved buyer interactions and payment commitments.</p></div>
           <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr className="text-left text-xs text-muted-foreground"><th className="px-4 py-3">Date</th><th className="px-4 py-3">Buyer / Invoice</th><th className="px-4 py-3">Discussion</th><th className="px-4 py-3 text-right">Promise</th><th className="px-4 py-3">Promised Date</th><th className="px-4 py-3">Status</th></tr></thead><tbody>{activities.map((item) => <tr key={item.name} className="border-b odd:bg-muted/30 last:border-0"><td className="px-4 py-3 whitespace-nowrap">{formatDate(String(item.contact_date).slice(0,10))}</td><td className="px-4 py-3"><div>{item.buyer_title || item.buyer}</div><div className="text-xs text-muted-foreground">{item.invoice || "Buyer account"}</div></td><td className="px-4 py-3 min-w-56 max-w-sm">{item.notes}</td><td className="px-4 py-3 text-right tabular-nums">{Number(item.promised_amount) > 0 ? formatCurrency(Number(item.promised_amount)) : "—"}</td><td className="px-4 py-3 whitespace-nowrap">{item.promised_date ? formatDate(item.promised_date) : "—"}</td><td className="px-4 py-3">{item.status}</td></tr>)}{!activities.length && <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">No recovery activities recorded.</td></tr>}</tbody></table></div>
+        </section>
+        <section className="overflow-hidden rounded-lg border bg-card">
+          <div className="border-b px-4 py-3"><h2 className="font-semibold">Employee-wise Recovery Activity</h2><p className="text-xs text-muted-foreground">Interaction and payment-promise activity by assigned employee.</p></div>
+          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr className="text-left text-xs text-muted-foreground"><th className="px-4 py-3">Employee</th><th className="px-4 py-3 text-right">Interactions</th><th className="px-4 py-3 text-right">Promises</th><th className="px-4 py-3 text-right">Promised Amount</th></tr></thead><tbody>{employeeRows.map((row) => <tr key={row.employee} className="border-b odd:bg-muted/30 last:border-0"><td className="px-4 py-3">{row.employee}</td><td className="px-4 py-3 text-right tabular-nums">{row.interactions}</td><td className="px-4 py-3 text-right tabular-nums">{row.promises}</td><td className="px-4 py-3 text-right tabular-nums">{formatCurrency(row.promisedAmount)}</td></tr>)}{!employeeRows.length && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">No employee activity recorded.</td></tr>}</tbody></table></div>
         </section>
         <div className="grid gap-3 xl:grid-cols-2">
           <section className="overflow-hidden rounded-lg border bg-card"><div className="border-b px-4 py-3"><h2 className="font-semibold">Ageing Summary</h2></div><table className="w-full text-sm"><tbody>{ageing.map((item) => <tr key={item.label} className="border-b last:border-0"><td className="px-4 py-3">{item.label}</td><td className="px-4 py-3 text-right font-medium tabular-nums">{formatCurrency(item.amount)}</td></tr>)}</tbody></table></section>
