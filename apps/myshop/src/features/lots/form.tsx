@@ -9,6 +9,8 @@ import type { NodraForm } from "@/components/doctype/templates/doctype-form-temp
 
 interface LotFormProps {
   form: NodraForm;
+  factoryReadOnly?: boolean;
+  factoryRestricted?: boolean;
 }
 
 interface FieldRowProps {
@@ -120,7 +122,7 @@ function calculateTotalBags(from: number, to: number): number {
   return to - from + 1;
 }
 
-export function LotForm({ form }: LotFormProps) {
+export function LotForm({ form, factoryReadOnly = false, factoryRestricted = false }: LotFormProps) {
   return (
     <div className="space-y-2">
       {/* 1. Entry Information */}
@@ -165,6 +167,8 @@ export function LotForm({ form }: LotFormProps) {
                 value={String(field.state.value ?? "")}
                 onChange={field.handleChange}
                 doctype="Factory"
+                readOnly={factoryReadOnly}
+                searchMethod={factoryRestricted ? "factory.options" : undefined}
                 className="w-full"
               />
             </FieldRow>

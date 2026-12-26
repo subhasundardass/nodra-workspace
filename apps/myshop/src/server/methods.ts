@@ -11,6 +11,7 @@ import {
 import { extractSessionToken } from "nodra/auth";
 import { runWithSession } from "nodra/orm/crud";
 import { getNodra } from "./nodra-app";
+import { getAssignedFactory, isFactoryUser } from "./factory-access";
 
 type AppMethodUser = ResolvedIdentity["user"] & {
   defaultFactory: string | null;
@@ -69,9 +70,17 @@ async function resolveMethodIdentity(
   }
 
   // Resolve user roles.
-  const rawRoles = user.get("roles") as Array<{ role: string }> | undefined;
+  const rawRoles = user.get("roles");
 
-  const roles = rawRoles?.map((item) => item.role).filter(Boolean) ?? [];
+  const roles = Array.isArray(rawRoles)
+    ? rawRoles
+        .map((item) =>
+          typeof item === "string"
+            ? item
+            : (item as { role?: string })?.role,
+        )
+        .filter((role): role is string => typeof role === "string" && role.length > 0)
+    : [];
 
   return {
     user: {
@@ -116,17 +125,84 @@ export function registerAppMethods(registry: MethodRegistry): void {
   registry.use(authenticate(resolveMethodIdentity));
 
   // 2. Establish ORM session context.
-  registry.use((ctx, next) => {
+  registry.use(async (ctx, next) => {
     const { user, session } = ctx;
 
     if (!user || !session || session.subject.type !== "User") {
       return next();
     }
 
+    const assignedFactory = getAssignedFactory(user);
+    let userPermissions:
+      | { Factory: string[]; Lots?: string[] }
+      | undefined;
+
+    if (isFactoryUser(user)) {
+      if (!assignedFactory) {
+        throw new Error(
+          "Your user account is not assigned to a Factory. Contact your administrator.",
+        );
+      }
+
+      userPermissions = { Factory: [assignedFactory] };
+
+      // Documents linked to Lots need the same factory boundary. Resolve the
+      // allowed lot names only for methods operating on a DocType that links
+      // to Lots, avoiding an extra query on unrelated requests.
+      const doctype = String(ctx.args?.doctype ?? "").trim();
+      const methodName = String(ctx.method ?? "");
+      const methodNeedsLotScope = [
+        "stock.get_location_balance",
+        "stock.report.index",
+      ].includes(methodName);
+
+      if (doctype || methodNeedsLotScope) {
+        const app = await getNodra();
+        let linksToLots = methodNeedsLotScope;
+
+        if (doctype) {
+          const meta = app.registry.get(doctype);
+          linksToLots ||= meta.fields.some((field) => {
+            const options = (field as { options?: string }).options;
+            if (field.fieldtype === "Link" && options === "Lots") return true;
+
+            if (
+              (field.fieldtype === "Table" || field.fieldtype === "Table MultiSelect") &&
+              options
+            ) {
+              const childMeta = app.registry.get(options);
+              return childMeta.fields.some(
+                (childField) =>
+                  childField.fieldtype === "Link" &&
+                  (childField as { options?: string }).options === "Lots",
+              );
+            }
+
+            return false;
+          });
+        }
+
+        if (linksToLots) {
+          if (assignedFactory) {
+            const lots = await app.asSystem(() =>
+              app.orm.getList("Lots", {
+                filters: { factory: assignedFactory },
+                fields: ["name"],
+              }),
+            );
+            userPermissions.Lots = lots.map((lot) => lot.name);
+          } else {
+            userPermissions.Lots = [];
+          }
+        }
+      }
+    }
+
     return runWithSession(
       {
         user: session.subject.id,
         roles: user.roles,
+        ...(userPermissions ? { userPermissions } : {}),
       },
       () => next(),
     );

@@ -588,6 +588,9 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
         throw new Error("Lot is required.");
       }
 
+      // Verify the lot is within the current user's factory scope.
+      await app.orm.getDoc("Lots", lotName);
+
       const entries = await app.orm.getList("SaleBook", {
         filters: {
           lot: lotName,
