@@ -10,6 +10,8 @@ import { GlobalToolbar } from "@/components/toolbar";
 import { callMethod } from "@/lib/call-method";
 import { daysOverdue, type DueRecoveryResponse, formatCurrency, localToday, outstandingAmount } from "@/features/accounting/due-recovery";
 
+type CollectionReport = { records: { transaction_date: string; credit: number }[] };
+
 type RecoveryActivitySummary = {
   name: string;
   buyer: string;
@@ -23,11 +25,20 @@ type RecoveryActivitySummary = {
 export const Route = createFileRoute("/dashboard/accounting/due-recovery/")({
   loader: async () => {
     const asOfDate = localToday();
-    const [data, activityData] = await Promise.all([
+    const monthStart = `${asOfDate.slice(0, 7)}-01`;
+    const previousMonthEnd = new Date(`${monthStart}T00:00:00.000Z`);
+    previousMonthEnd.setUTCDate(0);
+    const previousMonthTo = previousMonthEnd.toISOString().slice(0, 10);
+    const previousMonthStartDate = new Date(`${previousMonthTo}T00:00:00.000Z`);
+    previousMonthStartDate.setUTCDate(1);
+    const previousMonthFrom = previousMonthStartDate.toISOString().slice(0, 10);
+    const [data, activityData, currentCollections, previousCollections] = await Promise.all([
       callMethod<DueRecoveryResponse>("accounting.get_buyer_outstanding_report", { as_of_date: asOfDate, buyer: "All", broker: "All" }),
       callMethod<{ records: RecoveryActivitySummary[] }>("accounting.get_recovery_activities", {}),
+      callMethod<CollectionReport>("accounting.get_buyer_payment_report", { from_date: monthStart, to_date: asOfDate, buyer: "All", transaction_type: "Receipt" }),
+      callMethod<CollectionReport>("accounting.get_buyer_payment_report", { from_date: previousMonthFrom, to_date: previousMonthTo, buyer: "All", transaction_type: "Receipt" }),
     ]);
-    return { asOfDate, data, activities: activityData.records ?? [] };
+    return { asOfDate, data, activities: activityData.records ?? [], currentCollections: currentCollections.records ?? [], previousCollections: previousCollections.records ?? [] };
   },
   component: DueRecoveryDashboard,
 });
@@ -48,11 +59,14 @@ function MetricCard({ title, value, description, icon: Icon }: { title: string; 
 }
 
 function DueRecoveryDashboard() {
-  const { asOfDate, data, activities } = Route.useLoaderData();
+  const { asOfDate, data, activities, currentCollections, previousCollections } = Route.useLoaderData();
   const router = useRouter();
   const invoices = useMemo(() => (data.records ?? []).map((invoice) => ({ ...invoice, outstanding: outstandingAmount(invoice), overdueDays: daysOverdue(invoice.due_date, asOfDate) })).filter((invoice) => invoice.outstanding > 0.01), [data.records, asOfDate]);
   const totalOutstanding = (data.partyBalances ?? []).reduce((sum, row) => sum + Math.max(0, Number(row.balance ?? 0)), 0);
   const totalAdvances = (data.buyerAdvances ?? []).reduce((sum, row) => sum + Math.max(0, Number(row.advance_balance ?? 0)), 0);
+  const collectedThisMonth = currentCollections.reduce((sum, row) => sum + Number(row.credit ?? 0), 0);
+  const collectedPreviousMonth = previousCollections.reduce((sum, row) => sum + Number(row.credit ?? 0), 0);
+  const collectionChange = collectedPreviousMonth > 0 ? ((collectedThisMonth - collectedPreviousMonth) / collectedPreviousMonth) * 100 : null;
   const overdueInvoices = invoices.filter((row) => row.overdueDays > 0);
   const overdueAmount = overdueInvoices.reduce((sum, row) => sum + row.outstanding, 0);
   const overdueBuyers = new Set(overdueInvoices.map((row) => row.party)).size;
@@ -84,6 +98,7 @@ function DueRecoveryDashboard() {
           <MetricCard title="Overdue Buyers" value={String(overdueBuyers)} description="Buyers with overdue invoices" icon={Users} />
           <MetricCard title="Open Invoices" value={String(invoices.length)} description="Invoices with an unpaid balance" icon={CalendarClock} />
           <MetricCard title="Unallocated Advances" value={formatCurrency(totalAdvances)} description="Buyer receipts not yet allocated to invoices" icon={IndianRupee} />
+          <MetricCard title="Collected This Month" value={formatCurrency(collectedThisMonth)} description={collectionChange === null ? "No previous-month baseline" : `${collectionChange >= 0 ? "+" : ""}${collectionChange.toFixed(1)}% vs previous month`} icon={IndianRupee} />
           <MetricCard title="Promises Due Today" value={String(promisesDueToday.length)} description={formatCurrency(promisesDueToday.reduce((sum, item) => sum + Number(item.promised_amount ?? 0), 0)) + " promised"} icon={CalendarClock} />
           <MetricCard title="Missed Promises" value={String(missedPromises.length)} description="Payment commitments past date" icon={AlertCircle} />
           <MetricCard title="Follow-ups Due" value={String(followUpsDueToday.length)} description="Next actions due on or before today" icon={Users} />
