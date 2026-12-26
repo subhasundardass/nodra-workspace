@@ -11,6 +11,7 @@ import {
 import { extractSessionToken } from "nodra/auth";
 import { runWithSession } from "nodra/orm/crud";
 import { getNodra } from "./nodra-app";
+import { getAssignedFactory, isFactoryUser } from "./factory-access";
 
 type AppMethodUser = ResolvedIdentity["user"] & {
   defaultFactory: string | null;
@@ -71,7 +72,7 @@ async function resolveMethodIdentity(
   // Resolve user roles.
   const rawRoles = user.get("roles") as Array<{ role: string }> | undefined;
 
-  const roles = rawRoles?.map((item) => item.role).filter(Boolean) ?? [];
+  const roles = rawRoles?.map((item) => typeof item === "string" ? item : item.role).filter(Boolean) ?? [];
 
   return {
     user: {
@@ -123,10 +124,16 @@ export function registerAppMethods(registry: MethodRegistry): void {
       return next();
     }
 
+    const assignedFactory = getAssignedFactory(user);
+    const userPermissions = isFactoryUser(user)
+      ? { Factory: assignedFactory ? [assignedFactory] : [] }
+      : undefined;
+
     return runWithSession(
       {
         user: session.subject.id,
         roles: user.roles,
+        ...(userPermissions ? { userPermissions } : {}),
       },
       () => next(),
     );
