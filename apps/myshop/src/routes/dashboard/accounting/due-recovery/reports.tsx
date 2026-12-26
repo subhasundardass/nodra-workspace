@@ -8,17 +8,34 @@ import { GlobalToolbar } from "@/components/toolbar";
 import { callMethod } from "@/lib/call-method";
 import { daysOverdue, type DueRecoveryResponse, formatCurrency, formatDate, localToday, outstandingAmount } from "@/features/accounting/due-recovery";
 
+type RecoveryActivityReport = {
+  name: string;
+  buyer: string;
+  buyer_title?: string;
+  invoice?: string;
+  contact_date: string;
+  contact_type: string;
+  notes: string;
+  promised_amount?: number;
+  promised_date?: string;
+  next_follow_up_date?: string;
+  status: string;
+};
+
 export const Route = createFileRoute("/dashboard/accounting/due-recovery/reports")({
   loader: async () => {
     const asOfDate = localToday();
-    const data = await callMethod<DueRecoveryResponse>("accounting.get_buyer_outstanding_report", { as_of_date: asOfDate, buyer: "All", broker: "All" });
-    return { asOfDate, data };
+    const [data, activityData] = await Promise.all([
+      callMethod<DueRecoveryResponse>("accounting.get_buyer_outstanding_report", { as_of_date: asOfDate, buyer: "All", broker: "All" }),
+      callMethod<{ records: RecoveryActivityReport[] }>("accounting.get_recovery_activities", {}),
+    ]);
+    return { asOfDate, data, activities: activityData.records ?? [] };
   },
   component: RecoveryReports,
 });
 
 function RecoveryReports() {
-  const { asOfDate, data } = Route.useLoaderData();
+  const { asOfDate, data, activities } = Route.useLoaderData();
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState(asOfDate);
   const [buyer, setBuyer] = useState("All");
@@ -26,6 +43,9 @@ function RecoveryReports() {
   const [applied, setApplied] = useState({ fromDate: "", toDate: asOfDate, buyer: "All", broker: "All" });
   const rows = useMemo(() => (data.records ?? []).map((invoice) => ({ ...invoice, outstanding: outstandingAmount(invoice), overdueDays: daysOverdue(invoice.due_date, asOfDate) })).filter((row) => row.outstanding > 0.01 && (!applied.fromDate || row.bill_date >= applied.fromDate) && (!applied.toDate || row.bill_date <= applied.toDate) && (applied.buyer === "All" || row.party === applied.buyer) && (applied.broker === "All" || row.broker === applied.broker)), [data.records, asOfDate, applied]);
   const total = rows.reduce((sum, row) => sum + row.outstanding, 0);
+  const paymentPromises = activities.filter((item) => item.status === "Payment Promised");
+  const missedPromises = paymentPromises.filter((item) => item.promised_date && item.promised_date < asOfDate);
+  const disputedActivities = activities.filter((item) => item.status === "Disputed" || item.status === "Escalated");
   const ageing = [
     { label: "Current", amount: rows.filter((row) => row.overdueDays === 0).reduce((sum, row) => sum + row.outstanding, 0) },
     { label: "1–30 days", amount: rows.filter((row) => row.overdueDays >= 1 && row.overdueDays <= 30).reduce((sum, row) => sum + row.outstanding, 0) },
@@ -69,6 +89,15 @@ function RecoveryReports() {
         <div className="rounded-lg border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm text-muted-foreground">Total receivables</p><p className="text-2xl font-semibold tabular-nums">{formatCurrency(total)}</p></div><p className="text-sm text-muted-foreground">{rows.length} open invoices · {buyerRows.length} buyers</p></div>
         </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">Payment Promises</p><p className="mt-1 text-xl font-semibold">{paymentPromises.length}</p><p className="text-xs text-muted-foreground">{formatCurrency(paymentPromises.reduce((sum, item) => sum + Number(item.promised_amount ?? 0), 0))} committed</p></div>
+          <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">Missed Commitments</p><p className="mt-1 text-xl font-semibold">{missedPromises.length}</p><p className="text-xs text-muted-foreground">Promised date has passed</p></div>
+          <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">Disputed / Escalated</p><p className="mt-1 text-xl font-semibold">{disputedActivities.length}</p><p className="text-xs text-muted-foreground">Accounts needing management attention</p></div>
+        </div>
+        <section className="overflow-hidden rounded-lg border bg-card">
+          <div className="border-b px-4 py-3"><h2 className="font-semibold">Payment Promise & Recovery History</h2><p className="text-xs text-muted-foreground">Latest saved buyer interactions and payment commitments.</p></div>
+          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr className="text-left text-xs text-muted-foreground"><th className="px-4 py-3">Date</th><th className="px-4 py-3">Buyer / Invoice</th><th className="px-4 py-3">Discussion</th><th className="px-4 py-3 text-right">Promise</th><th className="px-4 py-3">Promised Date</th><th className="px-4 py-3">Status</th></tr></thead><tbody>{activities.map((item) => <tr key={item.name} className="border-b odd:bg-muted/30 last:border-0"><td className="px-4 py-3 whitespace-nowrap">{formatDate(String(item.contact_date).slice(0,10))}</td><td className="px-4 py-3"><div>{item.buyer_title || item.buyer}</div><div className="text-xs text-muted-foreground">{item.invoice || "Buyer account"}</div></td><td className="px-4 py-3 min-w-56 max-w-sm">{item.notes}</td><td className="px-4 py-3 text-right tabular-nums">{Number(item.promised_amount) > 0 ? formatCurrency(Number(item.promised_amount)) : "—"}</td><td className="px-4 py-3 whitespace-nowrap">{item.promised_date ? formatDate(item.promised_date) : "—"}</td><td className="px-4 py-3">{item.status}</td></tr>)}{!activities.length && <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">No recovery activities recorded.</td></tr>}</tbody></table></div>
+        </section>
         <div className="grid gap-3 xl:grid-cols-2">
           <section className="overflow-hidden rounded-lg border bg-card"><div className="border-b px-4 py-3"><h2 className="font-semibold">Ageing Summary</h2></div><table className="w-full text-sm"><tbody>{ageing.map((item) => <tr key={item.label} className="border-b last:border-0"><td className="px-4 py-3">{item.label}</td><td className="px-4 py-3 text-right font-medium tabular-nums">{formatCurrency(item.amount)}</td></tr>)}</tbody></table></section>
           <section className="overflow-hidden rounded-lg border bg-card"><div className="border-b px-4 py-3"><h2 className="font-semibold">Buyer-wise Outstanding</h2></div><div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr className="text-left text-xs text-muted-foreground"><th className="px-4 py-3">Buyer</th><th className="px-4 py-3 text-right">Invoices</th><th className="px-4 py-3 text-right">Outstanding</th></tr></thead><tbody>{buyerRows.map((row) => <tr key={row.name} className="border-b odd:bg-muted/30 last:border-0"><td className="px-4 py-3">{row.name}</td><td className="px-4 py-3 text-right tabular-nums">{row.invoices}</td><td className="px-4 py-3 text-right font-medium tabular-nums">{formatCurrency(row.amount)}</td></tr>)}{!buyerRows.length && <tr><td colSpan={3} className="px-4 py-10 text-center text-muted-foreground">No records for the selected filters.</td></tr>}</tbody></table></div></section>
