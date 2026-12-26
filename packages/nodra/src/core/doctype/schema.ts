@@ -7,8 +7,12 @@
  */
 
 import { ValidationError } from "../errors";
-import { isFieldType } from "./field-types";
+import { isFieldType, isDataField } from "./field-types";
 import type { FieldType } from "./field-types";
+
+function isDataBackedField(fieldtype: FieldType): boolean {
+  return isDataField(fieldtype);
+}
 
 // --- Types ---
 
