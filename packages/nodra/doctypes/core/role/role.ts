@@ -24,7 +24,7 @@ export class Role extends Document {
     // Get role_name from data
     const roleName = (this.get('role_name') ?? this.role_name) as string;
 
-    if (systemRoles.includes(roleName) && !this.isNew()) {
+    if (systemRoles.some((systemRole) => systemRole === roleName) && !this.isNew()) {
       // Get the disabled value
       const disabledValue = this.get('disabled') ?? this.disabled;
       const hasDisabledChanged = this.hasChanged('disabled');
@@ -44,7 +44,7 @@ export class Role extends Document {
     // Get role_name from data
     const roleName = (this.get('role_name') ?? this.role_name) as string;
 
-    if (systemRoles.includes(roleName)) {
+    if (systemRoles.some((systemRole) => systemRole === roleName)) {
       throw new ValidationError(`System role '${roleName}' cannot be deleted`);
     }
   }
