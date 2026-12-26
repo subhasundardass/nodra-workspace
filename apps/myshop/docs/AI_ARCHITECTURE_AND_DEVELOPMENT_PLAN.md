@@ -83,53 +83,40 @@ apps/myshop/
     │   └── [AI settings and assistant routes, following
     │       the current TanStack Router conventions]
     │
-    ├── features/
-    │   └── ai/
-    │       ├── components/
-    │       │   ├── assistant/
-    │       │   └── settings/
-    │       ├── hooks/
-    │       ├── api/
-    │       └── types.ts
-    │
     ├── components/
-    │   └── [Reuse existing shared UI components.
-    │       Add a shared component only when it is reusable.]
+    │   └── ai/
+    │       ├── assistant/
+    │       └── settings/
+    │
+    ├── [Use the existing dashboard route structure for AI pages.
+    │   Do not introduce a parallel frontend feature architecture.]
     │
     └── server/
         ├── ai/
         │   ├── config.ts
         │   ├── types.ts
         │   ├── usage.ts
-        │   ├── provider/
-        │   │   ├── provider.ts
-        │   │   └── openai.ts
-        │   ├── services/
-        │   │   ├── model-service.ts
-        │   │   ├── assistant-service.ts
-        │   │   ├── usage-service.ts
-        │   │   └── tool-service.ts
-        │   ├── tools/
-        │   │   ├── stock-tools.ts
-        │   │   ├── sales-tools.ts
-        │   │   └── accounts-tools.ts
-        │   └── [small focused modules as actual requirements emerge]
+        │   ├── openai.ts              # add with provider integration
+        │   ├── assistant-service.ts   # add with assistant backend
+        │   ├── tool-service.ts        # add with tool dispatch
+        │   └── tools/                 # add only as tools are approved
+        │       └── stock-tools.ts
         │
         └── methods/
-            ├── ai-models.ts
+            ├── ai-models.ts           # flat: method discovery uses methods/*.ts
             └── ai-assistant.ts
 ```
 
 ### Folder responsibilities
 
-- `server/ai/provider`: provider-specific HTTP/SDK integration and response normalisation. Provider details must not leak into business tools or UI.
-- `server/ai/services`: orchestration, configuration validation, request lifecycle, usage accounting and tool dispatch.
-- `server/ai/tools`: a small allow-list of typed functions the model is permitted to request. Tools call existing ERP services; they do not contain duplicate business rules.
-- `server/methods`: authenticated method entry points, registered using the application's existing method auto-discovery mechanism.
-- `features/ai`: AI-specific frontend screens and hooks. Follow existing route, query, mutation and Resource patterns.
-- `doctypes`: only persistent records that genuinely belong in the existing DocType model. Do not create a generic AI document store.
+- `server/ai/openai.ts`: provider-specific integration and response normalisation when Phase 1 is implemented. Keep provider details out of business tools and UI.
+- `server/ai/*-service.ts`: focused orchestration modules, introduced only when the corresponding phase needs them.
+- `server/ai/tools`: a small allow-list of typed functions the model may request. Tools call existing ERP services; they do not duplicate business rules.
+- `server/methods`: authenticated method entry points. Keep these files directly inside this directory: the current method loader matches `methods/*.ts` and does not discover nested method folders.
+- `components/ai`: AI-specific UI components. Place pages in the existing dashboard route tree and follow current query, mutation and Resource patterns.
+- Persistent AI records: choose the existing DocType or migration convention only when persistence is implemented. Do not create a generic AI document store.
 
-The exact route filenames, DocType names, and method paths must be confirmed against the live branch conventions when each phase begins. This tree is an architectural guide, not permission to invent framework APIs.
+The existing method loader uses `import.meta.glob("./methods/*.ts", { eager: true })`; nested method files will not be discovered. Existing frontend code uses the current TanStack Router dashboard route tree; follow it rather than adding a new `features` architecture. Confirm exact route filenames, DocType names and APIs against the branch when each phase begins. This tree is a guide, not permission to invent framework APIs.
 
 ## 5. Runtime architecture
 
@@ -223,9 +210,12 @@ Rules:
 
 - Never commit an API key or place it in a `VITE_` variable, browser bundle, URL, log or client response.
 - Never hard-code a model identifier as if it were permanently available. Model IDs must be configurable and validated against current provider documentation.
-- Never hard-code token prices. Keep pricing data configurable and dated; verify current official provider pricing before using it for estimates or budget controls.
+- Never hard-code token prices. Keep pricing data configurable with an official source and effective date; verify current official provider pricing before using it for estimates or budget controls.
 - Cost estimation is not a billing guarantee. Reconcile estimates with provider-reported usage whenever available.
+- Every pricing entry used for estimates must record its source URL/reference and effective date; refresh it when provider pricing changes.
 - The Model Manager must show whether configuration is present without ever returning the secret itself.
+- The initial configuration reader currently falls back to defaults for invalid numeric environment values. Before production use, make invalid values observable and fail closed; do not silently disguise a malformed budget or limit as a valid default.
+- The current `modelsConfigured` status requires all three tiers. Change it before Phase 1 so the required default tier is distinguished from optional advanced and complex tiers.
 - Do not allow an ordinary employee to change provider credentials, global models or budget limits.
 
 ## 7. AI tool design and safety
@@ -335,15 +325,16 @@ Before committing:
 ## 10. Phased development roadmap
 
 ### Phase 0 — Foundation and architecture
-**Status: foundation started; this document defines the development contract.**
+**Status: initial foundation files and this development contract are committed. Automated application checks are still pending.**
 
 - [x] Create the dedicated `nodra-ai` branch from `home`.
 - [x] Add AI configuration, shared types and model/cost helper foundation.
 - [x] Keep AI disabled by default and keep secrets server-side.
 - [x] Document the architecture and contributor rules.
 - [ ] Run TypeScript, lint and build checks for the foundation.
+- [ ] Correct configuration validation before provider integration: distinguish missing required model configuration from optional advanced/complex tiers, and fail safely on invalid numeric environment values rather than silently treating them as valid settings.
 
-**Exit criteria:** foundation passes application checks; no provider call is possible while disabled.
+**Exit criteria:** foundation passes application checks; required and optional model tiers are reported accurately; invalid limits fail safely; no provider call is possible while disabled.
 
 ### Phase 1 — AI Model Manager and provider connection
 
@@ -359,6 +350,7 @@ Before committing:
 ### Phase 2 — Usage persistence and budget enforcement
 
 - Choose the appropriate existing persistence pattern after inspecting DocType and migration conventions.
+- Define pricing metadata (source and effective date) alongside each model's rates before cost reporting is enabled.
 - Add durable usage/audit records and access restrictions.
 - Capture provider-reported token usage and cost estimates.
 - Enforce daily user limits, monthly global budget and concurrency-safe reservation/accounting.
