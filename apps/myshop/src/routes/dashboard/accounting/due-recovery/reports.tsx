@@ -81,7 +81,8 @@ function RecoveryReports() {
     return [...grouped.values()].sort((a, b) => b.interactions - a.interactions);
   }, [activities, collections]);
   const ageing = [
-    { label: "Current", amount: rows.filter((row) => row.overdueDays === 0).reduce((sum, row) => sum + row.outstanding, 0) },
+    { label: "Current / Not Due", amount: rows.filter((row) => Boolean(row.due_date) && row.overdueDays === 0).reduce((sum, row) => sum + row.outstanding, 0) },
+    { label: "Due Date Not Set", amount: rows.filter((row) => !row.due_date).reduce((sum, row) => sum + row.outstanding, 0) },
     { label: "1–30 days", amount: rows.filter((row) => row.overdueDays >= 1 && row.overdueDays <= 30).reduce((sum, row) => sum + row.outstanding, 0) },
     { label: "31–60 days", amount: rows.filter((row) => row.overdueDays >= 31 && row.overdueDays <= 60).reduce((sum, row) => sum + row.outstanding, 0) },
     { label: "61–90 days", amount: rows.filter((row) => row.overdueDays >= 61 && row.overdueDays <= 90).reduce((sum, row) => sum + row.outstanding, 0) },
