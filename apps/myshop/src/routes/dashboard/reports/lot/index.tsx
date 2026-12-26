@@ -74,9 +74,9 @@ function RouteComponent() {
   const navigate = useNavigate();
   const router = useRouter();
 
-  const today = new Date().toLocaleDateString("en-CA");
-  const [fromDate, setFromDate] = useState(today);
-  const [toDate, setToDate] = useState(today);
+  // Empty dates mean no date restriction, so the report opens with all lots.
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [factory, setFactory] = useState(
     isFactoryUser ? assignedFactory ?? "All" : "All",
   );
@@ -84,8 +84,8 @@ function RouteComponent() {
   const [status, setStatus] = useState("All");
 
   const [appliedFilters, setAppliedFilters] = useState({
-    fromDate: today,
-    toDate: today,
+    fromDate: "",
+    toDate: "",
     factory: isFactoryUser ? assignedFactory ?? "All" : "All",
     brand: "All",
     status: "All",
@@ -170,8 +170,8 @@ function RouteComponent() {
   };
 
   const resetFilters = () => {
-    setFromDate(today);
-    setToDate(today);
+    setFromDate("");
+    setToDate("");
     setFactory(isFactoryUser ? assignedFactory ?? "All" : "All");
     setBrand("All");
     setStatus("All");
