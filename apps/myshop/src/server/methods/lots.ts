@@ -15,6 +15,7 @@ import {
 import { Filters, ListOptions } from "nodra/orm/crud";
 import { getNodra } from "../nodra-app";
 import { serialise } from "../http";
+import { getAssignedFactory, isFactoryUser } from "../factory-access";
 
 type LotReportArgs = {
   limit?: number;
@@ -193,8 +194,13 @@ export function registerLotsMethods(registry: MethodRegistry): void {
       const offset = Math.max(Number(args.offset) || 0, 0);
       const sortOrder = args.sort_order === "asc" ? "asc" : "desc";
       const filters: Filters = {};
+      const user = ctx.user as { roles?: string[]; defaultFactory?: string | null } | null;
+      const assignedFactory = getAssignedFactory(user);
 
-      if (args.factory) {
+      // A factory user's requested filter can never widen their server-side scope.
+      if (isFactoryUser(user)) {
+        filters.factory = assignedFactory ?? "__no_factory_access__";
+      } else if (args.factory) {
         filters.factory = args.factory;
       }
 
@@ -261,18 +267,19 @@ export function registerLotsMethods(registry: MethodRegistry): void {
 
       const selectedName = getName(ctx.args.lotName);
       if (selectedName) {
-        try {
-          const lot = serialise(await app.orm.getDoc("Lots", selectedName));
-          return {
-            matches: [],
-            lifecycle: await getLifecycle(app, lot, user),
-          };
-        } catch (error) {
-          if (error instanceof NotFoundError) {
-            return { matches: [], lifecycle: null };
-          }
-          throw error;
+        // Use a scoped list lookup rather than an unrestricted name lookup.
+        const accessibleLots = await app.orm.getList("Lots", {
+          filters: { name: selectedName },
+          limit: 1,
+        });
+        if (!accessibleLots[0]) {
+          return { matches: [], lifecycle: null };
         }
+        const lot = serialise(accessibleLots[0]);
+        return {
+          matches: [],
+          lifecycle: await getLifecycle(app, lot, user),
+        };
       }
 
       const query = getName(ctx.args.query);
