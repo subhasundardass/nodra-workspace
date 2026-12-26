@@ -182,46 +182,6 @@ export class NodraApp {
     return runAsAdministrator(fn);
   }
 
-  // static async create(options: NodraAppOptions): Promise<NodraApp> {
-  //   // const config = await loadConfig(process.cwd());
-  //   const app = new NodraApp(options.config, options);
-
-  //   await app.db.connect();
-  //   app.logger.info("Database connected");
-
-  //   // Load framework and application DocTypes.
-  //   const [frameworkDoctypes, appDoctypes] = await Promise.all([
-  //     loadDocTypesFromDirectory(frameworkDoctypesDir()),
-  //     loadDocTypesFromDirectory(path.join(process.cwd(), "doctypes")),
-  //   ]);
-
-  //   const doctypes = [...frameworkDoctypes, ...appDoctypes];
-
-  //   // Register all metadata before resolving controllers.
-  //   for (const doctype of doctypes) {
-  //     app.registry.register(doctype);
-  //   }
-
-  //   // Register custom Document subclasses.
-  //   app.controllers.registerModules(doctypes, options.controllerModules ?? {});
-
-  //   app.logger.info(
-  //     `Loaded ${frameworkDoctypes.length} framework DocType(s), ` +
-  //       `${appDoctypes.length} application DocType(s)`,
-  //   );
-
-  //   app.logger.info(`ORM options: ${JSON.stringify(app.ormOptions)}`);
-
-  //   // Register framework methods first, then application methods.
-  //   registerFrameworkMethods(app.methods, {
-  //     getApp: async () => app,
-  //   });
-
-  //   registerAppMethods(app, options.methodModules ?? {});
-
-  //   return app;
-  // }
-
   static async create(options: NodraAppOptions): Promise<NodraApp> {
     const app = new NodraApp(options.config, options);
 
