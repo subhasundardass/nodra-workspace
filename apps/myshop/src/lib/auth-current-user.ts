@@ -58,7 +58,9 @@ export const getCurrentUser = createServerFn({ method: "GET" }).handler(
       fullName: String(user.get("full_name") ?? ""),
       userType: String(user.get("user_type") ?? ""),
       roles,
-      defaultFactory: user.get("default_factory") ? String(user.get("default_factory")) : null,
+      defaultFactory: user.get("default_factory")
+        ? String(user.get("default_factory"))
+        : null,
       expiresAt: session.expiresAt,
     };
   },
