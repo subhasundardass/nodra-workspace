@@ -1247,17 +1247,19 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       // Buyer credit terms provide the default due date. A supplied
       // due_date takes precedence as an invoice-level override.
       const requestedDueDate = getText(data.due_date);
+      const hasCreditTerms = party.credit_days !== undefined && party.credit_days !== null && party.credit_days !== "";
       const creditDays = Math.max(0, Math.trunc(toNumber(party.credit_days)));
-      const dueDateValue = requestedDueDate || (() => {
+      const calculatedDueDate = hasCreditTerms ? (() => {
         const date = new Date(`${invoiceDate}T00:00:00.000Z`);
         if (!Number.isFinite(date.getTime())) {
           throw new Error("Invoice Date is invalid.");
         }
         date.setUTCDate(date.getUTCDate() + creditDays);
         return date.toISOString().slice(0, 10);
-      })();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDateValue) ||
-          !Number.isFinite(new Date(`${dueDateValue}T00:00:00.000Z`).getTime())) {
+      })() : "";
+      const dueDateValue = requestedDueDate || calculatedDueDate;
+      if (dueDateValue && (!/^\d{4}-\d{2}-\d{2}$/.test(dueDateValue) ||
+          !Number.isFinite(new Date(`${dueDateValue}T00:00:00.000Z`).getTime()))) {
         throw new Error("A valid Due Date is required.");
       }
 
@@ -1269,7 +1271,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         buyer,
         broker,
         invoice_date: invoiceDate,
-        due_date: dueDateValue,
+        due_date: dueDateValue || null,
 
         billing_address: finalBillingAddress,
         shipping_address: finalShippingAddress,
