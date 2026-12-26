@@ -145,27 +145,37 @@ export function registerAppMethods(registry: MethodRegistry): void {
       // allowed lot names only for methods operating on a DocType that links
       // to Lots, avoiding an extra query on unrelated requests.
       const doctype = String(ctx.args?.doctype ?? "").trim();
-      if (doctype) {
+      const methodName = String(ctx.method ?? "");
+      const methodNeedsLotScope = [
+        "stock.get_location_balance",
+        "stock.report.index",
+      ].includes(methodName);
+
+      if (doctype || methodNeedsLotScope) {
         const app = await getNodra();
-        const meta = app.registry.get(doctype);
-        const linksToLots = meta.fields.some((field) => {
-          const options = (field as { options?: string }).options;
-          if (field.fieldtype === "Link" && options === "Lots") return true;
+        let linksToLots = methodNeedsLotScope;
 
-          if (
-            (field.fieldtype === "Table" || field.fieldtype === "Table MultiSelect") &&
-            options
-          ) {
-            const childMeta = app.registry.get(options);
-            return childMeta.fields.some(
-              (childField) =>
-                childField.fieldtype === "Link" &&
-                (childField as { options?: string }).options === "Lots",
-            );
-          }
+        if (doctype) {
+          const meta = app.registry.get(doctype);
+          linksToLots ||= meta.fields.some((field) => {
+            const options = (field as { options?: string }).options;
+            if (field.fieldtype === "Link" && options === "Lots") return true;
 
-          return false;
-        });
+            if (
+              (field.fieldtype === "Table" || field.fieldtype === "Table MultiSelect") &&
+              options
+            ) {
+              const childMeta = app.registry.get(options);
+              return childMeta.fields.some(
+                (childField) =>
+                  childField.fieldtype === "Link" &&
+                  (childField as { options?: string }).options === "Lots",
+              );
+            }
+
+            return false;
+          });
+        }
 
         if (linksToLots) {
           if (assignedFactory) {
