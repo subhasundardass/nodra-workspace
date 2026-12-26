@@ -1,4 +1,5 @@
 import type { UserContext } from './permission';
+import { evaluatePermissionCondition } from './condition';
 
 export interface UserPermissionRule {
   doctype: string;
@@ -108,7 +109,7 @@ export function hasRowPermission(context: RowPermissionContext): boolean {
 
   if (condition && document) {
     try {
-      const result = evaluateCondition(condition, document, user, context.userTerritory);
+      const result = evaluatePermissionCondition(condition, document, user, context.userTerritory);
       if (!result) {
         return false;
       }
@@ -145,26 +146,6 @@ export function hasRowPermission(context: RowPermissionContext): boolean {
   }
 
   return true;
-}
-
-function evaluateCondition(
-  condition: string,
-  document: Record<string, unknown>,
-  user: UserContext,
-  userTerritory?: string,
-): boolean {
-  try {
-    const context = {
-      doc: document,
-      user: { ...user, territory: userTerritory },
-    };
-    const keys = Object.keys(context);
-    const values = Object.values(context);
-    const func = new Function(...keys, `return ${condition}`);
-    return func(...values);
-  } catch {
-    return false;
-  }
 }
 
 export interface GetFilterOptions {
