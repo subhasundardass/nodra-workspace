@@ -63,7 +63,7 @@ function DueRecoveryDashboard() {
         />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard title="Total Buyer Outstanding" value={formatCurrency(totalOutstanding)} description="Net buyer debit balances" icon={IndianRupee} />
-          <MetricCard title="Overdue Amount" value={formatCurrency(overdueAmount)} description="Invoices past their bill date" icon={AlertCircle} />
+          <MetricCard title="Overdue Amount" value={formatCurrency(overdueAmount)} description="Invoices past their due date" icon={AlertCircle} />
           <MetricCard title="Overdue Buyers" value={String(overdueBuyers)} description="Buyers with overdue invoices" icon={Users} />
           <MetricCard title="Open Invoices" value={String(invoices.length)} description="Invoices with an unpaid balance" icon={CalendarClock} />
         </div>
