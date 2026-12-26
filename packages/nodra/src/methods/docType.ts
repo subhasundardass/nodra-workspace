@@ -1,8 +1,7 @@
 import type { MethodRegistry } from "nodra/api/method";
 import type { DocTypeDefinition } from "nodra/core/doctype/schema";
-import { ValidationError } from "../core/errors";
+import { PermissionError, ValidationError } from "../core/errors";
 import { hasPermission } from "../permissions/permission";
-import { PermissionError } from "../core/errors";
 
 interface DocTypeMethodApp {
   registry: {
