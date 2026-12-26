@@ -1255,7 +1255,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         date.setUTCDate(date.getUTCDate() + creditDays);
         return date.toISOString().slice(0, 10);
       })();
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDateValue) ||
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDateValue) ||
           !Number.isFinite(new Date(`${dueDateValue}T00:00:00.000Z`).getTime())) {
         throw new Error("A valid Due Date is required.");
       }
