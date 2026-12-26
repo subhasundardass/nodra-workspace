@@ -35,6 +35,8 @@ export function registerDueRecoveryMethods(registry: MethodRegistry): void {
       const contactType = textValue(data.contact_type);
       const notes = textValue(data.notes);
       const status = textValue(data.status) || "Contacted";
+      const handledBy = textValue(data.handled_by);
+      const assignedTo = textValue(data.assigned_to);
       const promisedAmount = Number(data.promised_amount ?? 0);
 
       if (!buyer) throw new Error("Buyer is required.");
@@ -47,6 +49,10 @@ export function registerDueRecoveryMethods(registry: MethodRegistry): void {
       }
       const validStatuses = ["Not Contacted", "Contacted", "Payment Promised", "Follow-up Required", "Disputed", "Escalated", "Partially Paid", "Recovered"];
       if (!validStatuses.includes(status)) throw new Error("Select a valid recovery status.");
+      const promisedDate = dateValue(data.promised_date, "Promised payment date", true);
+      if (status === "Payment Promised" && promisedAmount > 0 && !promisedDate) {
+        throw new Error("A promised payment date is required when recording a payment promise.");
+      }
 
       const app = await getNodra();
       const buyers = await app.db.query<{ name: string }>(
@@ -57,11 +63,22 @@ export function registerDueRecoveryMethods(registry: MethodRegistry): void {
 
       if (invoice) {
         const invoices = await app.db.query<{ buyer: string }>(
-          `SELECT buyer FROM ${toTableName("SalesInvoice")} WHERE name = $1 LIMIT 1`,
+          `SELECT buyer FROM ${toTableName("SalesInvoice")} WHERE name = $1 AND docstatus = 51 LIMIT 1`,
           [invoice],
         );
         if (!invoices.length || invoices[0].buyer !== buyer) {
           throw new Error("The selected invoice does not belong to this buyer.");
+        }
+      }
+
+      const employeeIds = [handledBy, assignedTo].filter(Boolean);
+      if (employeeIds.length) {
+        const activeUsers = await app.db.query<{ name: string }>(
+          `SELECT name FROM ${toTableName("User")} WHERE enabled = true AND name IN (${employeeIds.map((_, index) => `${index + 1}`).join(", ")})`,
+          employeeIds,
+        );
+        if (activeUsers.length !== new Set(employeeIds).size) {
+          throw new Error("Select valid active employees for recovery assignment.");
         }
       }
 
@@ -75,12 +92,12 @@ export function registerDueRecoveryMethods(registry: MethodRegistry): void {
         contact_date: contactDate,
         contact_type: contactType,
         contact_person: textValue(data.contact_person),
-        handled_by: textValue(data.handled_by) || null,
-        assigned_to: textValue(data.assigned_to) || null,
+        handled_by: handledBy || null,
+        assigned_to: assignedTo || null,
         notes,
         response: textValue(data.response),
         promised_amount: promisedAmount,
-        promised_date: dateValue(data.promised_date, "Promised payment date", true) || null,
+        promised_date: promisedDate || null,
         next_follow_up_date: dateValue(data.next_follow_up_date, "Next follow-up date", true) || null,
         status,
         resolution_notes: textValue(data.resolution_notes),
