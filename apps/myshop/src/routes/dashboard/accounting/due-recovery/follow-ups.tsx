@@ -21,7 +21,7 @@ function RecoveryFollowUps() {
   const { asOfDate, data } = Route.useLoaderData();
   const [search, setSearch] = useState("");
   const [age, setAge] = useState("all");
-  const rows = useMemo(() => (data.records ?? []).map((invoice) => ({ ...invoice, outstanding: outstandingAmount(invoice), overdueDays: daysOverdue(invoice.bill_date, asOfDate) })).filter((row) => {
+  const rows = useMemo(() => (data.records ?? []).map((invoice) => ({ ...invoice, outstanding: outstandingAmount(invoice), overdueDays: daysOverdue(invoice.due_date, asOfDate) })).filter((row) => {
     if (row.outstanding <= 0.01 || row.overdueDays <= 0) return false;
     if (age === "30" && row.overdueDays > 30) return false;
     if (age === "31-60" && (row.overdueDays < 31 || row.overdueDays > 60)) return false;
