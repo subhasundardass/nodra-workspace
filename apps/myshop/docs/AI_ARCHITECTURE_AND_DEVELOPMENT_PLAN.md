@@ -80,16 +80,13 @@ apps/myshop/
 │
 └── src/
     ├── routes/
-    │   └── [AI settings and assistant routes, following
-    │       the current TanStack Router conventions]
+    │   └── dashboard/
+    │       └── [AI routes added here using existing route conventions]
     │
     ├── components/
     │   └── ai/
     │       ├── assistant/
     │       └── settings/
-    │
-    ├── [Use the existing dashboard route structure for AI pages.
-    │   Do not introduce a parallel frontend feature architecture.]
     │
     └── server/
         ├── ai/
