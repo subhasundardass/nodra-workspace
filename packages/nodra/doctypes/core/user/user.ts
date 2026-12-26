@@ -10,7 +10,7 @@
 import { Document } from "../../../src/core/document/document.js";
 import { ValidationError } from "../../../src/core/errors.js";
 import {
-  hashPassword,
+  ensurePasswordHash,
   validatePasswordStrength,
 } from "../../../src/auth/password.js";
 
@@ -73,7 +73,7 @@ export class User extends Document {
       string | undefined;
 
     if ((this.isNew() || this.hasChanged("password")) && password) {
-      const hashedPassword = await hashPassword(password);
+      const hashedPassword = await ensurePasswordHash(password);
       this.set("password", hashedPassword);
     }
   }
