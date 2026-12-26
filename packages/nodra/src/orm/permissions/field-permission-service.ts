@@ -7,6 +7,7 @@ import { PermissionError } from "../errors";
 import type { SessionContext } from "../session-context";
 import type { ListOptions } from "../types";
 import { normalize, type Cond } from "../query/filters";
+import { areValuesEqual } from "../../utils/value-equality";
 
 const AGG =
   /^(count|sum|avg|min|max)\(\s*(distinct\s+)?(\*|[A-Za-z_][A-Za-z0-9_.]*)\s*\)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?$/i;
@@ -250,7 +251,7 @@ export class FieldPermissionService {
           .filter(
             (field) =>
               row[field.fieldname] !== undefined &&
-              !this.sameFieldValue(
+              !areValuesEqual(
                 row[field.fieldname],
                 previous?.[field.fieldname],
               ),
@@ -266,16 +267,6 @@ export class FieldPermissionService {
         });
         this.assertWriteAccess(childMeta, childDoc, changedFields);
       }
-    }
-  }
-
-  private sameFieldValue(left: unknown, right: unknown): boolean {
-    if (Object.is(left, right)) return true;
-    if (left === undefined || right === undefined) return false;
-    try {
-      return JSON.stringify(left) === JSON.stringify(right);
-    } catch {
-      return false;
     }
   }
 
