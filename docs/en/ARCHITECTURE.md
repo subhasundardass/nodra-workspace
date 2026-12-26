@@ -31,7 +31,7 @@ Application route / server function
 
 DocTypes are JSON files under an application's `doctypes/` directory. Framework DocTypes are shipped under `packages/nodra/doctypes/`. The loader recursively reads JSON, parses and validates definitions, injects standard fields, and supports extension files that add fields to an existing DocType. The registry stores definitions in memory and provides lookup and relationship queries.
 
-A definition includes its name and module, field definitions, naming rule, and optional behavior such as permissions, child/single/virtual flags, workflow configuration, and presentation metadata. Fields cover common data types such as `Data`, `Int`, `Currency`, `Date`, `Check`, `Select`, `Link`, `DynamicLink`, `Table`, `JSON`, and attachment fields. The accepted shape and defaults are defined in `src/core/doctype/schema.ts`; consult it when changing the metadata contract.
+A definition includes its name and module, field definitions, naming rule, and optional behavior such as permissions, child/single/virtual flags, workflow configuration, composite `unique_constraints`, and presentation metadata. A composite unique constraint declares two or more required, database-backed fields whose combination must be unique; PostgreSQL enforces it through a generated unique index. Individual fields can continue to use `unique: true` for global uniqueness. Fields cover common data types such as `Data`, `Int`, `Currency`, `Date`, `Check`, `Select`, `Link`, `DynamicLink`, `Table`, `JSON`, and attachment fields. The accepted shape and defaults are defined in `src/core/doctype/schema.ts`; consult it when changing the metadata contract.
 
 ### Documents and controllers
 
@@ -69,7 +69,7 @@ The ORM supports explicit transaction scopes. Calls made through the transaction
 
 ## Database and schema management
 
-`src/database/connection.ts` wraps the `pg` driver and pool. `transaction.ts` provides transaction handling, `query-builder.ts` builds queries, and `schema-sync.ts` generates table, index, and additive column SQL from DocType metadata. Schema generation and schema migration are separate concerns: the CLI migration implementation (`src/cli/migrate.ts`) loads DocTypes, inspects the database, and executes the generated changes. Schema sync does not run automatically as part of `NodraApp.create()`.
+`src/database/connection.ts` wraps the `pg` driver and pool. `transaction.ts` provides transaction handling, `query-builder.ts` builds queries, and `schema-sync.ts` generates table, index, and additive column SQL from DocType metadata. Schema generation and schema migration are separate concerns: the CLI migration implementation (`src/cli/migrate.ts`) loads DocTypes, inspects the database, and executes the generated changes. Schema sync does not run automatically as part of `NodraApp.create()`. Composite unique indexes are created idempotently by the migrator. Removing an existing uniqueness rule is deliberately not inferred from metadata: use an explicit, reviewed SQL migration to remove the legacy constraint/index, after checking existing data.
 
 The ORM in `src/orm/crud.ts` is the primary persistence layer. It provides document CRUD and list/query operations, query filters, naming, transaction support, and optional handling for features such as child tables and permissions. Advanced filters and field selections are also supported through the ORM and `src/api/advanced-query.ts`.
 
