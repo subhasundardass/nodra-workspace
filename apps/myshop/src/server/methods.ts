@@ -125,7 +125,7 @@ export function registerAppMethods(registry: MethodRegistry): void {
   registry.use(authenticate(resolveMethodIdentity));
 
   // 2. Establish ORM session context.
-  registry.use((ctx, next) => {
+  registry.use(async (ctx, next) => {
     const { user, session } = ctx;
 
     if (!user || !session || session.subject.type !== "User") {
