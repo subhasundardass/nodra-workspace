@@ -73,7 +73,7 @@ function CreateLotRoute() {
         ...(isFactoryUser ? { factory: defaultFactory ?? "" } : {}),
       }}
     >
-      {(form) => <LotForm form={form} />}
+      {(form) => <LotForm form={form} factoryRestricted={isFactoryUser} />}
     </DocTypeFormTemplate>
   );
 }
