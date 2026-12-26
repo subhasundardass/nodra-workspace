@@ -62,8 +62,7 @@
       "fieldname": "credit_days",
       "fieldtype": "Int",
       "label": "Credit Period (Days)",
-      "description": "Default buyer credit period used to calculate Sales Invoice due dates. Set 0 for immediate payment.",
-      "default": 0
+      "description": "Default buyer credit period used to calculate Sales Invoice due dates. Set 0 for immediate payment."
     },
     {
       "fieldname": "email",
