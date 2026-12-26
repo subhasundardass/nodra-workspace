@@ -138,8 +138,13 @@ export function registerAppMethods(registry: MethodRegistry): void {
       | undefined;
 
     if (isFactoryUser(user)) {
-      const allowedFactories = assignedFactory ? [assignedFactory] : [];
-      userPermissions = { Factory: allowedFactories };
+      if (!assignedFactory) {
+        throw new Error(
+          "Your user account is not assigned to a Factory. Contact your administrator.",
+        );
+      }
+
+      userPermissions = { Factory: [assignedFactory] };
 
       // Documents linked to Lots need the same factory boundary. Resolve the
       // allowed lot names only for methods operating on a DocType that links
