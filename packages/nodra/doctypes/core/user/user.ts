@@ -14,6 +14,11 @@ import {
   validatePasswordStrength,
 } from "../../../src/auth/password.js";
 
+/** Recognize encoded Argon2 hashes so an existing hash is never hashed again. */
+function isArgon2Hash(value: string): boolean {
+  return /^\$argon2(?:id|i|d)\$/.test(value);
+}
+
 export class User extends Document {
   email!: string;
   first_name!: string;
@@ -27,7 +32,6 @@ export class User extends Document {
    * Before validate: generate full name from first and last name
    */
   override async beforeValidate(): Promise<void> {
-    // Generate full name
     const firstName = (this.get("first_name") ?? this.first_name) as string;
     const lastName = (this.get("last_name") ?? this.last_name) as
       string | undefined;
@@ -39,25 +43,23 @@ export class User extends Document {
   }
 
   /**
-   * Validate: ensure email is valid format and password meets requirements
+   * Validate email and any supplied plain-text password.
    */
   override async validate(): Promise<void> {
     const email = (this.get("email") ?? this.email) as string;
     const password = (this.get("password") ?? this.password) as
       string | undefined;
 
-    // Basic email validation
     if (email && !this.isValidEmail(email)) {
       throw new ValidationError("Invalid email format");
     }
 
-    // Ensure password is set for new users
     if (this.isNew() && !password) {
       throw new ValidationError("Password is required for new users");
     }
 
-    // Validate password strength if password is being set/changed
-    if ((this.isNew() || this.hasChanged("password")) && password) {
+    // Do not validate an already encoded hash as if it were a user password.
+    if (password && !isArgon2Hash(password)) {
       const validation = validatePasswordStrength(password);
       if (!validation.valid) {
         throw new ValidationError(validation.message ?? "Invalid password");
@@ -66,23 +68,23 @@ export class User extends Document {
   }
 
   /**
-   * Before save: hash a new or changed plain-text password exactly once
+   * Persistence safety boundary: never save a plain-text password.
+   *
+   * Do not depend on dirty tracking here. A password may be supplied by an
+   * update path whose previous value was omitted from the loaded document.
+   * Existing Argon2 hashes are preserved and never hashed a second time.
    */
   override async beforeSave(): Promise<void> {
     const password = (this.get("password") ?? this.password) as
       string | undefined;
 
-    if ((this.isNew() || this.hasChanged("password")) && password) {
-      const hashedPassword = await hashPassword(password);
-      this.set("password", hashedPassword);
+    if (password && !isArgon2Hash(password)) {
+      this.set("password", await hashPassword(password));
     }
   }
 
-  /**
-   * Simple email validation
-   */
   private isValidEmail(email: string): boolean {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
     return emailRegex.test(email);
   }
 }
