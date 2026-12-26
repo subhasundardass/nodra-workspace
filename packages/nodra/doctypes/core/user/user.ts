@@ -84,7 +84,7 @@ export class User extends Document {
   }
 
   private isValidEmail(email: string): boolean {
-    const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email);
   }
 }
