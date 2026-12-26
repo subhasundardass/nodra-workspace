@@ -16,6 +16,7 @@ import {
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 import { Printer, Plus } from "lucide-react";
 import { createLotReportColumns } from "@/features/reports/lot/lot-report-columns";
+import { getCurrentUser } from "@/lib/auth-current-user";
 
 type LotRecord = {
   name: string;
@@ -42,25 +43,33 @@ export const Route = createFileRoute("/dashboard/reports/lot/")({
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   loader: async () => {
-    const result = await callMethod<LotListResponse>("lots.report.index", {
-      limit: 1000,
-      offset: 0,
-      sort_order: "desc",
-    });
+    const [result, user] = await Promise.all([
+      callMethod<LotListResponse>("lots.report.index", {
+        limit: 1000,
+        offset: 0,
+        sort_order: "desc",
+      }),
+      getCurrentUser(),
+    ]);
 
     const records: LotRecord[] = (result.documents ?? []).map((lot) => ({
       ...lot,
       total_kgs: Number(lot.bags ?? 0) * Number(lot.net_kg_per_bag ?? 0),
     }));
 
-    return { records };
+    const isFactoryUser = Boolean(user?.roles.includes("Factory Manager"));
+    return {
+      records,
+      isFactoryUser,
+      assignedFactory: isFactoryUser ? user?.defaultFactory ?? null : null,
+    };
   },
 
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  const { records } = Route.useLoaderData();
+  const { records, isFactoryUser, assignedFactory } = Route.useLoaderData();
 
   const navigate = useNavigate();
   const router = useRouter();
@@ -68,14 +77,14 @@ function RouteComponent() {
   const today = new Date().toLocaleDateString("en-CA");
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);
-  const [factory, setFactory] = useState("All");
+  const [factory, setFactory] = useState(isFactoryUser ? assignedFactory ?? "All" : "All");
   const [brand, setBrand] = useState("All");
   const [status, setStatus] = useState("All");
 
   const [appliedFilters, setAppliedFilters] = useState({
     fromDate: today,
     toDate: today,
-    factory: "All",
+    factory: isFactoryUser ? assignedFactory ?? "All" : "All",
     brand: "All",
     status: "All",
   });
@@ -161,14 +170,14 @@ function RouteComponent() {
   const resetFilters = () => {
     setFromDate(today);
     setToDate(today);
-    setFactory("All");
+    setFactory(isFactoryUser ? assignedFactory ?? "All" : "All");
     setBrand("All");
     setStatus("All");
 
     setAppliedFilters({
       fromDate: today,
       toDate: today,
-      factory: "All",
+      factory: isFactoryUser ? assignedFactory ?? "All" : "All",
       brand: "All",
       status: "All",
     });
@@ -227,6 +236,7 @@ function RouteComponent() {
           status={status}
           factories={factories}
           brands={brands}
+          showFactory={!isFactoryUser}
           onFromDateChange={setFromDate}
           onToDateChange={setToDate}
           onFactoryChange={setFactory}
