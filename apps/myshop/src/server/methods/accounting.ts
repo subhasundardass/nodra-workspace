@@ -308,8 +308,8 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       if (new Set(allocations.map((row) => row.invoice)).size !== allocations.length) {
         throw new Error("Allocate each invoice only once per receipt.");
       }
-      if (Math.abs(allocationTotal - amount) > 0.01) {
-        throw new Error("Invoice allocations must equal the amount received.");
+      if (allocationTotal - amount > 0.01) {
+        throw new Error("Total invoice allocation cannot exceed the amount received.");
       }
 
       const app = await getNodra();
