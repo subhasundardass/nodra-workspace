@@ -240,6 +240,9 @@ export function registerOfferLotsMethods(registry: MethodRegistry): void {
         throw new Error("Lot is required.");
       }
 
+      // The requested lot must be visible to the current user's factory scope.
+      await app.orm.getDoc("Lots", lotName);
+
       const offerSheets = await app.orm.getList("OfferSheet", {
         limit: 1000,
         offset: 0,
