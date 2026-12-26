@@ -148,11 +148,24 @@ export function registerAppMethods(registry: MethodRegistry): void {
       if (assignedFactory && doctype) {
         const app = await getNodra();
         const meta = app.registry.get(doctype);
-        const linksToLots = meta.fields.some(
-          (field) =>
-            field.fieldtype === "Link" &&
-            (field as { options?: string }).options === "Lots",
-        );
+        const linksToLots = meta.fields.some((field) => {
+          const options = (field as { options?: string }).options;
+          if (field.fieldtype === "Link" && options === "Lots") return true;
+
+          if (
+            (field.fieldtype === "Table" || field.fieldtype === "Table MultiSelect") &&
+            options
+          ) {
+            const childMeta = app.registry.get(options);
+            return childMeta.fields.some(
+              (childField) =>
+                childField.fieldtype === "Link" &&
+                (childField as { options?: string }).options === "Lots",
+            );
+          }
+
+          return false;
+        });
 
         if (linksToLots) {
           const lots = await app.asSystem(() =>
