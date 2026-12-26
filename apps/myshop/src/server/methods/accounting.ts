@@ -174,6 +174,8 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
                     SELECT SUM(allocation.allocated_amount)
                     FROM ${allocationTable} AS allocation
                     INNER JOIN ${transactionTable} AS receipt ON receipt.name = allocation.parent
+                    INNER JOIN ${invoiceTable} AS allocated_invoice
+                      ON allocated_invoice.name = allocation.invoice AND allocated_invoice.docstatus = 51
                     WHERE receipt.docstatus = 51
                       AND receipt.transaction_type = 'Receipt Entry'
                       AND receipt.transaction_date <= $1
@@ -203,6 +205,8 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
              SELECT SUM(allocation.allocated_amount)
              FROM ${allocationTable} AS allocation
              INNER JOIN ${transactionTable} AS receipt ON receipt.name = allocation.parent
+                    INNER JOIN ${invoiceTable} AS allocated_invoice
+                      ON allocated_invoice.name = allocation.invoice AND allocated_invoice.docstatus = 51
              WHERE receipt.docstatus = 51
                AND receipt.transaction_type = 'Receipt Entry'
                AND receipt.transaction_date <= $1
