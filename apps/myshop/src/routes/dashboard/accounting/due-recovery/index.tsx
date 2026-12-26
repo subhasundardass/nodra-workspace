@@ -37,7 +37,7 @@ function MetricCard({ title, value, description, icon: Icon }: { title: string; 
 function DueRecoveryDashboard() {
   const { asOfDate, data } = Route.useLoaderData();
   const router = useRouter();
-  const invoices = useMemo(() => (data.records ?? []).map((invoice) => ({ ...invoice, outstanding: outstandingAmount(invoice), overdueDays: daysOverdue(invoice.bill_date, asOfDate) })).filter((invoice) => invoice.outstanding > 0.01), [data.records, asOfDate]);
+  const invoices = useMemo(() => (data.records ?? []).map((invoice) => ({ ...invoice, outstanding: outstandingAmount(invoice), overdueDays: daysOverdue(invoice.due_date, asOfDate) })).filter((invoice) => invoice.outstanding > 0.01), [data.records, asOfDate]);
   const totalOutstanding = (data.partyBalances ?? []).reduce((sum, row) => sum + Math.max(0, Number(row.balance ?? 0)), 0);
   const overdueInvoices = invoices.filter((row) => row.overdueDays > 0);
   const overdueAmount = overdueInvoices.reduce((sum, row) => sum + row.outstanding, 0);
