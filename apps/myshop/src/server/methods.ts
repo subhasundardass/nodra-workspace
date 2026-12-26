@@ -145,7 +145,7 @@ export function registerAppMethods(registry: MethodRegistry): void {
       // allowed lot names only for methods operating on a DocType that links
       // to Lots, avoiding an extra query on unrelated requests.
       const doctype = String(ctx.args?.doctype ?? "").trim();
-      if (assignedFactory && doctype) {
+      if (doctype) {
         const app = await getNodra();
         const meta = app.registry.get(doctype);
         const linksToLots = meta.fields.some((field) => {
@@ -168,13 +168,17 @@ export function registerAppMethods(registry: MethodRegistry): void {
         });
 
         if (linksToLots) {
-          const lots = await app.asSystem(() =>
-            app.orm.getList("Lots", {
-              filters: { factory: assignedFactory },
-              fields: ["name"],
-            }),
-          );
-          userPermissions.Lots = lots.map((lot) => lot.name);
+          if (assignedFactory) {
+            const lots = await app.asSystem(() =>
+              app.orm.getList("Lots", {
+                filters: { factory: assignedFactory },
+                fields: ["name"],
+              }),
+            );
+            userPermissions.Lots = lots.map((lot) => lot.name);
+          } else {
+            userPermissions.Lots = [];
+          }
         }
       }
     }
