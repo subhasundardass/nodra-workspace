@@ -50,22 +50,26 @@ async function getLifecycle(
   user: NonNullable<Parameters<typeof hasPermission>[2]>,
 ) {
   const lotName = getName(lot.name);
+  // The caller has already been authorized to read this Lot. The lifecycle
+  // is a read-only projection of records explicitly related to that Lot, so
+  // each stage is fetched through its Lot relationship rather than requiring
+  // a separate top-level DocType read permission.
+  //
+  // This is intentionally contextual: it does not grant direct list/read
+  // access to TeaTesting, OfferSheet, SaleBook, Dispatch, SalesInvoice or
+  // StockLedger. All queries below remain constrained by this Lot (or by
+  // parent records discovered from this Lot).
+  const restricted: string[] = [];
+  const stageReadable: Record<string, boolean> = {
+    TeaTesting: true,
+    OfferSheet: true,
+    SaleBook: true,
+    Dispatch: true,
+    SalesInvoice: true,
+    StockLedger: true,
+  };
   const readable = (doctype: string) =>
     hasPermission(app.registry.get(doctype), "read", user);
-  const restricted: string[] = [];
-  const stageReadable: Record<string, boolean> = {};
-
-  for (const doctype of [
-    "TeaTesting",
-    "OfferSheet",
-    "SaleBook",
-    "Dispatch",
-    "SalesInvoice",
-    "StockLedger",
-  ]) {
-    stageReadable[doctype] = readable(doctype);
-    if (!stageReadable[doctype]) restricted.push(doctype);
-  }
 
   const [testing, sales, stockMovements] = await Promise.all([
     stageReadable.TeaTesting
