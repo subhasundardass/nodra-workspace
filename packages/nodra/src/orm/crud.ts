@@ -38,6 +38,7 @@ export type { SessionContext } from "./session-context";
 
 import { PermissionError, StaleDocumentError, DocStatusError } from "./errors";
 import { getSession } from "./session-context";
+import { ensurePasswordHash } from "../auth/password";
 import { isAdvanced, normalize, type Cond } from "./query/filters";
 
 // ---------------------------------------------------------------------------
@@ -418,6 +419,10 @@ export class ORM {
         .filter((field) => doc.get(field.fieldname) !== undefined)
         .map((field) => field.fieldname),
     );
+
+    // Enforce the User password invariant at the ORM persistence boundary.
+    // This protects callers that construct Documents without the User controller.
+    await this.ensureSensitiveFields(doc, meta);
 
     const withChildren = this.childTables.hasChildren(meta);
     // Audit logging must share the document's transaction.
@@ -1135,6 +1140,7 @@ export class ORM {
 
     if (mode === "update") {
       await this.lifecycleHooks.beforeUpdate(doc);
+      await this.ensureSensitiveFields(doc, meta);
     }
 
     if (mode === "submit") {
@@ -2163,6 +2169,24 @@ export class ORM {
   ): Promise<T> {
     if (this.inTx || !transactional) return fn(this.q); // already in (or no need for) a transaction
     return withTransaction(this.db, fn);
+  }
+
+  /**
+   * Framework-level protection for credential fields. User controllers hash
+   * passwords during lifecycle hooks, but the ORM must also protect direct
+   * Document persistence paths that do not use a controller factory.
+   */
+  private async ensureSensitiveFields(
+    doc: Document,
+    meta: DocTypeDefinition,
+  ): Promise<void> {
+    if (meta.name !== "User") return;
+
+    const password = doc.get("password");
+    if (typeof password !== "string" || password.length === 0) return;
+
+    const hash = await ensurePasswordHash(password);
+    if (hash !== password) doc.set("password", hash);
   }
 
   private workflowTransitionKey(doctype: string, name: string): string {
