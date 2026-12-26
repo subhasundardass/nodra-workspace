@@ -79,6 +79,11 @@ import { Route as DashboardUserNewRouteImport } from './routes/dashboard/user/ne
 import { Route as DashboardAccountingBuyerLedgerIndexRouteImport } from './routes/dashboard/accounting/buyer-ledger/index'
 import { Route as DashboardAccountingBuyerOutstandingIndexRouteImport } from './routes/dashboard/accounting/buyer-outstanding/index'
 import { Route as DashboardAccountingBuyerPaymentIndexRouteImport } from './routes/dashboard/accounting/buyer-payment/index'
+
+import { Route as DashboardAccountingDueRecoveryRouteRouteImport } from './routes/dashboard/accounting/due-recovery/route'
+import { Route as DashboardAccountingDueRecoveryIndexRouteImport } from './routes/dashboard/accounting/due-recovery/index'
+import { Route as DashboardAccountingDueRecoveryFollowUpsRouteImport } from './routes/dashboard/accounting/due-recovery/follow-ups'
+import { Route as DashboardAccountingDueRecoveryReportsRouteImport } from './routes/dashboard/accounting/due-recovery/reports'
 import { Route as DashboardAccountingReceiptEntryIndexRouteImport } from './routes/dashboard/accounting/receipt-entry/index'
 import { Route as DashboardAuctionAllocationsIndexRouteImport } from './routes/dashboard/auction/allocations/index'
 import { Route as DashboardAuctionAllocationsNewRouteImport } from './routes/dashboard/auction/allocations/new'
@@ -213,6 +218,11 @@ const DashboardAccountingBuyerPaymentRouteRoute =
     path: '/buyer-payment',
     getParentRoute: () => DashboardAccountingRouteRoute,
   } as any)
+const DashboardAccountingDueRecoveryRouteRoute = DashboardAccountingDueRecoveryRouteRouteImport.update({
+  id: '/due-recovery',
+  path: '/due-recovery',
+  getParentRoute: () => DashboardAccountingRouteRoute,
+} as any)
 const DashboardBillingIndexRoute = DashboardBillingIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -493,6 +503,21 @@ const DashboardAccountingBuyerPaymentIndexRoute =
     path: '/',
     getParentRoute: () => DashboardAccountingBuyerPaymentRouteRoute,
   } as any)
+const DashboardAccountingDueRecoveryIndexRoute = DashboardAccountingDueRecoveryIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardAccountingDueRecoveryRouteRoute,
+} as any)
+const DashboardAccountingDueRecoveryFollowUpsRoute = DashboardAccountingDueRecoveryFollowUpsRouteImport.update({
+  id: '/follow-ups',
+  path: '/follow-ups',
+  getParentRoute: () => DashboardAccountingDueRecoveryRouteRoute,
+} as any)
+const DashboardAccountingDueRecoveryReportsRoute = DashboardAccountingDueRecoveryReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => DashboardAccountingDueRecoveryRouteRoute,
+} as any)
 const DashboardAccountingReceiptEntryIndexRoute =
   DashboardAccountingReceiptEntryIndexRouteImport.update({
     id: '/receipt-entry/',
@@ -700,9 +725,20 @@ export interface FileRoutesByFullPath {
   '/auth/': typeof AuthIndexRoute
   '/dashboard/accounting/broker-commission': typeof DashboardAccountingBrokerCommissionRouteRoute
   '/dashboard/accounting/broker-ledger': typeof DashboardAccountingBrokerLedgerRouteRoute
+  '/dashboard/accounting/due-recovery': typeof DashboardAccountingDueRecoveryRouteRouteWithChildren
+  '/dashboard/accounting/due-recovery/follow-ups': typeof DashboardAccountingDueRecoveryFollowUpsRoute
+  '/dashboard/accounting/due-recovery/reports': typeof DashboardAccountingDueRecoveryReportsRoute
   '/dashboard/accounting/buyer-ledger': typeof DashboardAccountingBuyerLedgerRouteRouteWithChildren
   '/dashboard/accounting/buyer-outstanding': typeof DashboardAccountingBuyerOutstandingRouteRouteWithChildren
   '/dashboard/accounting/buyer-payment': typeof DashboardAccountingBuyerPaymentRouteRouteWithChildren
+  '/dashboard/accounting/due-recovery': typeof DashboardAccountingDueRecoveryRouteRouteWithChildren
+  '/dashboard/accounting/due-recovery/': typeof DashboardAccountingDueRecoveryIndexRoute
+  '/dashboard/accounting/due-recovery/follow-ups': typeof DashboardAccountingDueRecoveryFollowUpsRoute
+  '/dashboard/accounting/due-recovery/reports': typeof DashboardAccountingDueRecoveryReportsRoute
+  '/dashboard/accounting/due-recovery': typeof DashboardAccountingDueRecoveryRouteRouteWithChildren
+  '/dashboard/accounting/due-recovery/': typeof DashboardAccountingDueRecoveryIndexRoute
+  '/dashboard/accounting/due-recovery/follow-ups': typeof DashboardAccountingDueRecoveryFollowUpsRoute
+  '/dashboard/accounting/due-recovery/reports': typeof DashboardAccountingDueRecoveryReportsRoute
   '/dashboard/reports/invoice': typeof DashboardReportsInvoiceRouteRouteWithChildren
   '/dashboard/reports/lot': typeof DashboardReportsLotRouteRouteWithChildren
   '/dashboard/reports/offer': typeof DashboardReportsOfferRouteRouteWithChildren
@@ -1005,9 +1041,16 @@ export interface FileRouteTypes {
     | '/auth/'
     | '/dashboard/accounting/broker-commission'
     | '/dashboard/accounting/broker-ledger'
+    | '/dashboard/accounting/due-recovery'
+    | '/dashboard/accounting/due-recovery/follow-ups'
+    | '/dashboard/accounting/due-recovery/reports'
     | '/dashboard/accounting/buyer-ledger'
     | '/dashboard/accounting/buyer-outstanding'
     | '/dashboard/accounting/buyer-payment'
+    | '/dashboard/accounting/due-recovery'
+    | '/dashboard/accounting/due-recovery/'
+    | '/dashboard/accounting/due-recovery/follow-ups'
+    | '/dashboard/accounting/due-recovery/reports'
     | '/dashboard/reports/invoice'
     | '/dashboard/reports/lot'
     | '/dashboard/reports/offer'
@@ -1076,6 +1119,9 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/buyer-ledger/'
     | '/dashboard/accounting/buyer-outstanding/'
     | '/dashboard/accounting/buyer-payment/'
+    | '/dashboard/accounting/due-recovery/'
+    | '/dashboard/accounting/due-recovery/follow-ups'
+    | '/dashboard/accounting/due-recovery/reports'
     | '/dashboard/accounting/receipt-entry/'
     | '/dashboard/auction/allocations/'
     | '/dashboard/auction/catalogue-lots/'
@@ -2069,12 +2115,26 @@ const DashboardAccountingBuyerPaymentRouteRouteWithChildren =
     DashboardAccountingBuyerPaymentRouteRouteChildren,
   )
 
+interface DashboardAccountingDueRecoveryRouteRouteChildren {
+  DashboardAccountingDueRecoveryIndexRoute: typeof DashboardAccountingDueRecoveryIndexRoute
+  DashboardAccountingDueRecoveryFollowUpsRoute: typeof DashboardAccountingDueRecoveryFollowUpsRoute
+  DashboardAccountingDueRecoveryReportsRoute: typeof DashboardAccountingDueRecoveryReportsRoute
+}
+const DashboardAccountingDueRecoveryRouteRouteChildren: DashboardAccountingDueRecoveryRouteRouteChildren = {
+  DashboardAccountingDueRecoveryIndexRoute: DashboardAccountingDueRecoveryIndexRoute,
+  DashboardAccountingDueRecoveryFollowUpsRoute: DashboardAccountingDueRecoveryFollowUpsRoute,
+  DashboardAccountingDueRecoveryReportsRoute: DashboardAccountingDueRecoveryReportsRoute,
+}
+const DashboardAccountingDueRecoveryRouteRouteWithChildren =
+  DashboardAccountingDueRecoveryRouteRoute._addFileChildren(DashboardAccountingDueRecoveryRouteRouteChildren)
+
 interface DashboardAccountingRouteRouteChildren {
   DashboardAccountingBrokerCommissionRouteRoute: typeof DashboardAccountingBrokerCommissionRouteRoute
   DashboardAccountingBrokerLedgerRouteRoute: typeof DashboardAccountingBrokerLedgerRouteRoute
   DashboardAccountingBuyerLedgerRouteRoute: typeof DashboardAccountingBuyerLedgerRouteRouteWithChildren
   DashboardAccountingBuyerOutstandingRouteRoute: typeof DashboardAccountingBuyerOutstandingRouteRouteWithChildren
   DashboardAccountingBuyerPaymentRouteRoute: typeof DashboardAccountingBuyerPaymentRouteRouteWithChildren
+  DashboardAccountingDueRecoveryRouteRoute: typeof DashboardAccountingDueRecoveryRouteRouteWithChildren
   DashboardAccountingReceiptEntryIndexRoute: typeof DashboardAccountingReceiptEntryIndexRoute
 }
 
@@ -2090,6 +2150,8 @@ const DashboardAccountingRouteRouteChildren: DashboardAccountingRouteRouteChildr
       DashboardAccountingBuyerOutstandingRouteRouteWithChildren,
     DashboardAccountingBuyerPaymentRouteRoute:
       DashboardAccountingBuyerPaymentRouteRouteWithChildren,
+    DashboardAccountingDueRecoveryRouteRoute:
+      DashboardAccountingDueRecoveryRouteRouteWithChildren,
     DashboardAccountingReceiptEntryIndexRoute:
       DashboardAccountingReceiptEntryIndexRoute,
   }
