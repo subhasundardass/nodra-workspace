@@ -50,7 +50,7 @@ export function registerDocTypeMethods(
   registry.register(
     "nodra.doctype.get",
     async (ctx) => {
-      const doctype = await getReadableDocType(ctx.args.name, ctx.user);
+      const doctype = await getReadableDocType(ctx.args.name, ctx.user ?? undefined);
 
       return { doctype };
     },
