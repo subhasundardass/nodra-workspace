@@ -167,7 +167,7 @@ export function registerAppMethods(registry: MethodRegistry): void {
             if (field.fieldtype === "Link" && options === "Lots") return true;
 
             if (
-              (field.fieldtype === "Table" || field.fieldtype === "Table MultiSelect") &&
+              ((field.fieldtype === "Table" || (field.fieldtype as string) === "Table MultiSelect")) &&
               options
             ) {
               const childMeta = app.registry.get(options);
