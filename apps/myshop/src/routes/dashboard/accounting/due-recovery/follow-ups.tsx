@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { callMethod } from "@/lib/call-method";
 import PageContainer from "@/components/layout/page-container";
 import { GlobalToolbar } from "@/components/toolbar";
 import { daysOverdue, type DueRecoveryResponse, formatCurrency, formatDate, localToday, outstandingAmount } from "@/features/accounting/due-recovery";
@@ -16,8 +17,6 @@ export const Route = createFileRoute("/dashboard/accounting/due-recovery/follow-
   },
   component: RecoveryFollowUps,
 });
-import { callMethod } from "@/lib/call-method";
-
 function RecoveryFollowUps() {
   const { asOfDate, data } = Route.useLoaderData();
   const [search, setSearch] = useState("");
