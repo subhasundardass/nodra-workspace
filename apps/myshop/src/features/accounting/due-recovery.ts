@@ -16,6 +16,7 @@ export type DueRecoveryResponse = {
   buyers: { value: string; label: string }[];
   brokers: { value: string; label: string }[];
   partyBalances: { party: string; party_title: string; balance: number }[];
+  buyerAdvances?: { buyer: string; advance_balance: number }[];
 };
 export function localToday() {
   const date = new Date();
