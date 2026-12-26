@@ -11,7 +11,7 @@ import type { DocTypeRegistry } from "../core/doctype/registry";
 import type { DocTypeDefinition } from "../core/doctype/schema";
 import { Document } from "../core/document/document";
 import { toTableName } from "../core/doctype/naming";
-import { quoteFieldIdentifier } from "./sql-identifier";
+import { isValidFieldIdentifier, quoteFieldIdentifier } from "./sql-identifier";
 import { areValuesEqual } from "../utils/value-equality";
 import { NotFoundError, ValidationError } from "../core/errors";
 import { QueryBuilder } from "../database/query-builder";
@@ -1869,7 +1869,7 @@ export class ORM {
 
   /** Reject anything that is not a plain column name (closes SQL injection in get/setValue). */
   private safeColumn(name: string): string {
-    if (!IDENT.test(name)) throw new Error(`Invalid field name: ${name}`);
+    if (!isValidFieldIdentifier(name)) throw new Error(`Invalid field name: ${name}`);
     return name; // unchanged from original: interpolated as-is
   }
 
@@ -2037,7 +2037,7 @@ export class ORM {
    */
   private ref(meta: DocTypeDefinition, path: string, ctx: Ctx): string {
     const parts = path.split(".");
-    if (!path || parts.some((part) => !IDENT.test(part))) {
+    if (!path || parts.some((part) => !isValidFieldIdentifier(part))) {
       throw new ValidationError(`Invalid field path: ${path}`);
     }
 
