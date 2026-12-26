@@ -6,11 +6,12 @@ export function evaluatePermissionCondition(
   document: Record<string, unknown>,
   user: UserContext,
   userTerritory?: string,
+  includeTerritory = false,
 ): boolean {
   try {
     const context = {
       doc: document,
-      user: userTerritory === undefined ? user : { ...user, territory: userTerritory },
+      user: includeTerritory ? { ...user, territory: userTerritory } : user,
     };
     const keys = Object.keys(context);
     const values = Object.values(context);
