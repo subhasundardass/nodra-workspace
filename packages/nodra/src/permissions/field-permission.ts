@@ -4,27 +4,11 @@ import type {
 } from "../core/doctype/schema";
 import { PermissionError } from "../core/errors";
 import type { UserContext } from "./permission";
+import { evaluatePermissionCondition } from "./condition";
 
 export type { FieldPermissionRule };
 
 type FieldPermissionAction = "read" | "write";
-
-function evaluateCondition(
-  condition: string,
-  document: Record<string, unknown>,
-  user: UserContext,
-): boolean {
-  try {
-    const doc = { doc: document, user };
-    const keys = Object.keys(doc);
-    const values = Object.values(doc);
-
-    const func = new Function(...keys, `return ${condition}`);
-    return func(...values);
-  } catch {
-    return false;
-  }
-}
 
 function matchingRules(
   doctype: DocTypeDefinition,
@@ -50,7 +34,7 @@ function ruleAllowsField(
   // Conditions need a row context. Without one, fail closed.
   if (rule.condition) {
     if (!document || !user) return false;
-    return evaluateCondition(rule.condition, document, user);
+    return evaluatePermissionCondition(rule.condition, document, user);
   }
 
   return true;
