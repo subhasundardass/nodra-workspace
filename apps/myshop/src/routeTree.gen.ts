@@ -64,6 +64,8 @@ import { Route as DashboardReportsLotRouteRouteImport } from './routes/dashboard
 import { Route as DashboardReportsOfferRouteRouteImport } from './routes/dashboard/reports/offer/route'
 import { Route as DashboardReportsSaleRouteRouteImport } from './routes/dashboard/reports/sale/route'
 import { Route as DashboardReportsStockRouteRouteImport } from './routes/dashboard/reports/stock/route'
+import { Route as DashboardReportsReceivableAgeingRouteImport } from './routes/dashboard/reports/receivable-ageing'
+import { Route as DashboardReportsDailyCollectionRouteImport } from './routes/dashboard/reports/daily-collection'
 import { Route as DashboardSalebookIndexRouteImport } from './routes/dashboard/salebook/index'
 import { Route as DashboardSalebookNameRouteImport } from './routes/dashboard/salebook/$name'
 import { Route as DashboardSalebookBatchSaleRouteImport } from './routes/dashboard/salebook/batch-sale'
@@ -420,6 +422,16 @@ const DashboardReportsStockRouteRoute =
     path: '/reports/stock',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const DashboardReportsReceivableAgeingRoute = DashboardReportsReceivableAgeingRouteImport.update({
+  id: '/reports/receivable-ageing',
+  path: '/reports/receivable-ageing',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardReportsDailyCollectionRoute = DashboardReportsDailyCollectionRouteImport.update({
+  id: '/reports/daily-collection',
+  path: '/reports/daily-collection',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardSalebookIndexRoute = DashboardSalebookIndexRouteImport.update({
   id: '/salebook/',
   path: '/salebook/',
@@ -733,6 +745,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/reports/offer': typeof DashboardReportsOfferRouteRouteWithChildren
   '/dashboard/reports/sale': typeof DashboardReportsSaleRouteRouteWithChildren
   '/dashboard/reports/stock': typeof DashboardReportsStockRouteRouteWithChildren
+  '/dashboard/reports/receivable-ageing': typeof DashboardReportsReceivableAgeingRoute
+  '/dashboard/reports/daily-collection': typeof DashboardReportsDailyCollectionRoute
   '/api/method/$methodPath': typeof ApiMethodMethodPathRoute
   '/dashboard/broker/$name': typeof DashboardBrokerNameRoute
   '/dashboard/broker/new': typeof DashboardBrokerNewRoute
@@ -939,6 +953,8 @@ export interface FileRoutesById {
   '/dashboard/reports/offer': typeof DashboardReportsOfferRouteRouteWithChildren
   '/dashboard/reports/sale': typeof DashboardReportsSaleRouteRouteWithChildren
   '/dashboard/reports/stock': typeof DashboardReportsStockRouteRouteWithChildren
+  '/dashboard/reports/receivable-ageing': typeof DashboardReportsReceivableAgeingRoute
+  '/dashboard/reports/daily-collection': typeof DashboardReportsDailyCollectionRoute
   '/api/method/$methodPath': typeof ApiMethodMethodPathRoute
   '/dashboard/broker/$name': typeof DashboardBrokerNameRoute
   '/dashboard/broker/new': typeof DashboardBrokerNewRoute
@@ -1049,6 +1065,8 @@ export interface FileRouteTypes {
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
     | '/dashboard/reports/stock'
+    | '/dashboard/reports/receivable-ageing'
+    | '/dashboard/reports/daily-collection'
     | '/api/method/$methodPath'
     | '/dashboard/broker/$name'
     | '/dashboard/broker/new'
@@ -1229,6 +1247,8 @@ export interface FileRouteTypes {
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
     | '/dashboard/reports/stock'
+    | '/dashboard/reports/receivable-ageing'
+    | '/dashboard/reports/daily-collection'
 
     | '/dashboard/accounting/due-recovery'
     | '/dashboard/accounting/due-recovery/follow-ups'
@@ -1256,6 +1276,8 @@ export interface FileRouteTypes {
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
     | '/dashboard/reports/stock'
+    | '/dashboard/reports/receivable-ageing'
+    | '/dashboard/reports/daily-collection'
     | '/api/method/$methodPath'
     | '/dashboard/broker/$name'
     | '/dashboard/broker/new'
@@ -1739,6 +1761,20 @@ declare module '@tanstack/react-router' {
       path: '/reports/stock'
       fullPath: '/dashboard/reports/stock'
       preLoaderRoute: typeof DashboardReportsStockRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/reports/receivable-ageing': {
+      id: '/dashboard/reports/receivable-ageing'
+      path: '/reports/receivable-ageing'
+      fullPath: '/dashboard/reports/receivable-ageing'
+      preLoaderRoute: typeof DashboardReportsReceivableAgeingRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/reports/daily-collection': {
+      id: '/dashboard/reports/daily-collection'
+      path: '/reports/daily-collection'
+      fullPath: '/dashboard/reports/daily-collection'
+      preLoaderRoute: typeof DashboardReportsDailyCollectionRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/salebook/': {
@@ -2273,6 +2309,8 @@ interface DashboardRouteRouteChildren {
   DashboardReportsOfferRouteRoute: typeof DashboardReportsOfferRouteRouteWithChildren
   DashboardReportsSaleRouteRoute: typeof DashboardReportsSaleRouteRouteWithChildren
   DashboardReportsStockRouteRoute: typeof DashboardReportsStockRouteRouteWithChildren
+  DashboardReportsReceivableAgeingRoute: typeof DashboardReportsReceivableAgeingRoute
+  DashboardReportsDailyCollectionRoute: typeof DashboardReportsDailyCollectionRoute
   DashboardBrokerNameRoute: typeof DashboardBrokerNameRoute
   DashboardBrokerNewRoute: typeof DashboardBrokerNewRoute
   DashboardDispatchNameRoute: typeof DashboardDispatchNameRoute
@@ -2346,6 +2384,8 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardReportsOfferRouteRoute: DashboardReportsOfferRouteRouteWithChildren,
   DashboardReportsSaleRouteRoute: DashboardReportsSaleRouteRouteWithChildren,
   DashboardReportsStockRouteRoute: DashboardReportsStockRouteRouteWithChildren,
+  DashboardReportsReceivableAgeingRoute: DashboardReportsReceivableAgeingRoute,
+  DashboardReportsDailyCollectionRoute: DashboardReportsDailyCollectionRoute,
   DashboardBrokerNameRoute: DashboardBrokerNameRoute,
   DashboardBrokerNewRoute: DashboardBrokerNewRoute,
   DashboardDispatchNameRoute: DashboardDispatchNameRoute,
