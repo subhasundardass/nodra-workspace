@@ -119,9 +119,9 @@ function RouteComponent() {
 
   const filteredRecords = useMemo(() => {
     return records.filter((lot) => {
-      // Date fields may arrive as YYYY-MM-DD or an ISO timestamp. Compare
-      // only the calendar date so the selected To Date is inclusive.
-      const lotDate = String(lot.entry_date ?? "").slice(0, 10);
+      // The report displays Arrival Date, so apply the date range to that
+      // same field. Compare calendar dates only (not timestamp values).
+      const lotDate = String(lot.arrival_date ?? "").slice(0, 10);
 
       if (appliedFilters.fromDate && lotDate < appliedFilters.fromDate) {
         return false;
