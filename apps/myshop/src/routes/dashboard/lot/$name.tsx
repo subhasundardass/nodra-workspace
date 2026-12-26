@@ -91,7 +91,13 @@ function EditLotRoute() {
         }
       }}
     >
-      {(form) => <LotForm form={form} factoryReadOnly={isFactoryUser} />}
+      {(form) => (
+        <LotForm
+          form={form}
+          factoryReadOnly={isFactoryUser}
+          factoryRestricted={isFactoryUser}
+        />
+      )}
     </DocTypeFormTemplate>
   );
 }
