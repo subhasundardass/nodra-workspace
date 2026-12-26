@@ -12,6 +12,7 @@ import type { DocTypeDefinition } from "../core/doctype/schema";
 import { Document } from "../core/document/document";
 import { toTableName } from "../core/doctype/naming";
 import { quoteFieldIdentifier } from "./sql-identifier";
+import { areValuesEqual } from "../utils/value-equality";
 import { NotFoundError, ValidationError } from "../core/errors";
 import { QueryBuilder } from "../database/query-builder";
 import { withTransaction } from "../database/transaction";
@@ -1199,7 +1200,7 @@ export class ORM {
             .filter(
               (field) =>
                 doc.get(field.fieldname) !== undefined &&
-                !this.sameFieldValue(
+                !areValuesEqual(
                   doc.get(field.fieldname),
                   stored![field.fieldname],
                 ),
@@ -1863,16 +1864,6 @@ export class ORM {
         `Cannot ${operation} virtual DocType "${meta.name}": ` +
           `no data provider is configured`,
       );
-    }
-  }
-
-  private sameFieldValue(left: unknown, right: unknown): boolean {
-    if (Object.is(left, right)) return true;
-    if (left === undefined || right === undefined) return false;
-    try {
-      return JSON.stringify(left) === JSON.stringify(right);
-    } catch {
-      return false;
     }
   }
 
