@@ -111,7 +111,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       const lotTable = toTableName("Lots");
       const allocationTable = toTableName("ReceiptAllocation");
       const params: unknown[] = [asOfDate];
-      const [rows, buyers, brokers, partyBalances] = await Promise.all([
+      const [rows, buyers, brokers, partyBalances, buyerAdvances] = await Promise.all([
         app.db.query<Record<string, unknown>>(
           `SELECT invoice.name AS invoice_no, invoice.invoice_date AS bill_date, invoice.due_date,
                   invoice.buyer AS party, party.title AS party_title,
@@ -168,6 +168,56 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
            GROUP BY item.party, party.title
            HAVING SUM(COALESCE(item.debit, 0) - COALESCE(item.credit, 0)) > 0
            ORDER BY party.title ASC`, [asOfDate]),
+        app.db.query<{ buyer: string; advance_balance: number | string }>(
+          `SELECT receipt_item.party AS buyer,
+                  GREATEST(0, COALESCE(SUM(receipt_item.credit), 0) - COALESCE((
+                    SELECT SUM(allocation.allocated_amount)
+                    FROM ${allocationTable} AS allocation
+                    INNER JOIN ${transactionTable} AS receipt ON receipt.name = allocation.parent
+                    WHERE receipt.docstatus = 51
+                      AND receipt.transaction_type = 'Receipt Entry'
+                      AND receipt.transaction_date <= $1
+                      AND allocation.parenttype = 'Transaction'
+                      AND allocation.parentfield = 'allocations'
+                      AND EXISTS (
+                        SELECT 1 FROM ${itemTable} AS receipt_buyer
+                        WHERE receipt_buyer.parent = receipt.name
+                          AND receipt_buyer.parenttype = 'Transaction'
+                          AND receipt_buyer.parentfield = 'items'
+                          AND receipt_buyer.party_type = 'Buyer'
+                          AND receipt_buyer.party = receipt_item.party
+                      )
+                  ), 0)) AS advance_balance
+           FROM ${transactionTable} AS receipt_txn
+           INNER JOIN ${itemTable} AS receipt_item
+             ON receipt_item.parent = receipt_txn.name
+            AND receipt_item.parenttype = 'Transaction'
+            AND receipt_item.parentfield = 'items'
+           WHERE receipt_txn.docstatus = 51
+             AND receipt_txn.transaction_type = 'Receipt Entry'
+             AND receipt_txn.transaction_date <= $1
+             AND receipt_item.party_type = 'Buyer'
+             AND receipt_item.credit > 0
+           GROUP BY receipt_item.party
+           HAVING GREATEST(0, COALESCE(SUM(receipt_item.credit), 0) - COALESCE((
+             SELECT SUM(allocation.allocated_amount)
+             FROM ${allocationTable} AS allocation
+             INNER JOIN ${transactionTable} AS receipt ON receipt.name = allocation.parent
+             WHERE receipt.docstatus = 51
+               AND receipt.transaction_type = 'Receipt Entry'
+               AND receipt.transaction_date <= $1
+               AND allocation.parenttype = 'Transaction'
+               AND allocation.parentfield = 'allocations'
+               AND EXISTS (
+                 SELECT 1 FROM ${itemTable} AS receipt_buyer
+                 WHERE receipt_buyer.parent = receipt.name
+                   AND receipt_buyer.parenttype = 'Transaction'
+                   AND receipt_buyer.parentfield = 'items'
+                   AND receipt_buyer.party_type = 'Buyer'
+                   AND receipt_buyer.party = receipt_item.party
+               )
+           ), 0)) > 0
+           ORDER BY receipt_item.party ASC`, [asOfDate]),
       ]);
 
       return {
@@ -180,6 +230,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
         buyers,
         brokers,
         partyBalances: partyBalances.map((row) => ({ ...row, balance: Number(row.balance ?? 0) })),
+        buyerAdvances: buyerAdvances.map((row) => ({ ...row, advance_balance: Number(row.advance_balance ?? 0) })),
       };
     },
     { requireAuth: true },
