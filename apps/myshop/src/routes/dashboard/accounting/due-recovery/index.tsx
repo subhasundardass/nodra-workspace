@@ -68,6 +68,7 @@ function DueRecoveryDashboard() {
   const collectedPreviousMonth = previousCollections.reduce((sum, row) => sum + Number(row.credit ?? 0), 0);
   const collectionChange = collectedPreviousMonth > 0 ? ((collectedThisMonth - collectedPreviousMonth) / collectedPreviousMonth) * 100 : null;
   const overdueInvoices = invoices.filter((row) => row.overdueDays > 0);
+  const missingDueDateInvoices = invoices.filter((row) => !row.due_date);
   const overdueAmount = overdueInvoices.reduce((sum, row) => sum + row.outstanding, 0);
   const overdueBuyers = new Set(overdueInvoices.map((row) => row.party)).size;
   const promisesDueToday = activities.filter((item) => item.status === "Payment Promised" && item.promised_date === asOfDate);
@@ -97,6 +98,7 @@ function DueRecoveryDashboard() {
           <MetricCard title="Overdue Amount" value={formatCurrency(overdueAmount)} description="Invoices past their due date" icon={AlertCircle} />
           <MetricCard title="Overdue Buyers" value={String(overdueBuyers)} description="Buyers with overdue invoices" icon={Users} />
           <MetricCard title="Open Invoices" value={String(invoices.length)} description="Invoices with an unpaid balance" icon={CalendarClock} />
+          <MetricCard title="Due Date Missing" value={String(missingDueDateInvoices.length)} description="Set buyer terms or invoice due dates" icon={AlertCircle} />
           <MetricCard title="Unallocated Advances" value={formatCurrency(totalAdvances)} description="Buyer receipts not yet allocated to invoices" icon={IndianRupee} />
           <MetricCard title="Collected This Month" value={formatCurrency(collectedThisMonth)} description={collectionChange === null ? "No previous-month baseline" : `${collectionChange >= 0 ? "+" : ""}${collectionChange.toFixed(1)}% vs previous month`} icon={IndianRupee} />
           <MetricCard title="Promises Due Today" value={String(promisesDueToday.length)} description={formatCurrency(promisesDueToday.reduce((sum, item) => sum + Number(item.promised_amount ?? 0), 0)) + " promised"} icon={CalendarClock} />
