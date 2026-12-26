@@ -70,9 +70,17 @@ async function resolveMethodIdentity(
   }
 
   // Resolve user roles.
-  const rawRoles = user.get("roles") as Array<{ role: string }> | undefined;
+  const rawRoles = user.get("roles");
 
-  const roles = rawRoles?.map((item) => typeof item === "string" ? item : item.role).filter(Boolean) ?? [];
+  const roles = Array.isArray(rawRoles)
+    ? rawRoles
+        .map((item) =>
+          typeof item === "string"
+            ? item
+            : (item as { role?: string })?.role,
+        )
+        .filter((role): role is string => typeof role === "string" && role.length > 0)
+    : [];
 
   return {
     user: {
@@ -125,9 +133,38 @@ export function registerAppMethods(registry: MethodRegistry): void {
     }
 
     const assignedFactory = getAssignedFactory(user);
-    const userPermissions = isFactoryUser(user)
-      ? { Factory: assignedFactory ? [assignedFactory] : [] }
-      : undefined;
+    let userPermissions:
+      | { Factory: string[]; Lots?: string[] }
+      | undefined;
+
+    if (isFactoryUser(user)) {
+      const allowedFactories = assignedFactory ? [assignedFactory] : [];
+      userPermissions = { Factory: allowedFactories };
+
+      // Documents linked to Lots need the same factory boundary. Resolve the
+      // allowed lot names only for methods operating on a DocType that links
+      // to Lots, avoiding an extra query on unrelated requests.
+      const doctype = String(ctx.args?.doctype ?? "").trim();
+      if (assignedFactory && doctype) {
+        const app = await getNodra();
+        const meta = app.registry.get(doctype);
+        const linksToLots = meta.fields.some(
+          (field) =>
+            field.fieldtype === "Link" &&
+            (field as { options?: string }).options === "Lots",
+        );
+
+        if (linksToLots) {
+          const lots = await app.asSystem(() =>
+            app.orm.getList("Lots", {
+              filters: { factory: assignedFactory },
+              fields: ["name"],
+            }),
+          );
+          userPermissions.Lots = lots.map((lot) => lot.name);
+        }
+      }
+    }
 
     return runWithSession(
       {
