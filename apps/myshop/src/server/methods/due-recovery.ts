@@ -122,21 +122,34 @@ export function registerDueRecoveryMethods(registry: MethodRegistry): void {
       }
 
       const app = await getNodra();
-      const rows = await app.db.query<Record<string, unknown>>(
-        `SELECT activity.*, party.title AS buyer_title,
-                invoice.invoice_date, invoice.due_date
-         FROM ${toTableName("RecoveryActivity")} AS activity
-         LEFT JOIN ${toTableName("Party")} AS party ON party.name = activity.buyer
-         LEFT JOIN ${toTableName("SalesInvoice")} AS invoice ON invoice.name = activity.invoice
-         ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
-         ORDER BY activity.contact_date DESC, activity.creation DESC
-         LIMIT 500`,
-        params,
-      );
-      return { records: rows.map((row) => ({
-        ...row,
-        promised_amount: Number(row.promised_amount ?? 0),
-      })) };
+      const [rows, users] = await Promise.all([
+        app.db.query<Record<string, unknown>>(
+          `SELECT activity.*, party.title AS buyer_title,
+                  invoice.invoice_date, invoice.due_date,
+                  handled.full_name AS handled_by_name,
+                  assigned.full_name AS assigned_to_name
+           FROM ${toTableName("RecoveryActivity")} AS activity
+           LEFT JOIN ${toTableName("Party")} AS party ON party.name = activity.buyer
+           LEFT JOIN ${toTableName("SalesInvoice")} AS invoice ON invoice.name = activity.invoice
+           LEFT JOIN ${toTableName("User")} AS handled ON handled.name = activity.handled_by
+           LEFT JOIN ${toTableName("User")} AS assigned ON assigned.name = activity.assigned_to
+           ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
+           ORDER BY activity.contact_date DESC, activity.creation DESC
+           LIMIT 500`,
+          params,
+        ),
+        app.db.query<{ name: string; full_name: string; email: string }>(
+          `SELECT name, full_name, email FROM ${toTableName("User")}
+           WHERE enabled = true ORDER BY full_name ASC`,
+        ),
+      ]);
+      return {
+        records: rows.map((row) => ({
+          ...row,
+          promised_amount: Number(row.promised_amount ?? 0),
+        })),
+        users,
+      };
     },
     { requireAuth: true },
   );
