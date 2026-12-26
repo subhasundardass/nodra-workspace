@@ -24,7 +24,7 @@ function RecoveryReports() {
   const [buyer, setBuyer] = useState("All");
   const [broker, setBroker] = useState("All");
   const [applied, setApplied] = useState({ fromDate: "", toDate: asOfDate, buyer: "All", broker: "All" });
-  const rows = useMemo(() => (data.records ?? []).map((invoice) => ({ ...invoice, outstanding: outstandingAmount(invoice), overdueDays: daysOverdue(invoice.bill_date, asOfDate) })).filter((row) => row.outstanding > 0.01 && (!applied.fromDate || row.bill_date >= applied.fromDate) && (!applied.toDate || row.bill_date <= applied.toDate) && (applied.buyer === "All" || row.party === applied.buyer) && (applied.broker === "All" || row.broker === applied.broker)), [data.records, asOfDate, applied]);
+  const rows = useMemo(() => (data.records ?? []).map((invoice) => ({ ...invoice, outstanding: outstandingAmount(invoice), overdueDays: daysOverdue(invoice.due_date, asOfDate) })).filter((row) => row.outstanding > 0.01 && (!applied.fromDate || row.bill_date >= applied.fromDate) && (!applied.toDate || row.bill_date <= applied.toDate) && (applied.buyer === "All" || row.party === applied.buyer) && (applied.broker === "All" || row.broker === applied.broker)), [data.records, asOfDate, applied]);
   const total = rows.reduce((sum, row) => sum + row.outstanding, 0);
   const ageing = [
     { label: "Current", amount: rows.filter((row) => row.overdueDays === 0).reduce((sum, row) => sum + row.outstanding, 0) },
