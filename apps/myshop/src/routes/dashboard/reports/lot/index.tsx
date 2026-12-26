@@ -77,7 +77,9 @@ function RouteComponent() {
   const today = new Date().toLocaleDateString("en-CA");
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);
-  const [factory, setFactory] = useState(isFactoryUser ? assignedFactory ?? "All" : "All");
+  const [factory, setFactory] = useState(
+    isFactoryUser ? assignedFactory ?? "All" : "All",
+  );
   const [brand, setBrand] = useState("All");
   const [status, setStatus] = useState("All");
 
