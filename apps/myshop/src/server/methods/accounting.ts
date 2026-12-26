@@ -69,7 +69,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfDate)) throw new Error("A valid date is required.");
       const app = await getNodra();
       const invoices = await app.db.query<Record<string, unknown>>(
-        `SELECT invoice.name AS invoice, invoice.invoice_date, invoice.grand_total,
+        `SELECT invoice.name AS invoice, invoice.invoice_date, invoice.due_date, invoice.grand_total,
                 invoice.grand_total - COALESCE(SUM(CASE WHEN receipt.docstatus = 51
                   AND receipt.transaction_date <= $2
                   THEN allocation.allocated_amount ELSE 0 END), 0) AS outstanding
@@ -81,7 +81,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
          LEFT JOIN ${toTableName("Transaction")} AS receipt
            ON receipt.name = allocation.parent AND receipt.transaction_type = 'Receipt Entry'
          WHERE invoice.docstatus = 51 AND invoice.buyer = $1 AND invoice.invoice_date <= $2
-         GROUP BY invoice.name, invoice.invoice_date, invoice.grand_total
+         GROUP BY invoice.name, invoice.invoice_date, invoice.due_date, invoice.grand_total
          HAVING invoice.grand_total - COALESCE(SUM(CASE WHEN receipt.docstatus = 51
            AND receipt.transaction_date <= $2
            THEN allocation.allocated_amount ELSE 0 END), 0) > 0
@@ -113,7 +113,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       const params: unknown[] = [asOfDate];
       const [rows, buyers, brokers, partyBalances] = await Promise.all([
         app.db.query<Record<string, unknown>>(
-          `SELECT invoice.name AS invoice_no, invoice.invoice_date AS bill_date,
+          `SELECT invoice.name AS invoice_no, invoice.invoice_date AS bill_date, invoice.due_date,
                   invoice.buyer AS party, party.title AS party_title,
                   invoice.broker, broker.title AS broker_title,
                   (SELECT MIN(lot.factory)
