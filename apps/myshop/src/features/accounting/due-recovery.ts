@@ -1,6 +1,7 @@
 export type DueRecoveryInvoice = {
   invoice_no: string;
   bill_date: string;
+  due_date?: string | null;
   party: string;
   party_title?: string;
   broker?: string;
@@ -20,8 +21,9 @@ export function localToday() {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
-export function daysOverdue(invoiceDate: string, asOfDate: string) {
-  const start = new Date(`${String(invoiceDate).slice(0, 10)}T00:00:00Z`).getTime();
+export function daysOverdue(dueDate: string | null | undefined, asOfDate: string) {
+  if (!dueDate) return 0;
+  const start = new Date(`${String(dueDate).slice(0, 10)}T00:00:00Z`).getTime();
   const end = new Date(`${asOfDate}T00:00:00Z`).getTime();
   return Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, Math.floor((end - start) / 86_400_000)) : 0;
 }
