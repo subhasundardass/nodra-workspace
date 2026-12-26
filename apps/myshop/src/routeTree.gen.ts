@@ -725,20 +725,9 @@ export interface FileRoutesByFullPath {
   '/auth/': typeof AuthIndexRoute
   '/dashboard/accounting/broker-commission': typeof DashboardAccountingBrokerCommissionRouteRoute
   '/dashboard/accounting/broker-ledger': typeof DashboardAccountingBrokerLedgerRouteRoute
-  '/dashboard/accounting/due-recovery': typeof DashboardAccountingDueRecoveryRouteRouteWithChildren
-  '/dashboard/accounting/due-recovery/follow-ups': typeof DashboardAccountingDueRecoveryFollowUpsRoute
-  '/dashboard/accounting/due-recovery/reports': typeof DashboardAccountingDueRecoveryReportsRoute
   '/dashboard/accounting/buyer-ledger': typeof DashboardAccountingBuyerLedgerRouteRouteWithChildren
   '/dashboard/accounting/buyer-outstanding': typeof DashboardAccountingBuyerOutstandingRouteRouteWithChildren
   '/dashboard/accounting/buyer-payment': typeof DashboardAccountingBuyerPaymentRouteRouteWithChildren
-  '/dashboard/accounting/due-recovery': typeof DashboardAccountingDueRecoveryRouteRouteWithChildren
-  '/dashboard/accounting/due-recovery/': typeof DashboardAccountingDueRecoveryIndexRoute
-  '/dashboard/accounting/due-recovery/follow-ups': typeof DashboardAccountingDueRecoveryFollowUpsRoute
-  '/dashboard/accounting/due-recovery/reports': typeof DashboardAccountingDueRecoveryReportsRoute
-  '/dashboard/accounting/due-recovery': typeof DashboardAccountingDueRecoveryRouteRouteWithChildren
-  '/dashboard/accounting/due-recovery/': typeof DashboardAccountingDueRecoveryIndexRoute
-  '/dashboard/accounting/due-recovery/follow-ups': typeof DashboardAccountingDueRecoveryFollowUpsRoute
-  '/dashboard/accounting/due-recovery/reports': typeof DashboardAccountingDueRecoveryReportsRoute
   '/dashboard/reports/invoice': typeof DashboardReportsInvoiceRouteRouteWithChildren
   '/dashboard/reports/lot': typeof DashboardReportsLotRouteRouteWithChildren
   '/dashboard/reports/offer': typeof DashboardReportsOfferRouteRouteWithChildren
@@ -825,6 +814,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/reports/offer/': typeof DashboardReportsOfferIndexRoute
   '/dashboard/reports/sale/': typeof DashboardReportsSaleIndexRoute
   '/dashboard/reports/stock/': typeof DashboardReportsStockIndexRoute
+  '/dashboard/accounting/due-recovery': typeof DashboardAccountingDueRecoveryRouteRouteWithChildren
+  '/dashboard/accounting/due-recovery/': typeof DashboardAccountingDueRecoveryIndexRoute
+  '/dashboard/accounting/due-recovery/follow-ups': typeof DashboardAccountingDueRecoveryFollowUpsRoute
+  '/dashboard/accounting/due-recovery/reports': typeof DashboardAccountingDueRecoveryReportsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -919,6 +912,9 @@ export interface FileRoutesByTo {
   '/dashboard/reports/offer': typeof DashboardReportsOfferIndexRoute
   '/dashboard/reports/sale': typeof DashboardReportsSaleIndexRoute
   '/dashboard/reports/stock': typeof DashboardReportsStockIndexRoute
+  '/dashboard/accounting/due-recovery': typeof DashboardAccountingDueRecoveryIndexRoute
+  '/dashboard/accounting/due-recovery/follow-ups': typeof DashboardAccountingDueRecoveryFollowUpsRoute
+  '/dashboard/accounting/due-recovery/reports': typeof DashboardAccountingDueRecoveryReportsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -1024,6 +1020,10 @@ export interface FileRoutesById {
   '/dashboard/reports/offer/': typeof DashboardReportsOfferIndexRoute
   '/dashboard/reports/sale/': typeof DashboardReportsSaleIndexRoute
   '/dashboard/reports/stock/': typeof DashboardReportsStockIndexRoute
+  '/dashboard/accounting/due-recovery': typeof DashboardAccountingDueRecoveryRouteRouteWithChildren
+  '/dashboard/accounting/due-recovery/': typeof DashboardAccountingDueRecoveryIndexRoute
+  '/dashboard/accounting/due-recovery/follow-ups': typeof DashboardAccountingDueRecoveryFollowUpsRoute
+  '/dashboard/accounting/due-recovery/reports': typeof DashboardAccountingDueRecoveryReportsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -1041,16 +1041,9 @@ export interface FileRouteTypes {
     | '/auth/'
     | '/dashboard/accounting/broker-commission'
     | '/dashboard/accounting/broker-ledger'
-    | '/dashboard/accounting/due-recovery'
-    | '/dashboard/accounting/due-recovery/follow-ups'
-    | '/dashboard/accounting/due-recovery/reports'
     | '/dashboard/accounting/buyer-ledger'
     | '/dashboard/accounting/buyer-outstanding'
     | '/dashboard/accounting/buyer-payment'
-    | '/dashboard/accounting/due-recovery'
-    | '/dashboard/accounting/due-recovery/'
-    | '/dashboard/accounting/due-recovery/follow-ups'
-    | '/dashboard/accounting/due-recovery/reports'
     | '/dashboard/reports/invoice'
     | '/dashboard/reports/lot'
     | '/dashboard/reports/offer'
@@ -1119,9 +1112,6 @@ export interface FileRouteTypes {
     | '/dashboard/accounting/buyer-ledger/'
     | '/dashboard/accounting/buyer-outstanding/'
     | '/dashboard/accounting/buyer-payment/'
-    | '/dashboard/accounting/due-recovery/'
-    | '/dashboard/accounting/due-recovery/follow-ups'
-    | '/dashboard/accounting/due-recovery/reports'
     | '/dashboard/accounting/receipt-entry/'
     | '/dashboard/auction/allocations/'
     | '/dashboard/auction/catalogue-lots/'
@@ -1140,6 +1130,11 @@ export interface FileRouteTypes {
     | '/dashboard/reports/offer/'
     | '/dashboard/reports/sale/'
     | '/dashboard/reports/stock/'
+
+    | '/dashboard/accounting/due-recovery'
+    | '/dashboard/accounting/due-recovery/'
+    | '/dashboard/accounting/due-recovery/follow-ups'
+    | '/dashboard/accounting/due-recovery/reports'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -1234,6 +1229,10 @@ export interface FileRouteTypes {
     | '/dashboard/reports/offer'
     | '/dashboard/reports/sale'
     | '/dashboard/reports/stock'
+
+    | '/dashboard/accounting/due-recovery'
+    | '/dashboard/accounting/due-recovery/follow-ups'
+    | '/dashboard/accounting/due-recovery/reports'
   id:
     | '__root__'
     | '/'
@@ -1339,6 +1338,10 @@ export interface FileRouteTypes {
     | '/dashboard/reports/sale/'
     | '/dashboard/reports/stock/'
   fileRoutesById: FileRoutesById
+    | '/dashboard/accounting/due-recovery'
+    | '/dashboard/accounting/due-recovery/'
+    | '/dashboard/accounting/due-recovery/follow-ups'
+    | '/dashboard/accounting/due-recovery/reports'
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
