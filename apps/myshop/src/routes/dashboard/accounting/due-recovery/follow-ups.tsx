@@ -17,6 +17,10 @@ type RecoveryActivity = {
   contact_date: string;
   contact_type: string;
   contact_person?: string;
+  handled_by?: string;
+  handled_by_name?: string;
+  assigned_to?: string;
+  assigned_to_name?: string;
   notes: string;
   response?: string;
   promised_amount?: number;
@@ -25,9 +29,13 @@ type RecoveryActivity = {
   status: string;
 };
 
+type RecoveryUser = { name: string; full_name: string; email: string };
+
 type ActivityForm = {
   buyer: string;
   invoice: string;
+  handled_by: string;
+  assigned_to: string;
   contact_type: string;
   contact_person: string;
   notes: string;
@@ -48,16 +56,16 @@ export const Route = createFileRoute("/dashboard/accounting/due-recovery/follow-
     const asOfDate = localToday();
     const [data, activityData] = await Promise.all([
       callMethod<DueRecoveryResponse>("accounting.get_buyer_outstanding_report", { as_of_date: asOfDate, buyer: "All", broker: "All" }),
-      callMethod<{ records: RecoveryActivity[] }>("accounting.get_recovery_activities", {}),
+      callMethod<{ records: RecoveryActivity[]; users: RecoveryUser[] }>("accounting.get_recovery_activities", {}),
     ]);
-    return { asOfDate, data, activities: activityData.records ?? [] };
+    return { asOfDate, data, activities: activityData.records ?? [], users: activityData.users ?? [] };
   },
   component: RecoveryFollowUps,
 });
 
 function RecoveryFollowUps() {
   const router = useRouter();
-  const { asOfDate, data, activities } = Route.useLoaderData();
+  const { asOfDate, data, activities, users } = Route.useLoaderData();
   const [search, setSearch] = useState("");
   const [age, setAge] = useState("all");
   const [form, setForm] = useState<ActivityForm>({ ...emptyForm, buyer: data.buyers[0]?.value ?? "" });
@@ -132,6 +140,8 @@ function RecoveryFollowUps() {
             <label className="space-y-1.5 text-sm"><span className="font-medium">Related Invoice</span><select value={form.invoice} onChange={(e) => updateForm("invoice", e.target.value)} className="h-[var(--ui-control-md)] w-full rounded-md border bg-background px-3"><option value="">Buyer account / multiple invoices</option>{buyerInvoices.map((invoice) => <option key={invoice.invoice_no} value={invoice.invoice_no}>{invoice.invoice_no} · {formatCurrency(outstandingAmount(invoice))}</option>)}</select></label>
             <label className="space-y-1.5 text-sm"><span className="font-medium">Contact Type *</span><select value={form.contact_type} onChange={(e) => updateForm("contact_type", e.target.value)} className="h-[var(--ui-control-md)] w-full rounded-md border bg-background px-3">{["Phone","Visit","Email","WhatsApp","Other"].map((v) => <option key={v}>{v}</option>)}</select></label>
             <label className="space-y-1.5 text-sm"><span className="font-medium">Contact Person</span><Input value={form.contact_person} onChange={(e) => updateForm("contact_person", e.target.value)} placeholder="Person spoken to" /></label>
+            <label className="space-y-1.5 text-sm"><span className="font-medium">Handled By</span><select value={form.handled_by} onChange={(e) => updateForm("handled_by", e.target.value)} className="h-[var(--ui-control-md)] w-full rounded-md border bg-background px-3"><option value="">Select employee</option>{users.map((user) => <option key={user.name} value={user.name}>{user.full_name || user.email}</option>)}</select></label>
+            <label className="space-y-1.5 text-sm"><span className="font-medium">Next Action Owner</span><select value={form.assigned_to} onChange={(e) => updateForm("assigned_to", e.target.value)} className="h-[var(--ui-control-md)] w-full rounded-md border bg-background px-3"><option value="">Unassigned</option>{users.map((user) => <option key={user.name} value={user.name}>{user.full_name || user.email}</option>)}</select></label>
             <label className="space-y-1.5 text-sm"><span className="font-medium">Recovery Status</span><select value={form.status} onChange={(e) => updateForm("status", e.target.value)} className="h-[var(--ui-control-md)] w-full rounded-md border bg-background px-3">{["Contacted","Payment Promised","Follow-up Required","Disputed","Escalated","Partially Paid","Recovered"].map((v) => <option key={v}>{v}</option>)}</select></label>
             <label className="space-y-1.5 text-sm"><span className="font-medium">Promised Amount</span><Input type="number" min="0" step="0.01" value={form.promised_amount} onChange={(e) => updateForm("promised_amount", e.target.value)} /></label>
             <label className="space-y-1.5 text-sm"><span className="font-medium">Promised Payment Date</span><Input type="date" value={form.promised_date} onChange={(e) => updateForm("promised_date", e.target.value)} /></label>
@@ -148,7 +158,7 @@ function RecoveryFollowUps() {
             <div className="flex flex-wrap items-center justify-between gap-2"><div className="font-medium">{activity.buyer_title || activity.buyer} <span className="font-normal text-muted-foreground">· {activity.contact_type}</span></div><Badge variant={activity.status === "Escalated" || activity.status === "Disputed" ? "destructive" : "secondary"}>{activity.status}</Badge></div>
             <p className="whitespace-pre-wrap text-sm">{activity.notes}</p>
             {activity.response && <p className="text-sm text-muted-foreground">Buyer response: {activity.response}</p>}
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>{formatDate(String(activity.contact_date).slice(0, 10))}</span>{activity.invoice && <span>Invoice: {activity.invoice}</span>}{Number(activity.promised_amount) > 0 && <span>Promise: {formatCurrency(Number(activity.promised_amount))}</span>}{activity.promised_date && <span>Promised: {formatDate(activity.promised_date)}</span>}{activity.next_follow_up_date && <span>Next follow-up: {formatDate(activity.next_follow_up_date)}</span>}</div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>{formatDate(String(activity.contact_date).slice(0, 10))}</span>{activity.invoice && <span>Invoice: {activity.invoice}</span>}{activity.handled_by_name && <span>Handled by: {activity.handled_by_name}</span>}{activity.assigned_to_name && <span>Next owner: {activity.assigned_to_name}</span>}{Number(activity.promised_amount) > 0 && <span>Promise: {formatCurrency(Number(activity.promised_amount))}</span>}{activity.promised_date && <span>Promised: {formatDate(activity.promised_date)}</span>}{activity.next_follow_up_date && <span>Next follow-up: {formatDate(activity.next_follow_up_date)}</span>}</div>
           </article>)}</div> : <p className="py-6 text-center text-sm text-muted-foreground">No recovery interactions recorded yet.</p>}
         </section>
 
