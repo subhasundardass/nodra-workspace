@@ -8,7 +8,6 @@
 import type { MethodRegistry } from "nodra";
 import {
   hasPermission,
-  NotFoundError,
   PermissionError,
   ValidationError,
 } from "nodra";
