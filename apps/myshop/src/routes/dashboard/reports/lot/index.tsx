@@ -38,6 +38,14 @@ type LotListResponse = {
   total_count?: number;
 };
 
+function getTodayDate(): string {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export const Route = createFileRoute("/dashboard/reports/lot/")({
   pendingMs: 0,
   pendingMinMs: 300,
@@ -74,9 +82,9 @@ function RouteComponent() {
   const navigate = useNavigate();
   const router = useRouter();
 
-  // Empty dates mean no date restriction, so the report opens with all lots.
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  // Default both date filters to the current local date.
+  const [fromDate, setFromDate] = useState(getTodayDate);
+  const [toDate, setToDate] = useState(getTodayDate);
   const [factory, setFactory] = useState(
     isFactoryUser ? assignedFactory ?? "All" : "All",
   );
@@ -84,8 +92,8 @@ function RouteComponent() {
   const [status, setStatus] = useState("All");
 
   const [appliedFilters, setAppliedFilters] = useState({
-    fromDate: "",
-    toDate: "",
+    fromDate: getTodayDate(),
+    toDate: getTodayDate(),
     factory: isFactoryUser ? assignedFactory ?? "All" : "All",
     brand: "All",
     status: "All",
@@ -111,11 +119,15 @@ function RouteComponent() {
 
   const filteredRecords = useMemo(() => {
     return records.filter((lot) => {
-      if (appliedFilters.fromDate && lot.entry_date < appliedFilters.fromDate) {
+      // Date fields may arrive as YYYY-MM-DD or an ISO timestamp. Compare
+      // only the calendar date so the selected To Date is inclusive.
+      const lotDate = String(lot.entry_date ?? "").slice(0, 10);
+
+      if (appliedFilters.fromDate && lotDate < appliedFilters.fromDate) {
         return false;
       }
 
-      if (appliedFilters.toDate && lot.entry_date > appliedFilters.toDate) {
+      if (appliedFilters.toDate && lotDate > appliedFilters.toDate) {
         return false;
       }
 
@@ -170,8 +182,9 @@ function RouteComponent() {
   };
 
   const resetFilters = () => {
-    setFromDate("");
-    setToDate("");
+    const today = getTodayDate();
+    setFromDate(today);
+    setToDate(today);
     setFactory(isFactoryUser ? assignedFactory ?? "All" : "All");
     setBrand("All");
     setStatus("All");
