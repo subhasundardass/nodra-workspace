@@ -8,7 +8,7 @@ import { GlobalToolbar } from "@/components/toolbar";
 import { callMethod } from "@/lib/call-method";
 import { daysOverdue, type DueRecoveryResponse, formatCurrency, formatDate, localToday, outstandingAmount } from "@/features/accounting/due-recovery";
 
-type CollectionReport = { records: { transaction_date: string; credit: number }[] };
+type CollectionReport = { records: { transaction_date: string; credit: number; received_by_name?: string }[] };
 
 type RecoveryActivityReport = {
   name: string;
@@ -61,10 +61,10 @@ function RecoveryReports() {
   const missedPromises = paymentPromises.filter((item) => item.promised_date && item.promised_date < asOfDate);
   const disputedActivities = activities.filter((item) => item.status === "Disputed" || item.status === "Escalated");
   const employeeRows = useMemo(() => {
-    const grouped = new Map<string, { employee: string; interactions: number; promises: number; promisedAmount: number }>();
+    const grouped = new Map<string, { employee: string; interactions: number; promises: number; promisedAmount: number; collected: number }>();
     for (const item of activities) {
       const employee = item.handled_by_name || "Unassigned";
-      const row = grouped.get(employee) ?? { employee, interactions: 0, promises: 0, promisedAmount: 0 };
+      const row = grouped.get(employee) ?? { employee, interactions: 0, promises: 0, promisedAmount: 0, collected: 0 };
       row.interactions += 1;
       if (item.status === "Payment Promised") {
         row.promises += 1;
@@ -72,8 +72,14 @@ function RecoveryReports() {
       }
       grouped.set(employee, row);
     }
+    for (const receipt of collections) {
+      const employee = receipt.received_by_name || "Unassigned";
+      const row = grouped.get(employee) ?? { employee, interactions: 0, promises: 0, promisedAmount: 0, collected: 0 };
+      row.collected += Number(receipt.credit ?? 0);
+      grouped.set(employee, row);
+    }
     return [...grouped.values()].sort((a, b) => b.interactions - a.interactions);
-  }, [activities]);
+  }, [activities, collections]);
   const ageing = [
     { label: "Current", amount: rows.filter((row) => row.overdueDays === 0).reduce((sum, row) => sum + row.outstanding, 0) },
     { label: "1–30 days", amount: rows.filter((row) => row.overdueDays >= 1 && row.overdueDays <= 30).reduce((sum, row) => sum + row.outstanding, 0) },
@@ -141,7 +147,7 @@ function RecoveryReports() {
         </section>
         <section className="overflow-hidden rounded-lg border bg-card">
           <div className="border-b px-4 py-3"><h2 className="font-semibold">Employee-wise Recovery Activity</h2><p className="text-xs text-muted-foreground">Interaction and payment-promise activity by assigned employee.</p></div>
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr className="text-left text-xs text-muted-foreground"><th className="px-4 py-3">Employee</th><th className="px-4 py-3 text-right">Interactions</th><th className="px-4 py-3 text-right">Promises</th><th className="px-4 py-3 text-right">Promised Amount</th></tr></thead><tbody>{employeeRows.map((row) => <tr key={row.employee} className="border-b odd:bg-muted/30 last:border-0"><td className="px-4 py-3">{row.employee}</td><td className="px-4 py-3 text-right tabular-nums">{row.interactions}</td><td className="px-4 py-3 text-right tabular-nums">{row.promises}</td><td className="px-4 py-3 text-right tabular-nums">{formatCurrency(row.promisedAmount)}</td></tr>)}{!employeeRows.length && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">No employee activity recorded.</td></tr>}</tbody></table></div>
+          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr className="text-left text-xs text-muted-foreground"><th className="px-4 py-3">Employee</th><th className="px-4 py-3 text-right">Interactions</th><th className="px-4 py-3 text-right">Promises</th><th className="px-4 py-3 text-right">Promised Amount</th><th className="px-4 py-3 text-right">Collections This Month</th></tr></thead><tbody>{employeeRows.map((row) => <tr key={row.employee} className="border-b odd:bg-muted/30 last:border-0"><td className="px-4 py-3">{row.employee}</td><td className="px-4 py-3 text-right tabular-nums">{row.interactions}</td><td className="px-4 py-3 text-right tabular-nums">{row.promises}</td><td className="px-4 py-3 text-right tabular-nums">{formatCurrency(row.promisedAmount)}</td><td className="px-4 py-3 text-right tabular-nums">{formatCurrency(row.collected)}</td></tr>)}{!employeeRows.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">No employee activity recorded.</td></tr>}</tbody></table></div>
         </section>
         <div className="grid gap-3 xl:grid-cols-2">
           <section className="overflow-hidden rounded-lg border bg-card"><div className="border-b px-4 py-3"><h2 className="font-semibold">Ageing Summary</h2></div><table className="w-full text-sm"><tbody>{ageing.map((item) => <tr key={item.label} className="border-b last:border-0"><td className="px-4 py-3">{item.label}</td><td className="px-4 py-3 text-right font-medium tabular-nums">{formatCurrency(item.amount)}</td></tr>)}</tbody></table></section>
