@@ -68,6 +68,7 @@ function RecoveryFollowUps() {
   const { asOfDate, data, activities, users } = Route.useLoaderData();
   const [search, setSearch] = useState("");
   const [age, setAge] = useState("all");
+  const [profileBuyer, setProfileBuyer] = useState("All");
   const [form, setForm] = useState<ActivityForm>({ ...emptyForm, buyer: data.buyers[0]?.value ?? "" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -83,6 +84,12 @@ function RecoveryFollowUps() {
     return !query || [row.invoice_no, row.party, row.party_title, row.broker_title].some((value) => String(value ?? "").toLowerCase().includes(query));
   }).sort((a, b) => b.overdueDays - a.overdueDays), [data.records, asOfDate, age, search]);
   const total = rows.reduce((sum, row) => sum + row.outstanding, 0);
+  const profileInvoices = data.records.filter((row) => profileBuyer === "All" || row.party === profileBuyer).map((row) => ({ ...row, outstanding: outstandingAmount(row), overdueDays: daysOverdue(row.due_date, asOfDate) })).filter((row) => row.outstanding > 0.01);
+  const profileOutstanding = profileInvoices.reduce((sum, row) => sum + row.outstanding, 0);
+  const profileOverdue = profileInvoices.filter((row) => row.overdueDays > 0).reduce((sum, row) => sum + row.outstanding, 0);
+  const profileAdvance = (data.buyerAdvances ?? []).filter((row) => profileBuyer === "All" || row.buyer === profileBuyer).reduce((sum, row) => sum + Number(row.advance_balance ?? 0), 0);
+  const profileActivities = activities.filter((item) => profileBuyer === "All" || item.buyer === profileBuyer);
+  const lastActivity = profileActivities[0];
   const buyerInvoices = data.records.filter((row) => row.party === form.buyer && outstandingAmount(row) > 0.01);
 
   const updateForm = (key: keyof ActivityForm, value: string) => {
@@ -127,6 +134,18 @@ function RecoveryFollowUps() {
           <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">Follow-up outstanding</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatCurrency(total)}</p></div>
           <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">Recorded interactions</p><p className="mt-1 text-xl font-semibold tabular-nums">{activities.length}</p></div>
         </div>
+
+        <section className="space-y-4 rounded-lg border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Buyer Recovery Profile</h2><p className="text-sm text-muted-foreground">Invoice exposure, advances and latest recovery contact.</p></div><select value={profileBuyer} onChange={(e) => setProfileBuyer(e.target.value)} className="h-[var(--ui-control-md)] w-full rounded-md border bg-background px-3 text-sm sm:w-64"><option value="All">All buyers</option>{data.buyers.map((buyer) => <option key={buyer.value} value={buyer.value}>{buyer.label}</option>)}</select></div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-md bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Invoice Outstanding</p><p className="mt-1 text-lg font-semibold tabular-nums">{formatCurrency(profileOutstanding)}</p></div>
+            <div className="rounded-md bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Overdue Exposure</p><p className="mt-1 text-lg font-semibold tabular-nums">{formatCurrency(profileOverdue)}</p></div>
+            <div className="rounded-md bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Unallocated Advance</p><p className="mt-1 text-lg font-semibold tabular-nums">{formatCurrency(profileAdvance)}</p></div>
+            <div className="rounded-md bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Last Contact</p><p className="mt-1 text-sm font-semibold">{lastActivity ? formatDate(String(lastActivity.contact_date).slice(0,10)) : "No contact recorded"}</p></div>
+          </div>
+          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr className="text-left text-xs text-muted-foreground"><th className="px-3 py-2">Invoice</th><th className="px-3 py-2">Buyer</th><th className="px-3 py-2">Due Date</th><th className="px-3 py-2 text-right">Outstanding</th><th className="px-3 py-2 text-right">Overdue</th></tr></thead><tbody>{profileInvoices.slice(0,12).map((row) => <tr key={row.invoice_no} className="border-b odd:bg-muted/30 last:border-0"><td className="px-3 py-2 font-medium">{row.invoice_no}</td><td className="px-3 py-2">{row.party_title || row.party}</td><td className="px-3 py-2">{row.due_date ? formatDate(row.due_date) : "Not set"}</td><td className="px-3 py-2 text-right tabular-nums">{formatCurrency(row.outstanding)}</td><td className="px-3 py-2 text-right">{row.overdueDays > 0 ? `${row.overdueDays} days` : "—"}</td></tr>)}{!profileInvoices.length && <tr><td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">No outstanding invoices for this selection.</td></tr>}</tbody></table></div>
+          <p className="text-xs text-muted-foreground">{profileActivities.length} recovery interactions recorded for this selection.</p>
+        </section>
 
         <section className="space-y-4 rounded-lg border bg-card p-4">
           <div>
