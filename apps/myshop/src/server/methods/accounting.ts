@@ -257,6 +257,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       const transactionTable = toTableName("Transaction");
       const itemTable = toTableName("TransactionItem");
       const partyTable = toTableName("Party");
+      const userTable = toTableName("User");
       const params: unknown[] = [];
       const conditions = [
         "txn.docstatus = 51",
@@ -284,14 +285,16 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       const [rows, buyerRows] = await Promise.all([
         app.db.query<Record<string, unknown>>(
           `SELECT txn.name AS transaction, txn.transaction_date, txn.transaction_type,
-                  txn.reference_name, txn.description, item.party AS buyer,
-                  party.title AS buyer_title, item.debit, item.credit
+                  txn.reference_name, txn.description, txn.owner AS received_by,
+                  received_by_user.full_name AS received_by_name,
+                  item.party AS buyer, party.title AS buyer_title, item.debit, item.credit
            FROM ${transactionTable} AS txn
            INNER JOIN ${itemTable} AS item
              ON item.parent = txn.name
             AND item.parenttype = 'Transaction'
             AND item.parentfield = 'items'
            LEFT JOIN ${partyTable} AS party ON party.name = item.party
+           LEFT JOIN ${userTable} AS received_by_user ON received_by_user.name = txn.owner
            WHERE ${conditions.join(" AND ")}
            ORDER BY txn.transaction_date DESC, txn.creation DESC, item.idx ASC`,
           params,
