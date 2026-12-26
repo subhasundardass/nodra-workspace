@@ -8,6 +8,8 @@ import { GlobalToolbar } from "@/components/toolbar";
 import { callMethod } from "@/lib/call-method";
 import { daysOverdue, type DueRecoveryResponse, formatCurrency, formatDate, localToday, outstandingAmount } from "@/features/accounting/due-recovery";
 
+type CollectionReport = { records: { transaction_date: string; credit: number }[] };
+
 type RecoveryActivityReport = {
   name: string;
   buyer: string;
@@ -26,17 +28,19 @@ type RecoveryActivityReport = {
 export const Route = createFileRoute("/dashboard/accounting/due-recovery/reports")({
   loader: async () => {
     const asOfDate = localToday();
-    const [data, activityData] = await Promise.all([
+    const monthStart = `${asOfDate.slice(0, 7)}-01`;
+    const [data, activityData, collectionData] = await Promise.all([
       callMethod<DueRecoveryResponse>("accounting.get_buyer_outstanding_report", { as_of_date: asOfDate, buyer: "All", broker: "All" }),
       callMethod<{ records: RecoveryActivityReport[] }>("accounting.get_recovery_activities", {}),
+      callMethod<CollectionReport>("accounting.get_buyer_payment_report", { from_date: monthStart, to_date: asOfDate, buyer: "All", transaction_type: "Receipt" }),
     ]);
-    return { asOfDate, data, activities: activityData.records ?? [] };
+    return { asOfDate, data, activities: activityData.records ?? [], collections: collectionData.records ?? [] };
   },
   component: RecoveryReports,
 });
 
 function RecoveryReports() {
-  const { asOfDate, data, activities } = Route.useLoaderData();
+  const { asOfDate, data, activities, collections } = Route.useLoaderData();
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState(asOfDate);
   const [buyer, setBuyer] = useState("All");
@@ -44,6 +48,15 @@ function RecoveryReports() {
   const [applied, setApplied] = useState({ fromDate: "", toDate: asOfDate, buyer: "All", broker: "All" });
   const rows = useMemo(() => (data.records ?? []).map((invoice) => ({ ...invoice, outstanding: outstandingAmount(invoice), overdueDays: daysOverdue(invoice.due_date, asOfDate) })).filter((row) => row.outstanding > 0.01 && (!applied.fromDate || row.bill_date >= applied.fromDate) && (!applied.toDate || row.bill_date <= applied.toDate) && (applied.buyer === "All" || row.party === applied.buyer) && (applied.broker === "All" || row.broker === applied.broker)), [data.records, asOfDate, applied]);
   const total = rows.reduce((sum, row) => sum + row.outstanding, 0);
+  const collectedThisMonth = collections.reduce((sum, row) => sum + Number(row.credit ?? 0), 0);
+  const dailyCollections = useMemo(() => {
+    const grouped = new Map<string, number>();
+    for (const row of collections) {
+      const date = String(row.transaction_date).slice(0, 10);
+      grouped.set(date, (grouped.get(date) ?? 0) + Number(row.credit ?? 0));
+    }
+    return [...grouped.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [collections]);
   const paymentPromises = activities.filter((item) => item.status === "Payment Promised");
   const missedPromises = paymentPromises.filter((item) => item.promised_date && item.promised_date < asOfDate);
   const disputedActivities = activities.filter((item) => item.status === "Disputed" || item.status === "Escalated");
@@ -108,6 +121,14 @@ function RecoveryReports() {
         <section className="overflow-hidden rounded-lg border bg-card">
           <div className="border-b px-4 py-3"><h2 className="font-semibold">Buyer Advance Balances</h2></div>
           <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr className="text-left text-xs text-muted-foreground"><th className="px-4 py-3">Buyer</th><th className="px-4 py-3 text-right">Unallocated Advance</th></tr></thead><tbody>{(data.buyerAdvances ?? []).map((item) => <tr key={item.buyer} className="border-b odd:bg-muted/30 last:border-0"><td className="px-4 py-3">{data.buyers.find((buyer) => buyer.value === item.buyer)?.label || item.buyer}</td><td className="px-4 py-3 text-right font-medium tabular-nums">{formatCurrency(Number(item.advance_balance))}</td></tr>)}{!(data.buyerAdvances ?? []).length && <tr><td colSpan={2} className="px-4 py-8 text-center text-muted-foreground">No unallocated buyer advances.</td></tr>}</tbody></table></div>
+        </section>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border bg-card p-4"><p className="text-sm text-muted-foreground">Collections This Month</p><p className="text-2xl font-semibold tabular-nums">{formatCurrency(collectedThisMonth)}</p></div>
+          <div className="rounded-lg border bg-card p-4"><p className="text-sm text-muted-foreground">Collection Days</p><p className="text-2xl font-semibold tabular-nums">{dailyCollections.length}</p></div>
+        </div>
+        <section className="overflow-hidden rounded-lg border bg-card">
+          <div className="border-b px-4 py-3"><h2 className="font-semibold">Daily Collection Summary</h2></div>
+          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr className="text-left text-xs text-muted-foreground"><th className="px-4 py-3">Receipt Date</th><th className="px-4 py-3 text-right">Amount Collected</th></tr></thead><tbody>{dailyCollections.map(([date, amount]) => <tr key={date} className="border-b odd:bg-muted/30 last:border-0"><td className="px-4 py-3">{formatDate(date)}</td><td className="px-4 py-3 text-right font-medium tabular-nums">{formatCurrency(amount)}</td></tr>)}{!dailyCollections.length && <tr><td colSpan={2} className="px-4 py-8 text-center text-muted-foreground">No receipts recorded this month.</td></tr>}</tbody></table></div>
         </section>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">Payment Promises</p><p className="mt-1 text-xl font-semibold">{paymentPromises.length}</p><p className="text-xs text-muted-foreground">{formatCurrency(paymentPromises.reduce((sum, item) => sum + Number(item.promised_amount ?? 0), 0))} committed</p></div>
