@@ -18,6 +18,7 @@ type LotReportFilterProps = {
 
   factories: string[];
   brands: string[];
+  showFactory?: boolean;
 
   onFromDateChange: (value: string) => void;
   onToDateChange: (value: string) => void;
@@ -37,6 +38,7 @@ export function LotReportFilter({
   status,
   factories,
   brands,
+  showFactory = true,
   onFromDateChange,
   onToDateChange,
   onFactoryChange,
@@ -61,7 +63,7 @@ export function LotReportFilter({
         </div>
 
         {/* Factory */}
-        <div className="min-w-0 flex-[2] space-y-2">
+        {showFactory && <div className="min-w-0 flex-[2] space-y-2">
           <label className="text-sm font-medium">Factory</label>
           <Select value={factory} onValueChange={onFactoryChange}>
             <SelectTrigger className="w-full">
@@ -76,7 +78,7 @@ export function LotReportFilter({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </div>}
 
         {/* Brand */}
         <div className="min-w-0 flex-[2] space-y-2">
