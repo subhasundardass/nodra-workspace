@@ -1258,9 +1258,16 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         return date.toISOString().slice(0, 10);
       })() : "";
       const dueDateValue = requestedDueDate || calculatedDueDate;
-      if (dueDateValue && (!/^\d{4}-\d{2}-\d{2}$/.test(dueDateValue) ||
-          !Number.isFinite(new Date(`${dueDateValue}T00:00:00.000Z`).getTime()))) {
-        throw new Error("A valid Due Date is required.");
+      if (dueDateValue) {
+        const parsedDueDate = new Date(`${dueDateValue}T00:00:00.000Z`);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDateValue) ||
+            !Number.isFinite(parsedDueDate.getTime()) ||
+            parsedDueDate.toISOString().slice(0, 10) !== dueDateValue) {
+          throw new Error("A valid Due Date is required.");
+        }
+        if (dueDateValue < invoiceDate) {
+          throw new Error("Due Date cannot be before Invoice Date.");
+        }
       }
 
       // --------------------------------------------------
