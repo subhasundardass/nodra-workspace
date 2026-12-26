@@ -6,7 +6,6 @@ import { NavGroup } from "@/types";
  * Application: Tea Trading Management System
  * Framework: Nodra development tools
  *
- * Pending development routes use "#".
  * Icons must match keys available in Icons.
  */
 export const navGroups: NavGroup[] = [
@@ -254,7 +253,7 @@ export const navGroups: NavGroup[] = [
         ],
       },
 
-      // 4.3. Accounts & Financials
+      // 4.4. Accounts & Financials
       {
         title: "Accounts & Financials",
         url: "#",
@@ -285,84 +284,26 @@ export const navGroups: NavGroup[] = [
             items: [
               {
                 title: "Recovery Dashboard",
-                url: "#",
+                url: "/dashboard/accounting/due-recovery",
               },
               {
                 title: "Recovery Follow-ups",
-                url: "#",
+                url: "/dashboard/accounting/due-recovery/follow-ups",
               },
               {
                 title: "Recovery Reports",
-                url: "#",
+                url: "/dashboard/accounting/due-recovery/reports",
               },
             ],
           },
-          // {
-          //   title: "Payables",
-          //   url: "#",
-          //   items: [
-          //     {
-          //       title: "Supplier Payment",
-          //       url: "/dashboard/supplier-payment",
-          //     },
-          //     {
-          //       title: "Supplier Outstanding",
-          //       url: "/dashboard/supplier-outstanding",
-          //     },
-          //     {
-          //       title: "Supplier Ledger",
-          //       url: "/dashboard/supplier-ledger",
-          //     },
-          //   ],
-          // },
-          // {
-          //   title: "Broker Settlements",
-          //   url: "#",
-          //   items: [
-          //     {
-          //       title: "Broker Commission",
-          //       url: "/dashboard/broker-commission",
-          //     },
-          //     // {
-          //     //   title: "Broker Payment",
-          //     //   url: "/dashboard/broker-payment",
-          //     // },
-          //     {
-          //       title: "Broker Ledger",
-          //       url: "/dashboard/broker-ledger",
-          //     },
-          //   ],
-          // },
-          // {
-          //   title: "Debit & Credit Notes",
-          //   url: "#",
-          //   items: [
-          //     {
-          //       title: "Debit Note",
-          //       url: "/dashboard/debit-note",
-          //     },
-          //     {
-          //       title: "Credit Note",
-          //       url: "/dashboard/credit-note",
-          //     },
-          //   ],
-          // },
           {
             title: "Cash & Bank",
             url: "#",
             items: [
-              // {
-              //   title: "Payment Entry",
-              //   url: "/dashboard/payment-entry",
-              // },
               {
                 title: "Receipt Entry",
                 url: "/dashboard/accounting/receipt-entry",
               },
-              // {
-              //   title: "Bank Accounts",
-              //   url: "/dashboard/bank-accounts",
-              // },
             ],
           },
           {
@@ -373,22 +314,15 @@ export const navGroups: NavGroup[] = [
                 title: "Receivable Ageing",
                 url: "/dashboard/reports/receivable-ageing",
               },
-              // {
-              //   title: "Payable Ageing",
-              //   url: "/dashboard/reports/payable-ageing",
-              // },
               {
                 title: "Daily Collection",
                 url: "/dashboard/reports/daily-collection",
               },
-              // {
-              //   title: "Broker Commission Report",
-              //   url: "/dashboard/reports/broker-commission",
-              // },
             ],
           },
         ],
       },
+
       // 5. Reports
       {
         title: "Reports",
@@ -396,35 +330,30 @@ export const navGroups: NavGroup[] = [
         icon: "page",
         isActive: false,
         items: [
-          // Lot Reports
           {
             title: "Lot Reports",
             url: "/dashboard/reports/lot",
             icon: "product",
             isActive: false,
           },
-          // Offer Reports
           {
             title: "Offer Reports",
             url: "/dashboard/reports/offer",
             icon: "product",
             isActive: false,
           },
-          // Sales Reports
           {
             title: "Sale Reports",
             url: "/dashboard/reports/sale",
             icon: "product",
             isActive: false,
           },
-          // Stock Reports
           {
             title: "Stock Reports",
             url: "/dashboard/reports/stock",
             icon: "product",
             isActive: false,
           },
-          // Invoice Reports
           {
             title: "Invoice Reports",
             url: "/dashboard/reports/invoice",
