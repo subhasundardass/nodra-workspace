@@ -845,6 +845,8 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthIndexRoute
   '/dashboard/accounting/broker-commission': typeof DashboardAccountingBrokerCommissionRouteRoute
   '/dashboard/accounting/broker-ledger': typeof DashboardAccountingBrokerLedgerRouteRoute
+  '/dashboard/reports/receivable-ageing': typeof DashboardReportsReceivableAgeingRoute
+  '/dashboard/reports/daily-collection': typeof DashboardReportsDailyCollectionRoute
   '/api/method/$methodPath': typeof ApiMethodMethodPathRoute
   '/dashboard/broker/$name': typeof DashboardBrokerNameRoute
   '/dashboard/broker/new': typeof DashboardBrokerNewRoute
