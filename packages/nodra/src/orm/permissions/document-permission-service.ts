@@ -5,6 +5,7 @@ import { PermissionError } from "../errors";
 import { NotFoundError } from "../../core/errors";
 import type { SessionContext } from "../session-context";
 import { getSession } from "../session-context";
+import { quoteFieldIdentifier } from "../sql-identifier";
 
 export type PType = "read" | "write" | "create" | "delete" | "submit" | "cancel";
 interface PermRule {
@@ -22,11 +23,7 @@ type Row = Record<string, unknown>;
 type Field = DocTypeDefinition["fields"][number];
 const ftype = (field: Field): string => field.fieldtype as string;
 const opts = (field: Field): string => (field as { options?: string }).options as string;
-const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const ident = (name: string): string => {
-  if (!IDENT.test(name)) throw new Error(`Invalid field name: ${name}`);
-  return /[A-Z]/.test(name) ? name : `"${name}"`;
-};
+
 
 export class DocumentPermissionService {
   constructor(
@@ -143,7 +140,7 @@ export class DocumentPermissionService {
       if (type === "Link") {
         const allowed = up[opts(f)];
         if (!allowed) continue;
-        const col = `t.${ident(f.fieldname)}`;
+        const col = `t.${quoteFieldIdentifier(f.fieldname)}`;
         out.push(`(${col} = ANY(${ctx.p(allowed)}) OR ${col} IS NULL)`);
         continue;
       }
@@ -152,8 +149,8 @@ export class DocumentPermissionService {
         const targetField = opts(f);
         if (!targetField) continue;
 
-        const targetCol = `t.${ident(targetField)}`;
-        const valueCol = `t.${ident(f.fieldname)}`;
+        const targetCol = `t.${quoteFieldIdentifier(targetField)}`;
+        const valueCol = `t.${quoteFieldIdentifier(f.fieldname)}`;
         // A dynamic target can name any DocType. Restrict rows for each
         // target that has a user-permission list; leave other targets alone,
         // matching the behavior of static Links without a configured list.
