@@ -11,6 +11,7 @@ import type { DocTypeRegistry } from "../core/doctype/registry";
 import type { DocTypeDefinition } from "../core/doctype/schema";
 import { Document } from "../core/document/document";
 import { toTableName } from "../core/doctype/naming";
+import { quoteFieldIdentifier } from "./sql-identifier";
 import { NotFoundError, ValidationError } from "../core/errors";
 import { QueryBuilder } from "../database/query-builder";
 import { withTransaction } from "../database/transaction";
@@ -71,7 +72,6 @@ type Field = DocTypeDefinition["fields"][number];
 /** Default user for auto-populated fields when no session context is available. */
 const DEFAULT_USER = "Administrator";
 
-const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const AGG =
   /^(count|sum|avg|min|max)\(\s*(distinct\s+)?(\*|[A-Za-z_][A-Za-z0-9_.]*)\s*\)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?$/i;
 
@@ -113,10 +113,7 @@ function parseOrderBy(orderBy: string): Array<{ field: string; direction: "asc" 
   });
 }
 
-function ident(name: string): string {
-  if (!IDENT.test(name)) throw new Error(`Invalid field name: ${name}`);
-  return /[A-Z]/.test(name) ? name : `"${name}"`;
-}
+
 
 
 class Ctx {
@@ -1798,7 +1795,7 @@ export class ORM {
     if (user) data.modified_by = user;
 
     const sets = Object.keys(data).map(
-      (col, index) => `${ident(col)} = $${index + 1}`,
+      (col, index) => `${quoteFieldIdentifier(col)} = $${index + 1}`,
     );
     const params: unknown[] = Object.keys(data).map((col) => data[col]);
     params.push(name);
@@ -2034,7 +2031,7 @@ export class ORM {
     if (childField) {
       const child = this.registry.get(opts(childField));
       this.assertMetadataColumn(child, column);
-      const inner = this.op(`c.${ident(column)}`, c.op, c.value, ctx);
+      const inner = this.op(`c.${quoteFieldIdentifier(column)}`, c.op, c.value, ctx);
       return (
         `EXISTS (SELECT 1 FROM ${toTableName(child.name)} c WHERE c.parent = t.name ` +
         `AND c.parentfield = ${ctx.p(childField.fieldname)} AND ${inner})`
@@ -2056,7 +2053,7 @@ export class ORM {
     let curMeta = meta;
     if (parts.length === 1) {
       this.assertMetadataColumn(curMeta, parts[0]!);
-      return `t.${ident(path)}`;
+      return `t.${quoteFieldIdentifier(path)}`;
     }
 
     let curAlias = "t";
@@ -2071,7 +2068,7 @@ export class ORM {
       if (!ctx.joins.has(alias)) {
         ctx.joins.set(
           alias,
-          `LEFT JOIN ${toTableName(target.name)} ${alias} ON ${alias}.name = ${curAlias}.${ident(head)}`,
+          `LEFT JOIN ${toTableName(target.name)} ${alias} ON ${alias}.name = ${curAlias}.${quoteFieldIdentifier(head)}`,
         );
       }
       curMeta = target;
@@ -2079,7 +2076,7 @@ export class ORM {
     }
     const column = parts[parts.length - 1]!;
     this.assertMetadataColumn(curMeta, column);
-    return `${curAlias}.${ident(column)}`;
+    return `${curAlias}.${quoteFieldIdentifier(column)}`;
   }
 
   /** Ensure every SQL column reference resolves to a declared metadata column. */
