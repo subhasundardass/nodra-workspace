@@ -491,6 +491,21 @@ export function SalesInvoiceForm({
           )}
         </form.Field>
 
+        <form.Field name="due_date">
+          {(field) => (
+            <FieldRow label="Due Date" htmlFor={field.name} required>
+              <DateField
+                id={field.name}
+                name={field.name}
+                value={String(field.state.value ?? "")}
+                onChange={field.handleChange}
+                className="w-full"
+                inputClassName="text-right"
+              />
+            </FieldRow>
+          )}
+        </form.Field>
+
         <form.Field name="place_of_supply">
           {(field) => (
             <FieldRow label="Place of Supply" htmlFor={field.name}>
