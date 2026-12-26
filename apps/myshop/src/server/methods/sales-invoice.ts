@@ -805,6 +805,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
 
         phone: getText(buyerRecord.phone),
         email: getText(buyerRecord.email),
+        credit_days: Math.max(0, Math.trunc(toNumber(buyerRecord.credit_days))),
       };
 
       // --------------------------------------------------
