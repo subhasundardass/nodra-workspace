@@ -58,3 +58,14 @@ export function validatePasswordStrength(password: string): { valid: boolean; me
 
   return { valid: true };
 }
+
+/**
+ * Return an Argon2id hash, preserving an existing Argon2id value.
+ * This is safe to call at multiple persistence boundaries.
+ */
+export async function ensurePasswordHash(password: string): Promise<string> {
+  if (password.startsWith("$argon2id$")) {
+    return password;
+  }
+  return hashPassword(password);
+}
