@@ -109,7 +109,7 @@ export function hasRowPermission(context: RowPermissionContext): boolean {
 
   if (condition && document) {
     try {
-      const result = evaluatePermissionCondition(condition, document, user, context.userTerritory);
+      const result = evaluatePermissionCondition(condition, document, user, context.userTerritory, true);
       if (!result) {
         return false;
       }
