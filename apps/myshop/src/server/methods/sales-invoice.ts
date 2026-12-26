@@ -1243,6 +1243,23 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
 
       const grandTotal = Number((subtotal + totalTax).toFixed(2));
 
+      // Buyer credit terms provide the default due date. A supplied
+      // due_date takes precedence as an invoice-level override.
+      const requestedDueDate = getText(data.due_date);
+      const creditDays = Math.max(0, Math.trunc(toNumber(party.credit_days)));
+      const dueDateValue = requestedDueDate || (() => {
+        const date = new Date(`${invoiceDate}T00:00:00.000Z`);
+        if (!Number.isFinite(date.getTime())) {
+          throw new Error("Invoice Date is invalid.");
+        }
+        date.setUTCDate(date.getUTCDate() + creditDays);
+        return date.toISOString().slice(0, 10);
+      })();
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDateValue) ||
+          !Number.isFinite(new Date(`${dueDateValue}T00:00:00.000Z`).getTime())) {
+        throw new Error("A valid Due Date is required.");
+      }
+
       // --------------------------------------------------
       // Create SalesInvoice Draft.
       // --------------------------------------------------
@@ -1251,6 +1268,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         buyer,
         broker,
         invoice_date: invoiceDate,
+        due_date: dueDateValue,
 
         billing_address: finalBillingAddress,
         shipping_address: finalShippingAddress,
