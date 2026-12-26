@@ -58,7 +58,7 @@ function DueRecoveryDashboard() {
           description={`Buyer receivables and overdue recovery position as of ${asOfDate}.`}
           actions={[
             { id: "refresh", label: "Refresh", variant: "outline", onClick: () => void router.invalidate().catch((error) => toast.error(error instanceof Error ? error.message : "Refresh failed.")) },
-            { id: "receive", label: "Receive Payment", onClick: () => { window.location.href = "/dashboard/accounting/receipt-entry"; } },
+            { id: "receive", label: "Receive Payment", onClick: () => void router.navigate({ to: "/dashboard/accounting/receipt-entry" }) },
           ]}
         />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
