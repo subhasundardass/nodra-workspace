@@ -13,8 +13,8 @@ BEGIN
     RAISE EXCEPTION
       'Cannot migrate Lots: duplicate (factory, lot_no) values exist. Resolve duplicates before retrying.';
   END IF;
-END
-$$;
+END;
+$;
 
 -- Remove only the two known names used by the previous Nodra field-level
 -- unique implementation (inline UNIQUE constraint and additive unique index).
