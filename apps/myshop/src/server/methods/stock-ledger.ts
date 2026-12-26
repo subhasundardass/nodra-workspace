@@ -19,6 +19,9 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
         throw new Error("Lot is required.");
       }
 
+      // Resolve the lot through the scoped ORM before returning any balance.
+      await app.orm.getDoc("Lots", lot);
+
       const stockService = new StockService(app.orm);
 
       return stockService.getLotStockBalance(lot);
@@ -67,6 +70,9 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
     if (!lot) {
       throw new Error("Lot is required.");
     }
+
+    // Prevent direct balance lookups for lots outside the user's factory.
+    await app.orm.getDoc("Lots", lot);
 
     const stockService = new StockService(app.orm);
 
