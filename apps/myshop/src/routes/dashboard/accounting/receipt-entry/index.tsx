@@ -99,8 +99,8 @@ function RouteComponent() {
         (total, row) => total + row.allocated_amount,
         0,
       );
-      if (Math.abs(totalAllocated - amountReceived) > 0.01) {
-        throw new Error("Invoice allocations must equal the amount received.");
+      if (totalAllocated - amountReceived > 0.01) {
+        throw new Error("Total invoice allocation cannot exceed the amount received.");
       }
       await callMethod("accounting.create_receipt_entry", {
         ...values,

@@ -69,7 +69,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfDate)) throw new Error("A valid date is required.");
       const app = await getNodra();
       const invoices = await app.db.query<Record<string, unknown>>(
-        `SELECT invoice.name AS invoice, invoice.invoice_date, invoice.grand_total,
+        `SELECT invoice.name AS invoice, invoice.invoice_date, invoice.due_date, invoice.grand_total,
                 invoice.grand_total - COALESCE(SUM(CASE WHEN receipt.docstatus = 51
                   AND receipt.transaction_date <= $2
                   THEN allocation.allocated_amount ELSE 0 END), 0) AS outstanding
@@ -81,7 +81,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
          LEFT JOIN ${toTableName("Transaction")} AS receipt
            ON receipt.name = allocation.parent AND receipt.transaction_type = 'Receipt Entry'
          WHERE invoice.docstatus = 51 AND invoice.buyer = $1 AND invoice.invoice_date <= $2
-         GROUP BY invoice.name, invoice.invoice_date, invoice.grand_total
+         GROUP BY invoice.name, invoice.invoice_date, invoice.due_date, invoice.grand_total
          HAVING invoice.grand_total - COALESCE(SUM(CASE WHEN receipt.docstatus = 51
            AND receipt.transaction_date <= $2
            THEN allocation.allocated_amount ELSE 0 END), 0) > 0
@@ -111,9 +111,9 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       const lotTable = toTableName("Lots");
       const allocationTable = toTableName("ReceiptAllocation");
       const params: unknown[] = [asOfDate];
-      const [rows, buyers, brokers, partyBalances] = await Promise.all([
+      const [rows, buyers, brokers, partyBalances, buyerAdvances] = await Promise.all([
         app.db.query<Record<string, unknown>>(
-          `SELECT invoice.name AS invoice_no, invoice.invoice_date AS bill_date,
+          `SELECT invoice.name AS invoice_no, invoice.invoice_date AS bill_date, invoice.due_date,
                   invoice.buyer AS party, party.title AS party_title,
                   invoice.broker, broker.title AS broker_title,
                   (SELECT MIN(lot.factory)
@@ -168,6 +168,60 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
            GROUP BY item.party, party.title
            HAVING SUM(COALESCE(item.debit, 0) - COALESCE(item.credit, 0)) > 0
            ORDER BY party.title ASC`, [asOfDate]),
+        app.db.query<{ buyer: string; advance_balance: number | string }>(
+          `SELECT receipt_item.party AS buyer,
+                  GREATEST(0, COALESCE(SUM(receipt_item.credit), 0) - COALESCE((
+                    SELECT SUM(allocation.allocated_amount)
+                    FROM ${allocationTable} AS allocation
+                    INNER JOIN ${transactionTable} AS receipt ON receipt.name = allocation.parent
+                    INNER JOIN ${invoiceTable} AS allocated_invoice
+                      ON allocated_invoice.name = allocation.invoice AND allocated_invoice.docstatus = 51
+                    WHERE receipt.docstatus = 51
+                      AND receipt.transaction_type = 'Receipt Entry'
+                      AND receipt.transaction_date <= $1
+                      AND allocation.parenttype = 'Transaction'
+                      AND allocation.parentfield = 'allocations'
+                      AND EXISTS (
+                        SELECT 1 FROM ${itemTable} AS receipt_buyer
+                        WHERE receipt_buyer.parent = receipt.name
+                          AND receipt_buyer.parenttype = 'Transaction'
+                          AND receipt_buyer.parentfield = 'items'
+                          AND receipt_buyer.party_type = 'Buyer'
+                          AND receipt_buyer.party = receipt_item.party
+                      )
+                  ), 0)) AS advance_balance
+           FROM ${transactionTable} AS receipt_txn
+           INNER JOIN ${itemTable} AS receipt_item
+             ON receipt_item.parent = receipt_txn.name
+            AND receipt_item.parenttype = 'Transaction'
+            AND receipt_item.parentfield = 'items'
+           WHERE receipt_txn.docstatus = 51
+             AND receipt_txn.transaction_type = 'Receipt Entry'
+             AND receipt_txn.transaction_date <= $1
+             AND receipt_item.party_type = 'Buyer'
+             AND receipt_item.credit > 0
+           GROUP BY receipt_item.party
+           HAVING GREATEST(0, COALESCE(SUM(receipt_item.credit), 0) - COALESCE((
+             SELECT SUM(allocation.allocated_amount)
+             FROM ${allocationTable} AS allocation
+             INNER JOIN ${transactionTable} AS receipt ON receipt.name = allocation.parent
+                    INNER JOIN ${invoiceTable} AS allocated_invoice
+                      ON allocated_invoice.name = allocation.invoice AND allocated_invoice.docstatus = 51
+             WHERE receipt.docstatus = 51
+               AND receipt.transaction_type = 'Receipt Entry'
+               AND receipt.transaction_date <= $1
+               AND allocation.parenttype = 'Transaction'
+               AND allocation.parentfield = 'allocations'
+               AND EXISTS (
+                 SELECT 1 FROM ${itemTable} AS receipt_buyer
+                 WHERE receipt_buyer.parent = receipt.name
+                   AND receipt_buyer.parenttype = 'Transaction'
+                   AND receipt_buyer.parentfield = 'items'
+                   AND receipt_buyer.party_type = 'Buyer'
+                   AND receipt_buyer.party = receipt_item.party
+               )
+           ), 0)) > 0
+           ORDER BY receipt_item.party ASC`, [asOfDate]),
       ]);
 
       return {
@@ -180,6 +234,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
         buyers,
         brokers,
         partyBalances: partyBalances.map((row) => ({ ...row, balance: Number(row.balance ?? 0) })),
+        buyerAdvances: buyerAdvances.map((row) => ({ ...row, advance_balance: Number(row.advance_balance ?? 0) })),
       };
     },
     { requireAuth: true },
@@ -206,6 +261,7 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       const transactionTable = toTableName("Transaction");
       const itemTable = toTableName("TransactionItem");
       const partyTable = toTableName("Party");
+      const userTable = toTableName("User");
       const params: unknown[] = [];
       const conditions = [
         "txn.docstatus = 51",
@@ -233,14 +289,16 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       const [rows, buyerRows] = await Promise.all([
         app.db.query<Record<string, unknown>>(
           `SELECT txn.name AS transaction, txn.transaction_date, txn.transaction_type,
-                  txn.reference_name, txn.description, item.party AS buyer,
-                  party.title AS buyer_title, item.debit, item.credit
+                  txn.reference_name, txn.description, txn.owner AS received_by,
+                  received_by_user.full_name AS received_by_name,
+                  item.party AS buyer, party.title AS buyer_title, item.debit, item.credit
            FROM ${transactionTable} AS txn
            INNER JOIN ${itemTable} AS item
              ON item.parent = txn.name
             AND item.parenttype = 'Transaction'
             AND item.parentfield = 'items'
            LEFT JOIN ${partyTable} AS party ON party.name = item.party
+           LEFT JOIN ${userTable} AS received_by_user ON received_by_user.name = txn.owner
            WHERE ${conditions.join(" AND ")}
            ORDER BY txn.transaction_date DESC, txn.creation DESC, item.idx ASC`,
           params,
@@ -308,8 +366,8 @@ export function registerAccountingMethods(registry: MethodRegistry): void {
       if (new Set(allocations.map((row) => row.invoice)).size !== allocations.length) {
         throw new Error("Allocate each invoice only once per receipt.");
       }
-      if (Math.abs(allocationTotal - amount) > 0.01) {
-        throw new Error("Invoice allocations must equal the amount received.");
+      if (allocationTotal - amount > 0.01) {
+        throw new Error("Total invoice allocation cannot exceed the amount received.");
       }
 
       const app = await getNodra();

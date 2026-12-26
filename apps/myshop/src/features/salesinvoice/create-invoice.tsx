@@ -53,6 +53,7 @@ export type BuyerDetails = {
   country: string;
   phone: string;
   email: string;
+  credit_days?: number;
 };
 
 export type SellerDetails = {
@@ -390,6 +391,14 @@ export function SalesInvoiceForm({
 
   const invoiceDate = String(form.state.values.invoice_date ?? "");
 
+  React.useEffect(() => {
+    if (invoiceName || !buyerDetails || buyerDetails.credit_days === undefined || buyerDetails.credit_days === null || !invoiceDate) return;
+    const dueDate = new Date(`${invoiceDate}T00:00:00.000Z`);
+    if (!Number.isFinite(dueDate.getTime())) return;
+    dueDate.setUTCDate(dueDate.getUTCDate() + Math.max(0, Math.trunc(Number(buyerDetails.credit_days ?? 0))));
+    form.setFieldValue("due_date", dueDate.toISOString().slice(0, 10));
+  }, [buyerDetails, invoiceDate, invoiceName, form]);
+
   const factoryNames = [
     ...new Set(
       dispatches
@@ -479,6 +488,21 @@ export function SalesInvoiceForm({
         <form.Field name="invoice_date">
           {(field) => (
             <FieldRow label="Invoice Date" htmlFor={field.name} required>
+              <DateField
+                id={field.name}
+                name={field.name}
+                value={String(field.state.value ?? "")}
+                onChange={field.handleChange}
+                className="w-full"
+                inputClassName="text-right"
+              />
+            </FieldRow>
+          )}
+        </form.Field>
+
+        <form.Field name="due_date">
+          {(field) => (
+            <FieldRow label="Due Date" htmlFor={field.name}>
               <DateField
                 id={field.name}
                 name={field.name}

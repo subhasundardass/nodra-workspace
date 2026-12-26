@@ -226,7 +226,8 @@ export function ReceiptEntryForm({
                 0,
               );
               const difference = Number(amountReceived || 0) - allocated;
-              const isTally = Math.abs(difference) <= 0.01;
+              const isOverAllocated = difference < -0.01;
+              const advanceAmount = Math.max(0, difference);
               return (
                 <section className="space-y-3 rounded-md border p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -235,18 +236,18 @@ export function ReceiptEntryForm({
                         Payment Allocation
                       </h4>
                       <p className="text-xs text-muted-foreground">
-                        Apply this receipt to one or more outstanding invoices.
+                        Allocate the amount against invoices. Any unallocated amount will remain as an advance with this buyer.
                       </p>
                     </div>
                     <div className="text-right text-sm">
                       <div>Allocated {formatCurrency(allocated)}</div>
                       <div>Received {formatCurrency(amountReceived || 0)}</div>
-                      <div className={isTally ? "font-medium text-green-600" : "font-medium text-destructive"}>
-                        {isTally
-                          ? "Amounts tally"
-                          : difference > 0
-                            ? `Unallocated ${formatCurrency(difference)}`
-                            : `Over allocated ${formatCurrency(-difference)}`}
+                      <div className={isOverAllocated ? "font-medium text-destructive" : "font-medium text-green-600"}>
+                        {isOverAllocated
+                          ? `Over allocated ${formatCurrency(-difference)}`
+                          : advanceAmount > 0.01
+                            ? `Buyer advance ${formatCurrency(advanceAmount)}`
+                            : "Fully allocated"}
                       </div>
                     </div>
                   </div>
