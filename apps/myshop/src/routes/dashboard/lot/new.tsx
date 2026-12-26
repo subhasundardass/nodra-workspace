@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { DocTypeDefinition } from "nodra";
 import { toast } from "sonner";
@@ -19,7 +19,10 @@ type CreateLotData = {
 export const Route = createFileRoute("/dashboard/lot/new")({
   loader: async (): Promise<CreateLotData> => {
     const [result, user] = await Promise.all([
-      callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", { name: "Lots" }),
+      callMethod<{ doctype: DocTypeDefinition }>(
+        "nodra.doctype.get",
+        { name: "Lots" },
+      ),
       getCurrentUser(),
     ]);
 
