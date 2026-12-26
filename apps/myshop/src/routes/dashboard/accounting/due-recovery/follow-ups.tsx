@@ -47,7 +47,7 @@ type ActivityForm = {
 };
 
 const emptyForm: ActivityForm = {
-  buyer: "", invoice: "", contact_type: "Phone", contact_person: "", notes: "",
+  buyer: "", invoice: "", handled_by: "", assigned_to: "", contact_type: "Phone", contact_person: "", notes: "",
   response: "", promised_amount: "0", promised_date: "", next_follow_up_date: "", status: "Contacted",
 };
 
