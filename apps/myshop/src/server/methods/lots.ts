@@ -14,7 +14,7 @@ import {
 import { Filters, ListOptions } from "nodra/orm/crud";
 import { getNodra } from "../nodra-app";
 import { serialise } from "../http";
-import { getAssignedFactory, isFactoryUser } from "../factory-access";
+import { isFactoryUser } from "../factory-access";
 
 type LotReportArgs = {
   limit?: number;
@@ -197,11 +197,25 @@ export function registerLotsMethods(registry: MethodRegistry): void {
       const offset = Math.max(Number(args.offset) || 0, 0);
       const sortOrder = args.sort_order === "asc" ? "asc" : "desc";
       const filters: Filters = {};
-      const user = ctx.user as { roles?: string[]; defaultFactory?: string | null } | null;
-      const assignedFactory = getAssignedFactory(user);
+      const user = ctx.user;
 
-      // A factory user's requested filter can never widen their server-side scope.
+      // MethodUser intentionally contains only framework identity fields.
+      // Resolve the factory assignment from the authenticated User document;
+      // do not expect defaultFactory to be present on ctx.user.
+      let assignedFactory: string | null = null;
       if (isFactoryUser(user)) {
+        const userId = ctx.session?.subject.type === "User"
+          ? ctx.session.subject.id
+          : null;
+
+        if (userId) {
+          assignedFactory = await app.asSystem(async () => {
+            const userDocument = await app.orm.getDoc("User", userId);
+            return getName(userDocument.get("default_factory")) || null;
+          });
+        }
+
+        // Missing assignment must fail closed, never widen factory access.
         filters.factory = assignedFactory ?? "__no_factory_access__";
       } else if (args.factory) {
         filters.factory = args.factory;
