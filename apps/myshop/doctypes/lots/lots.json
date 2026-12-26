@@ -48,7 +48,6 @@
       "fieldtype": "Data",
       "label": "Lot No",
       "reqd": true,
-      "unique": true,
       "max_length": 140,
       "in_list_view": true
     },
@@ -203,6 +202,14 @@
       "create": true,
       "delete": false,
       "cancel": false
+    }
+  ],
+  "unique_constraints": [
+    {
+      "fields": [
+        "factory",
+        "lot_no"
+      ]
     }
   ]
 }
