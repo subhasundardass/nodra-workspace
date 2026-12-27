@@ -37,32 +37,23 @@ Initial goals:
 
 ## 3. Current implementation
 
-The first foundation has been added:
+The following first implementation slice is now present on `nodra-ai`:
 
-```text
-apps/myshop/
-├── .env.example
-├── docs/
-│   └── AI_FOUNDATION.md
-└── src/
-    └── server/
-        └── ai/
-            ├── config.ts
-            ├── types.ts
-            └── usage.ts
-```
+| Area | Implemented files | Current scope |
+|---|---|---|
+| Provider adapter | `src/server/ai/openai.ts` | Server-side OpenAI Responses API call, bounded function-call loop and timeout |
+| Configuration | `src/server/ai/config.ts`, `.env.example` | Server environment settings, default-model requirement, optional model tiers, pricing configuration and safe status |
+| Usage helper | `src/server/ai/usage.ts` | Token cost estimate and model-tier fallback helper |
+| Assistant methods | `src/server/methods/ai-assistant.ts` | Authenticated assistant, administrator status and usage-summary methods |
+| Read-only ERP tools | `ai-assistant.ts` | Lot stock balance and available confirmed lots; factory scope is applied |
+| Usage persistence | `doctypes/ai-usage-log/` | Persistent success records, token counts and estimated USD cost |
+| Employee UI | `src/components/ai/assistant-page.tsx`, `src/routes/dashboard/ai/` | Responsive message interface and assistant route |
+| Administrator UI | `src/routes/dashboard/ai/models.tsx`, `usage.tsx` | Configuration status and latest recorded usage |
+| Navigation | `src/config/nav-config.ts` | AI Assistant entry |
 
-Current responsibilities:
+Important limitations: the Model Manager currently reports server environment configuration; it does not edit provider/model settings or test connectivity. The assistant currently has only two read-only tools. Usage limits are checked against persisted logs, but the monthly budget check is not yet concurrency-safe across multiple application processes. Failed provider calls are not yet fully audited. No automated tests, TypeScript check, lint or build have been run for this implementation slice. Do not enable this for production employee use until the outstanding hardening and verification work is complete.
 
-| File | Responsibility |
-|---|---|
-| `src/server/ai/types.ts` | Provider, model, pricing, configuration and usage types |
-| `src/server/ai/config.ts` | Server-side environment configuration and safe status |
-| `src/server/ai/usage.ts` | Configured model-tier selection and cost estimation |
-| `.env.example` | Names and safe example values for server environment variables |
-| `docs/AI_FOUNDATION.md` | Initial foundation scope and design rules |
-
-The foundation does **not** yet make provider requests, persist usage, expose AI methods, or provide an employee interface. AI remains disabled by default.
+AI remains disabled by default. Provider credentials remain server-only. No AI-specific changes have been made to `packages/nodra/`, and no merge or deployment has been performed.
 
 ## 4. Target folder architecture
 
@@ -322,18 +313,21 @@ Before committing:
 ## 10. Phased development roadmap
 
 ### Phase 0 — Foundation and architecture
-**Status: initial foundation files and this development contract are committed. Automated application checks are still pending.**
+**Status: foundation and first implementation slice committed; verification and hardening remain pending.**
 
 - [x] Create the dedicated `nodra-ai` branch from `home`.
 - [x] Add AI configuration, shared types and model/cost helper foundation.
 - [x] Keep AI disabled by default and keep secrets server-side.
 - [x] Document the architecture and contributor rules.
-- [ ] Run TypeScript, lint and build checks for the foundation.
-- [ ] Correct configuration validation before provider integration: distinguish missing required model configuration from optional advanced/complex tiers, and fail safely on invalid numeric environment values rather than silently treating them as valid settings.
+- [x] Add server-side OpenAI Responses API adapter and safe configuration status.
+- [x] Distinguish the required default model from optional advanced/complex tiers.
+- [x] Make invalid positive numeric environment values observable instead of silently falling back.
+- [ ] Run TypeScript, lint and build checks.
 
 **Exit criteria:** foundation passes application checks; required and optional model tiers are reported accurately; invalid limits fail safely; no provider call is possible while disabled.
 
 ### Phase 1 — AI Model Manager and provider connection
+**Status: partially implemented. Provider requests and an administrator status page exist; editable settings and connectivity testing remain outstanding.**
 
 - Build an administrator-only Model Manager using the existing ERP settings/navigation patterns.
 - Show provider configuration status, configured model tiers, limits and budget settings.
@@ -345,6 +339,7 @@ Before committing:
 **Exit criteria:** authorised administrators can configure/test the provider; employees cannot see secrets or change global settings; provider errors are handled safely.
 
 ### Phase 2 — Usage persistence and budget enforcement
+**Status: partially implemented. Usage DocType and estimated-cost reporting exist; failure auditing, pricing provenance and concurrency-safe budget reservations remain outstanding.**
 
 - Choose the appropriate existing persistence pattern after inspecting DocType and migration conventions.
 - Define pricing metadata (source and effective date) alongside each model's rates before cost reporting is enabled.
@@ -356,6 +351,7 @@ Before committing:
 **Exit criteria:** usage is auditable; concurrent requests cannot bypass budget controls; limits are tested.
 
 ### Phase 3 — Assistant backend and read-only tools
+**Status: partially implemented. Authenticated read-only lot/stock tools exist; broader validation, tests and further tools remain outstanding.**
 
 - Add authenticated assistant methods through the existing method registry.
 - Add server-side request validation and conversation context limits.
@@ -367,6 +363,7 @@ Before committing:
 **Exit criteria:** assistant answers a narrow operational question using authorised data; cross-factory and cross-role access tests pass; no SQL or write tool is available.
 
 ### Phase 4 — Employee assistant interface
+**Status: initial interface and route implemented; retry/history/accessibility/mobile verification remain outstanding.**
 
 - Add an AI Assistant route and responsive interface following existing ERP design.
 - Support message submission, loading, error, retry and conversation display.
