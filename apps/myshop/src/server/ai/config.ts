@@ -1,30 +1,22 @@
 import type { AIConfiguration, AIProvider } from "./types";
 
-function readPositiveNumber(
-  value: string | undefined,
-  fallback: number,
-): number {
-  if (!value) return fallback;
-
+function readPositiveNumber(value: string | undefined, fallback: number): number {
+  if (value === undefined || value.trim() === "") return fallback;
   const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    throw new Error("AI configuration contains an invalid positive number.");
+  }
+  return parsed;
 }
 
 function readBoolean(value: string | undefined): boolean {
   return value?.trim().toLowerCase() === "true";
 }
 
-/**
- * Read server-only AI settings.
- *
- * Provider credentials are intentionally not returned from this module and
- * must never be exposed to browser code.
- */
+/** Server-only configuration. API credentials are never returned. */
 export function getAIConfiguration(): AIConfiguration {
   const providerValue = process.env.AI_PROVIDER?.trim().toLowerCase();
-  const provider: AIProvider =
-    providerValue === "openai" ? "openai" : "disabled";
-
+  const provider: AIProvider = providerValue === "openai" ? "openai" : "disabled";
   return {
     enabled: readBoolean(process.env.AI_ENABLED) && provider === "openai",
     provider,
@@ -32,37 +24,39 @@ export function getAIConfiguration(): AIConfiguration {
     advancedModel: process.env.AI_ADVANCED_MODEL?.trim() || "",
     complexModel: process.env.AI_COMPLEX_MODEL?.trim() || "",
     limits: {
-      monthlyBudgetUsd: readPositiveNumber(
-        process.env.AI_MONTHLY_BUDGET_USD,
-        25,
-      ),
-      dailyRequestsPerUser: readPositiveNumber(
-        process.env.AI_DAILY_REQUESTS_PER_USER,
-        20,
-      ),
-      maxInputTokens: readPositiveNumber(
-        process.env.AI_MAX_INPUT_TOKENS,
-        12000,
-      ),
-      maxOutputTokens: readPositiveNumber(
-        process.env.AI_MAX_OUTPUT_TOKENS,
-        2000,
-      ),
+      monthlyBudgetUsd: readPositiveNumber(process.env.AI_MONTHLY_BUDGET_USD, 25),
+      dailyRequestsPerUser: readPositiveNumber(process.env.AI_DAILY_REQUESTS_PER_USER, 20),
+      maxInputTokens: readPositiveNumber(process.env.AI_MAX_INPUT_TOKENS, 12000),
+      maxOutputTokens: readPositiveNumber(process.env.AI_MAX_OUTPUT_TOKENS, 2000),
     },
   };
 }
 
-/** Safe status for server-side diagnostics; never includes API credentials. */
+/** Safe diagnostics for the administrator UI. Never includes the API key. */
 export function getAIConfigurationStatus() {
-  const config = getAIConfiguration();
-
+  let config: AIConfiguration | null = null;
+  let configurationError: string | null = null;
+  try {
+    config = getAIConfiguration();
+  } catch (error) {
+    configurationError = error instanceof Error ? error.message : "Invalid AI configuration.";
+  }
+  const apiKeyConfigured = Boolean(process.env.OPENAI_API_KEY?.trim());
+  const pricingConfigured =
+    Number.isFinite(Number(process.env.AI_INPUT_USD_PER_MILLION_TOKENS)) &&
+    Number(process.env.AI_INPUT_USD_PER_MILLION_TOKENS) > 0 &&
+    Number.isFinite(Number(process.env.AI_OUTPUT_USD_PER_MILLION_TOKENS)) &&
+    Number(process.env.AI_OUTPUT_USD_PER_MILLION_TOKENS) > 0;
+  const defaultModelConfigured = Boolean(config?.defaultModel);
   return {
-    enabled: config.enabled,
-    provider: config.provider,
-    modelsConfigured: Boolean(
-      config.defaultModel && config.advancedModel && config.complexModel,
-    ),
-    limits: config.limits,
-    apiKeyConfigured: Boolean(process.env.OPENAI_API_KEY?.trim()),
+    enabled: Boolean(config?.enabled && apiKeyConfigured && pricingConfigured && defaultModelConfigured && !configurationError),
+    provider: config?.provider ?? "disabled",
+    defaultModelConfigured,
+    advancedModelConfigured: Boolean(config?.advancedModel),
+    complexModelConfigured: Boolean(config?.complexModel),
+    apiKeyConfigured,
+    pricingConfigured,
+    configurationError,
+    limits: config?.limits ?? null,
   };
 }
