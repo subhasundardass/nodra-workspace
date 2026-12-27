@@ -51,6 +51,11 @@ export function getAIConfigurationStatus() {
   return {
     enabled: Boolean(config?.enabled && apiKeyConfigured && pricingConfigured && defaultModelConfigured && !configurationError),
     provider: config?.provider ?? "disabled",
+    models: {
+      default: config?.defaultModel ?? "",
+      advanced: config?.advancedModel ?? "",
+      complex: config?.complexModel ?? "",
+    },
     defaultModelConfigured,
     advancedModelConfigured: Boolean(config?.advancedModel),
     complexModelConfigured: Boolean(config?.complexModel),
