@@ -1,6 +1,6 @@
 {
   "name": "AIUsageLog",
-  "module": "AI",
+  "module": "App",
   "naming_rule": "series",
   "naming_series": "AIUYY#####",
   "is_submittable": false,
