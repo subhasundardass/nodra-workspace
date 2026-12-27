@@ -48,8 +48,19 @@ export function getAIConfigurationStatus() {
     Number.isFinite(Number(process.env.AI_OUTPUT_USD_PER_MILLION_TOKENS)) &&
     Number(process.env.AI_OUTPUT_USD_PER_MILLION_TOKENS) > 0;
   const defaultModelConfigured = Boolean(config?.defaultModel);
+  const pricingSource = process.env.AI_PRICING_SOURCE_URL?.trim() || "";
+  const pricingDate = process.env.AI_PRICING_EFFECTIVE_DATE?.trim() || "";
+  const pricingMetadataConfigured = (() => {
+    try {
+      const url = new URL(pricingSource);
+      return url.protocol === "https:" && /^\\d{4}-\\d{2}-\\d{2}$/.test(pricingDate) &&
+        !Number.isNaN(Date.parse(pricingDate));
+    } catch {
+      return false;
+    }
+  })();
   return {
-    enabled: Boolean(config?.enabled && apiKeyConfigured && pricingConfigured && defaultModelConfigured && !configurationError),
+    enabled: Boolean(config?.enabled && apiKeyConfigured && pricingConfigured && pricingMetadataConfigured && defaultModelConfigured && !configurationError),
     provider: config?.provider ?? "disabled",
     models: {
       default: config?.defaultModel ?? "",
@@ -61,6 +72,9 @@ export function getAIConfigurationStatus() {
     complexModelConfigured: Boolean(config?.complexModel),
     apiKeyConfigured,
     pricingConfigured,
+    pricingMetadataConfigured,
+    pricingSource,
+    pricingEffectiveDate: pricingDate,
     configurationError,
     limits: config?.limits ?? null,
   };
