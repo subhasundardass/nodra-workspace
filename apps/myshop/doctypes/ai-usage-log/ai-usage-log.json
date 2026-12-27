@@ -1,0 +1,25 @@
+{
+  "name": "AIUsageLog",
+  "module": "AI",
+  "naming_rule": "series",
+  "naming_series": "AIUYY#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "search_fields": ["user", "model", "status"],
+  "fields": [
+    {"fieldname":"user","label":"User","fieldtype":"Link","options":"User","reqd":true,"in_list_view":true},
+    {"fieldname":"model","label":"Model","fieldtype":"Data","reqd":true,"in_list_view":true},
+    {"fieldname":"input_tokens","label":"Input Tokens","fieldtype":"Int","default":0,"reqd":true,"in_list_view":true},
+    {"fieldname":"output_tokens","label":"Output Tokens","fieldtype":"Int","default":0,"reqd":true,"in_list_view":true},
+    {"fieldname":"estimated_cost_usd","label":"Estimated Cost USD","fieldtype":"Float","precision":8,"default":0,"reqd":true,"in_list_view":true},
+    {"fieldname":"status","label":"Status","fieldtype":"Select","options":["Success","Failed"],"reqd":true,"in_list_view":true},
+    {"fieldname":"created_at","label":"Created At","fieldtype":"Datetime","reqd":true,"in_list_view":true}
+  ],
+  "permissions": [
+    {"role":"System Manager","read":true,"write":false,"create":true,"delete":false},
+    {"role":"Administrator","read":true,"write":false,"create":true,"delete":false}
+  ]
+}
