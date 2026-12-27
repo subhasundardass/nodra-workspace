@@ -157,12 +157,27 @@ export function registerAIAssistantMethods(registry: MethodRegistry): void {
     if (monthSpend >= config.limits.monthlyBudgetUsd) throw new Error("The monthly AI budget has been reached.");
 
     const startedAt = now.toISOString();
-    const completion = await runOpenAIResponse({
-      config,
-      apiKey,
-      prompt,
-      tools: buildTools(user),
-    });
+    let completion: Awaited<ReturnType<typeof runOpenAIResponse>>;
+    try {
+      completion = await runOpenAIResponse({
+        config,
+        apiKey,
+        prompt,
+        tools: buildTools(user),
+      });
+    } catch (error) {
+      const failedLog = new AIUsageLog(app.registry.get("AIUsageLog"), {
+        user: userId,
+        model: config.defaultModel,
+        input_tokens: 0,
+        output_tokens: 0,
+        estimated_cost_usd: 0,
+        status: "Failed",
+        created_at: startedAt,
+      });
+      await app.asSystem(() => app.orm.insert(failedLog));
+      throw error;
+    }
     if (completion.inputTokens > config.limits.maxInputTokens || completion.outputTokens > config.limits.maxOutputTokens) {
       throw new Error("The AI response exceeded configured token limits.");
     }
