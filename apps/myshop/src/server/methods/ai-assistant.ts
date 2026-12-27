@@ -2,7 +2,7 @@ import { PermissionError, type MethodRegistry } from "nodra";
 import { AIUsageLog } from "../../../doctypes/ai-usage-log/ai-usage-log";
 import { getNodra } from "../nodra-app";
 import { getAIConfiguration, getAIConfigurationStatus } from "../ai/config";
-import { runOpenAIResponse, type AITool } from "../ai/openai";
+import { runOpenAIResponse, testOpenAIConnection, type AITool } from "../ai/openai";
 import { estimateAIUsageCost } from "../ai/usage";
 import { StockService } from "../services/stock.service";
 import { getAssignedFactory, isFactoryUser } from "../factory-access";
@@ -108,6 +108,13 @@ export function registerAIAssistantMethods(registry: MethodRegistry): void {
   registry.register("ai.status", async (ctx) => {
     requireAdmin(ctx.user as AIUser | null);
     return getAIConfigurationStatus();
+  }, { requireAuth: true });
+
+  registry.register("ai.provider.test", async (ctx) => {
+    requireAdmin(ctx.user as AIUser | null);
+    const apiKey = process.env.OPENAI_API_KEY?.trim();
+    if (!apiKey) throw new Error("The OpenAI API key is not configured on the server.");
+    return testOpenAIConnection(apiKey);
   }, { requireAuth: true });
 
   registry.register("ai.usage.summary", async (ctx) => {
