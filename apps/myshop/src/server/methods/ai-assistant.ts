@@ -141,18 +141,18 @@ export function registerAIAssistantMethods(registry: MethodRegistry): void {
     const now = new Date();
     const dayStart = new Date(now); dayStart.setHours(0, 0, 0, 0);
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const dailyRows = await app.orm.getList("AIUsageLog", {
+    const dailyRows = await app.asSystem(() => app.orm.getList("AIUsageLog", {
       filters: { user: userId, created_at: [">=", dayStart.toISOString()] },
       fields: ["name"],
       limit: config.limits.dailyRequestsPerUser + 1,
-    });
+    }));
     if (dailyRows.length >= config.limits.dailyRequestsPerUser) throw new Error("Your daily AI request limit has been reached.");
 
-    const monthlyRows = await app.orm.getList("AIUsageLog", {
+    const monthlyRows = await app.asSystem(() => app.orm.getList("AIUsageLog", {
       filters: { created_at: [">=", monthStart.toISOString()] },
       fields: ["estimated_cost_usd"],
       limit: 10000,
-    });
+    }));
     const monthSpend = monthlyRows.reduce((sum, row) => sum + Number(row.get("estimated_cost_usd") ?? 0), 0);
     if (monthSpend >= config.limits.monthlyBudgetUsd) throw new Error("The monthly AI budget has been reached.");
 
@@ -182,7 +182,7 @@ export function registerAIAssistantMethods(registry: MethodRegistry): void {
       status: "Success",
       created_at: startedAt,
     });
-    await app.orm.insert(log);
+    await app.asSystem(() => app.orm.insert(log));
     return {
       answer: completion.text,
       usage: { input_tokens: completion.inputTokens, output_tokens: completion.outputTokens, estimated_cost_usd: cost },
