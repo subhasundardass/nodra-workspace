@@ -89,3 +89,16 @@ export async function runOpenAIResponse(input: {
     outputTokens,
   };
 }
+
+export async function testOpenAIConnection(apiKey: string): Promise<{ ok: boolean; modelCount: number }> {
+  const response = await fetch("https://api.openai.com/v1/models", {
+    method: "GET",
+    headers: { Authorization: "Bearer " + apiKey },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) {
+    throw new Error("OpenAI connectivity test failed. Check the server API key and provider account.");
+  }
+  const payload = await response.json() as { data?: unknown[] };
+  return { ok: true, modelCount: Array.isArray(payload.data) ? payload.data.length : 0 };
+}
