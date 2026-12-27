@@ -23,6 +23,15 @@ export const navGroups: NavGroup[] = [
         items: [],
       },
 
+      {
+        title: "AI Assistant",
+        url: "/dashboard/ai",
+        icon: "dashboard",
+        isActive: false,
+        shortcut: ["a", "i"],
+        items: [],
+      },
+
       // 1. Lot Management
       {
         title: "Lot Management",
