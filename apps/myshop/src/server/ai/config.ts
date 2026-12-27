@@ -53,7 +53,7 @@ export function getAIConfigurationStatus() {
   const pricingMetadataConfigured = (() => {
     try {
       const url = new URL(pricingSource);
-      return url.protocol === "https:" && /^\\d{4}-\\d{2}-\\d{2}$/.test(pricingDate) &&
+      return url.protocol === "https:" && /^\d{4}-\d{2}-\d{2}$/.test(pricingDate) &&
         !Number.isNaN(Date.parse(pricingDate));
     } catch {
       return false;
