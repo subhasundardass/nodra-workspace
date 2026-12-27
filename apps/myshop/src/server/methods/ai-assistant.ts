@@ -1,4 +1,4 @@
-import type { MethodRegistry } from "nodra";
+import { PermissionError, type MethodRegistry } from "nodra";
 import { AIUsageLog } from "../../../doctypes/ai-usage-log/ai-usage-log";
 import { getNodra } from "../nodra-app";
 import { getAIConfiguration, getAIConfigurationStatus } from "../ai/config";
@@ -12,7 +12,7 @@ const ADMIN_ROLES = new Set(["System Manager", "Administrator"]);
 
 function requireAdmin(user: AIUser | null): void {
   if (!user?.roles?.some((role) => ADMIN_ROLES.has(role))) {
-    throw new Error("Only System Manager or Administrator can access AI management.");
+    throw new PermissionError("AI", "read", "Only System Manager or Administrator can access AI management.");
   }
 }
 
