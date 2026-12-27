@@ -1,0 +1,69 @@
+import { createFileRoute } from "@tanstack/react-router";
+import * as React from "react";
+import { callMethod } from "@/lib/call-method";
+import PageContainer from "@/components/layout/page-container";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
+type Status = {
+  enabled: boolean;
+  provider: string;
+  defaultModelConfigured: boolean;
+  advancedModelConfigured: boolean;
+  complexModelConfigured: boolean;
+  apiKeyConfigured: boolean;
+  pricingConfigured: boolean;
+  configurationError: string | null;
+  limits: { monthlyBudgetUsd: number; dailyRequestsPerUser: number; maxInputTokens: number; maxOutputTokens: number } | null;
+};
+
+export const Route = createFileRoute("/dashboard/ai/models")({
+  loader: () => callMethod<Status>("ai.status"),
+  component: ModelsPage,
+});
+
+function ModelsPage() {
+  const initial = Route.useLoaderData();
+  const [status, setStatus] = React.useState(initial);
+  const [loading, setLoading] = React.useState(false);
+  async function refresh() {
+    setLoading(true);
+    try { setStatus(await callMethod<Status>("ai.status")); }
+    finally { setLoading(false); }
+  }
+  const checks = [
+    ["OpenAI API key", status.apiKeyConfigured],
+    ["Default model", status.defaultModelConfigured],
+    ["Advanced model (optional)", status.advancedModelConfigured],
+    ["Complex model (optional)", status.complexModelConfigured],
+    ["Token pricing", status.pricingConfigured],
+  ] as const;
+  return (
+    <PageContainer pageTitle="AI Model Manager" pageDescription="Server-side provider configuration and usage safeguards.">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader><CardTitle className="flex items-center justify-between text-base">Provider status <Badge variant={status.enabled ? "default" : "secondary"}>{status.enabled ? "Enabled" : "Disabled"}</Badge></CardTitle></CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex justify-between"><span className="text-muted-foreground">Provider</span><span>{status.provider}</span></div>
+            {checks.map(([label, ready]) => <div key={label} className="flex justify-between gap-3"><span className="text-muted-foreground">{label}</span><span>{ready ? "Configured" : "Not configured"}</span></div>)}
+            {status.configurationError && <p className="text-destructive">{status.configurationError}</p>}
+            <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>{loading ? "Refreshing…" : "Refresh status"}</Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle className="text-base">Usage safeguards</CardTitle></CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {status.limits ? <>
+              <p>Monthly budget: ${status.limits.monthlyBudgetUsd.toFixed(2)} USD</p>
+              <p>Daily requests per employee: {status.limits.dailyRequestsPerUser}</p>
+              <p>Maximum input tokens: {status.limits.maxInputTokens.toLocaleString()}</p>
+              <p>Maximum output tokens: {status.limits.maxOutputTokens.toLocaleString()}</p>
+            </> : <p className="text-muted-foreground">Limits are unavailable until the server configuration is valid.</p>}
+            <p className="pt-2 text-muted-foreground">Credentials and model IDs are read from server environment variables. This page never displays or accepts API secrets. Change settings in the server environment and restart the application.</p>
+          </CardContent>
+        </Card>
+      </div>
+    </PageContainer>
+  );
+}
