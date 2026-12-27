@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 type Status = {
   enabled: boolean;
   provider: string;
+  models: { default: string; advanced: string; complex: string };
   defaultModelConfigured: boolean;
   advancedModelConfigured: boolean;
   complexModelConfigured: boolean;
@@ -46,6 +47,11 @@ function ModelsPage() {
           <CardHeader><CardTitle className="flex items-center justify-between text-base">Provider status <Badge variant={status.enabled ? "default" : "secondary"}>{status.enabled ? "Enabled" : "Disabled"}</Badge></CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex justify-between"><span className="text-muted-foreground">Provider</span><span>{status.provider}</span></div>
+            <div className="space-y-1 border-t pt-3">
+              <p className="text-muted-foreground">Default model: <span className="text-foreground">{status.models.default || "Not set"}</span></p>
+              <p className="text-muted-foreground">Advanced model: <span className="text-foreground">{status.models.advanced || "Not set"}</span></p>
+              <p className="text-muted-foreground">Complex model: <span className="text-foreground">{status.models.complex || "Not set"}</span></p>
+            </div>
             {checks.map(([label, ready]) => <div key={label} className="flex justify-between gap-3"><span className="text-muted-foreground">{label}</span><span>{ready ? "Configured" : "Not configured"}</span></div>)}
             {status.configurationError && <p className="text-destructive">{status.configurationError}</p>}
             <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>{loading ? "Refreshing…" : "Refresh status"}</Button>
