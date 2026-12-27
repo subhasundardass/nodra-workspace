@@ -31,6 +31,20 @@ function ModelsPage() {
   const initial = Route.useLoaderData();
   const [status, setStatus] = React.useState(initial);
   const [loading, setLoading] = React.useState(false);
+  const [testing, setTesting] = React.useState(false);
+  const [connectionResult, setConnectionResult] = React.useState("");
+  async function testConnection() {
+    setTesting(true);
+    setConnectionResult("");
+    try {
+      const result = await callMethod<{ ok: boolean; modelCount: number }>("ai.provider.test");
+      setConnectionResult("Connected successfully. " + result.modelCount + " models are available to this API key.");
+    } catch (error) {
+      setConnectionResult(error instanceof Error ? error.message : "Connection test failed.");
+    } finally {
+      setTesting(false);
+    }
+  }
   async function refresh() {
     setLoading(true);
     try { setStatus(await callMethod<Status>("ai.status")); }
@@ -62,7 +76,11 @@ function ModelsPage() {
               <p className="text-muted-foreground">Pricing effective date: <span className="text-foreground">{status.pricingEffectiveDate || "Not set"}</span></p>
             </div>
             {status.configurationError && <p className="text-destructive">{status.configurationError}</p>}
-            <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>{loading ? "Refreshing…" : "Refresh status"}</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>{loading ? "Refreshing…" : "Refresh status"}</Button>
+              <Button variant="outline" size="sm" onClick={testConnection} disabled={testing || !status.apiKeyConfigured}>{testing ? "Testing…" : "Test OpenAI connection"}</Button>
+            </div>
+            {connectionResult && <p role="status" className="text-muted-foreground">{connectionResult}</p>}
           </CardContent>
         </Card>
         <Card>
