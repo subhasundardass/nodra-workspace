@@ -15,6 +15,9 @@ type Status = {
   complexModelConfigured: boolean;
   apiKeyConfigured: boolean;
   pricingConfigured: boolean;
+  pricingMetadataConfigured: boolean;
+  pricingSource: string;
+  pricingEffectiveDate: string;
   configurationError: string | null;
   limits: { monthlyBudgetUsd: number; dailyRequestsPerUser: number; maxInputTokens: number; maxOutputTokens: number } | null;
 };
@@ -39,6 +42,7 @@ function ModelsPage() {
     ["Advanced model (optional)", status.advancedModelConfigured],
     ["Complex model (optional)", status.complexModelConfigured],
     ["Token pricing", status.pricingConfigured],
+    ["Pricing source and effective date", status.pricingMetadataConfigured],
   ] as const;
   return (
     <PageContainer pageTitle="AI Model Manager" pageDescription="Server-side provider configuration and usage safeguards.">
@@ -53,6 +57,10 @@ function ModelsPage() {
               <p className="text-muted-foreground">Complex model: <span className="text-foreground">{status.models.complex || "Not set"}</span></p>
             </div>
             {checks.map(([label, ready]) => <div key={label} className="flex justify-between gap-3"><span className="text-muted-foreground">{label}</span><span>{ready ? "Configured" : "Not configured"}</span></div>)}
+            <div className="space-y-1 border-t pt-3">
+              <p className="text-muted-foreground">Pricing source: <span className="text-foreground break-all">{status.pricingSource || "Not set"}</span></p>
+              <p className="text-muted-foreground">Pricing effective date: <span className="text-foreground">{status.pricingEffectiveDate || "Not set"}</span></p>
+            </div>
             {status.configurationError && <p className="text-destructive">{status.configurationError}</p>}
             <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>{loading ? "Refreshing…" : "Refresh status"}</Button>
           </CardContent>
