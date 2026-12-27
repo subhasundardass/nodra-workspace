@@ -327,7 +327,7 @@ Before committing:
 **Exit criteria:** foundation passes application checks; required and optional model tiers are reported accurately; invalid limits fail safely; no provider call is possible while disabled.
 
 ### Phase 1 — AI Model Manager and provider connection
-**Status: partially implemented. Provider requests and an administrator status page exist; editable settings and connectivity testing remain outstanding.**
+**Status: partially implemented. Provider requests, an administrator status page and a server-side connectivity test exist; editable settings remain outstanding.**
 
 - Build an administrator-only Model Manager using the existing ERP settings/navigation patterns.
 - Show provider configuration status, configured model tiers, limits and budget settings.
@@ -339,7 +339,7 @@ Before committing:
 **Exit criteria:** authorised administrators can configure/test the provider; employees cannot see secrets or change global settings; provider errors are handled safely.
 
 ### Phase 2 — Usage persistence and budget enforcement
-**Status: partially implemented. Usage DocType and estimated-cost reporting exist; failure auditing, pricing provenance and concurrency-safe budget reservations remain outstanding.**
+**Status: partially implemented. Usage DocType, success/failure records, estimated-cost reporting and pricing provenance checks exist; detailed failure categorisation and concurrency-safe budget reservations remain outstanding.**
 
 - Choose the appropriate existing persistence pattern after inspecting DocType and migration conventions.
 - Define pricing metadata (source and effective date) alongside each model's rates before cost reporting is enabled.
