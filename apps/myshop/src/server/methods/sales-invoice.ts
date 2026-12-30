@@ -490,8 +490,8 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       const factory = getText(ctx.args.factory);
       const invoiceName = getText(ctx.args.invoice_name);
 
-      if (!buyer || !broker || !factory) {
-        throw new Error("Buyer, Broker and Factory are required.");
+      if (!buyer || !broker) {
+        throw new Error("Buyer and Broker are required.");
       }
 
       // --------------------------------------------------
@@ -952,8 +952,8 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
 
       const selectedItems = Array.isArray(data.items) ? data.items : [];
 
-      if (!buyer || !broker) {
-        throw new Error("Buyer and Broker are required.");
+      if (!buyer || !broker || !factory) {
+        throw new Error("Buyer, Broker and Factory are required.");
       }
 
       if (!invoiceDate) {
