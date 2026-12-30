@@ -35,6 +35,8 @@ export type InvoiceDispatch = {
   factory?: string;
   factory_name?: string;
   factory_location?: string;
+  transporter?: string;
+  transporter_name?: string;
 };
 
 export type BuyerDetails = {
