@@ -740,7 +740,15 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
           const kgs = toNumber(dispatch.total_kgs);
           const rate = toNumber(saleBook.rate);
 
-          // Resolve actual dispatch location from StockLedger.
+          // Invoice factory belongs to the SaleBook/Lot, not the
+          // Dispatch stock movement. A Dispatch may be fulfilled from a
+          // different stock location, but the Sale was made for this factory.
+          const saleFactoryName = getText(saleBook.factory || lot?.factory);
+          const saleFactory = saleFactoryName
+            ? factories.get(saleFactoryName)
+            : undefined;
+
+          // Keep the stock-ledger location type for dispatch information.
           const location = getDispatchLocation(getText(dispatch.name), lotName);
 
           return {
@@ -777,11 +785,13 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
                 transporters.get(getText(dispatch.transporter))?.name,
             ),
 
-            // Actual stock location at Dispatch.
+            // Factory associated with the SaleBook.
             location_type: location.location_type,
-            factory: location.factory,
-            factory_name: location.factory_name,
-            factory_location: location.factory_location,
+            factory: saleFactoryName,
+            factory_name: getText(
+              saleFactory?.factory_name || saleFactory?.title || saleFactory?.name || saleFactoryName,
+            ),
+            factory_location: getText(saleFactory?.location),
           };
         });
 
