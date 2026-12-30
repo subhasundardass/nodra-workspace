@@ -506,6 +506,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         brokerRecords,
         factoryRecords,
         stockLedgerRecords,
+        transporterRecords,
       ] = await Promise.all([
         app.orm.getList("Dispatch", {
           limit: 1000,
@@ -546,6 +547,11 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
           limit: 10000,
           offset: 0,
         }),
+
+        app.orm.getList("Transporter", {
+          limit: 1000,
+          offset: 0,
+        }),
       ]);
 
       // --------------------------------------------------
@@ -557,6 +563,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
       const parties = buildMap(partyRecords);
       const brokers = buildMap(brokerRecords);
       const factories = buildMap(factoryRecords);
+      const transporters = buildMap(transporterRecords);
 
       const stockLedger = stockLedgerRecords.map(
         (record) => serialise(record) as DocumentData,
@@ -762,6 +769,13 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
             // Final agreed SaleBook rate.
             rate,
             amount: kgs * rate,
+
+            // Transporter linked to Dispatch.
+            transporter: getText(dispatch.transporter),
+            transporter_name: getText(
+              transporters.get(getText(dispatch.transporter))?.title ||
+                transporters.get(getText(dispatch.transporter))?.name,
+            ),
 
             // Actual stock location at Dispatch.
             location_type: location.location_type,
