@@ -14,6 +14,7 @@ type CreateLotData = {
   doctype: DocTypeDefinition;
   defaultFactory: string | null;
   isFactoryUser: boolean;
+  autoConfirm: boolean;
 };
 
 export const Route = createFileRoute("/dashboard/lot/new")({
@@ -31,10 +32,16 @@ export const Route = createFileRoute("/dashboard/lot/new")({
     }
 
     const isFactoryUser = Boolean(user?.roles.includes("Factory Manager"));
+    const autoConfirm = Boolean(
+      user?.roles.includes("Administrator") ||
+      user?.roles.includes("System Manager"),
+    );
+
     return {
       doctype: result.doctype,
       defaultFactory: isFactoryUser ? user?.defaultFactory ?? null : null,
       isFactoryUser,
+      autoConfirm,
     };
   },
 
@@ -42,7 +49,7 @@ export const Route = createFileRoute("/dashboard/lot/new")({
 });
 
 function CreateLotRoute() {
-  const { doctype, defaultFactory, isFactoryUser } = Route.useLoaderData();
+  const { doctype, defaultFactory, isFactoryUser, autoConfirm } = Route.useLoaderData();
   const navigate = useNavigate();
   const router = useRouter();
   const [saving, setSaving] = useState(false);
@@ -51,12 +58,29 @@ function CreateLotRoute() {
     setSaving(true);
 
     try {
-      await callMethod("document.create", {
-        doctype: doctype.name,
-        doc: values,
-      });
+      const result = await callMethod<{ document: { name: string } }>(
+        "document.create",
+        {
+          doctype: doctype.name,
+          doc: values,
+        },
+      );
 
-      toast.success("Lot created successfully.");
+      if (autoConfirm && result.document?.name) {
+        // Use the normal workflow transition so Lots.Confirm runs and
+        // creates the initial StockLedger receipt.
+        await callMethod("document.transition", {
+          doctype: doctype.name,
+          name: result.document.name,
+          action: "Confirm",
+        });
+      }
+
+      toast.success(
+        autoConfirm
+          ? "Lot created and confirmed successfully."
+          : "Lot created successfully.",
+      );
       await navigate({ to: "/dashboard/lot", search: { page: 1, pageSize: 20 } });
       await router.invalidate();
     } finally {
