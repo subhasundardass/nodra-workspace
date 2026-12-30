@@ -142,8 +142,13 @@ export function InvoicePreviewSheet({
                 <InvoiceLine label="FSSAI No." value="—" />
               </div>
 
-              <div className="border border-black px-3 py-1 text-center text-base font-bold">
-                TAX INVOICE
+              <div className="flex flex-col items-center gap-1 text-center">
+                <div className="border border-black px-3 py-1 text-base font-bold">
+                  TAX INVOICE
+                </div>
+                <div className="text-base font-bold uppercase leading-tight">
+                  {factoryNames.join(", ") || "—"}
+                </div>
               </div>
 
               <div className="space-y-1 text-right">
@@ -156,8 +161,6 @@ export function InvoicePreviewSheet({
             {/* Seller Details */}
 
             <div className="mt-3 border-b border-black pb-2 text-center">
-              <h2 className="text-lg font-bold uppercase">{factoryNames}</h2>
-
               <div className="mt-2 space-y-1 text-left">
                 <InvoiceLine
                   label="Corporate Office"
