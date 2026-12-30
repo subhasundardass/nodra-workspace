@@ -10,6 +10,7 @@ export const Route = createFileRoute("/dashboard/billing/sales-invoice/new")({
   validateSearch: (search: Record<string, unknown>) => ({
     buyer: typeof search.buyer === "string" ? search.buyer : "",
     broker: typeof search.broker === "string" ? search.broker : "",
+    factory: typeof search.factory === "string" ? search.factory : "",
   }),
 
   loader: async () => {
@@ -33,7 +34,7 @@ function getToday() {
 
 function RouteComponent() {
   const navigate = useNavigate();
-  const { buyer, broker } = Route.useSearch();
+  const { buyer, broker, factory } = Route.useSearch();
   const [saving, setSaving] = useState(false);
   const { doctype } = Route.useLoaderData();
 
@@ -50,6 +51,7 @@ function RouteComponent() {
       }
 
       const result = await callMethod<{ name: string }>("salesinvoice.create", {
+        factory,
         data: {
           buyer: values.buyer,
           broker: values.broker,
@@ -112,7 +114,14 @@ function RouteComponent() {
         })
       }
     >
-      {(form) => <SalesInvoiceForm form={form} buyer={buyer} broker={broker} />}
+      {(form) => (
+        <SalesInvoiceForm
+          form={form}
+          buyer={buyer}
+          broker={broker}
+          factory={factory}
+        />
+      )}
     </DocTypeFormTemplate>
   );
 }
