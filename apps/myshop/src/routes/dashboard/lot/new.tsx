@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import type { DocTypeDefinition } from "nodra";
 import { toast } from "sonner";
 
@@ -44,6 +44,7 @@ export const Route = createFileRoute("/dashboard/lot/new")({
 function CreateLotRoute() {
   const { doctype, defaultFactory, isFactoryUser } = Route.useLoaderData();
   const navigate = useNavigate();
+  const router = useRouter();
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(values: FormValues): Promise<void> {
@@ -57,6 +58,7 @@ function CreateLotRoute() {
 
       toast.success("Lot created successfully.");
       await navigate({ to: "/dashboard/lot", search: { page: 1, pageSize: 20 } });
+      await router.invalidate();
     } finally {
       setSaving(false);
     }
