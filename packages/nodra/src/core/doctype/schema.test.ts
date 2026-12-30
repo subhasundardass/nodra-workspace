@@ -37,3 +37,55 @@ describe("DocType SQL identifier validation", () => {
     },
   );
 });
+
+
+describe("DocType composite unique constraints", () => {
+  it("accepts combinations of required database-backed fields", () => {
+    const doctype = parseDocType(
+      validDocType({
+        fields: [
+          { fieldname: "factory", fieldtype: "Link", label: "Factory", reqd: true },
+          { fieldname: "lot_no", fieldtype: "Data", label: "Lot No", reqd: true },
+        ],
+        unique_constraints: [{ fields: ["factory", "lot_no"] }],
+      }),
+    );
+
+    expect(doctype.unique_constraints).toEqual([
+      { fields: ["factory", "lot_no"] },
+    ]);
+  });
+
+  it("rejects unknown or optional fields", () => {
+    expect(() =>
+      parseDocType(
+        validDocType({
+          fields: [{ fieldname: "factory", fieldtype: "Data", label: "Factory", reqd: true }],
+          unique_constraints: [{ fields: ["factory", "lot_no"] }],
+        }),
+      ),
+    ).toThrow('references unknown field "lot_no"');
+
+    expect(() =>
+      parseDocType(
+        validDocType({
+          fields: [
+            { fieldname: "factory", fieldtype: "Data", label: "Factory", reqd: true },
+            { fieldname: "lot_no", fieldtype: "Data", label: "Lot No" },
+          ],
+          unique_constraints: [{ fields: ["factory", "lot_no"] }],
+        }),
+      ),
+    ).toThrow('field "lot_no" must be required');
+  });
+
+  it("rejects constraints with fewer than two fields or repeated fields", () => {
+    expect(() =>
+      parseDocType(validDocType({ unique_constraints: [{ fields: ["customer_name"] }] })),
+    ).toThrow("at least two field names");
+
+    expect(() =>
+      parseDocType(validDocType({ unique_constraints: [{ fields: ["customer_name", "customer_name"] }] })),
+    ).toThrow("must not repeat");
+  });
+});

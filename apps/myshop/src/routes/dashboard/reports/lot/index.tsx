@@ -16,6 +16,7 @@ import {
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
 import { Printer, Plus } from "lucide-react";
 import { createLotReportColumns } from "@/features/reports/lot/lot-report-columns";
+import { getCurrentUser } from "@/lib/auth-current-user";
 
 type LotRecord = {
   name: string;
@@ -37,45 +38,63 @@ type LotListResponse = {
   total_count?: number;
 };
 
+function getTodayDate(): string {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export const Route = createFileRoute("/dashboard/reports/lot/")({
   pendingMs: 0,
   pendingMinMs: 300,
   pendingComponent: DocTypeListPending,
   loader: async () => {
-    const result = await callMethod<LotListResponse>("lots.report.index", {
-      limit: 1000,
-      offset: 0,
-      sort_order: "desc",
-    });
+    const [result, user] = await Promise.all([
+      callMethod<LotListResponse>("lots.report.index", {
+        limit: 1000,
+        offset: 0,
+        sort_order: "desc",
+      }),
+      getCurrentUser(),
+    ]);
 
     const records: LotRecord[] = (result.documents ?? []).map((lot) => ({
       ...lot,
       total_kgs: Number(lot.bags ?? 0) * Number(lot.net_kg_per_bag ?? 0),
     }));
 
-    return { records };
+    const isFactoryUser = Boolean(user?.roles.includes("Factory Manager"));
+    return {
+      records,
+      isFactoryUser,
+      assignedFactory: isFactoryUser ? user?.defaultFactory ?? null : null,
+    };
   },
 
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  const { records } = Route.useLoaderData();
+  const { records, isFactoryUser, assignedFactory } = Route.useLoaderData();
 
   const navigate = useNavigate();
   const router = useRouter();
 
-  const today = new Date().toLocaleDateString("en-CA");
-  const [fromDate, setFromDate] = useState(today);
-  const [toDate, setToDate] = useState(today);
-  const [factory, setFactory] = useState("All");
+  // Default both date filters to the current local date.
+  const [fromDate, setFromDate] = useState(getTodayDate);
+  const [toDate, setToDate] = useState(getTodayDate);
+  const [factory, setFactory] = useState(
+    isFactoryUser ? assignedFactory ?? "All" : "All",
+  );
   const [brand, setBrand] = useState("All");
   const [status, setStatus] = useState("All");
 
   const [appliedFilters, setAppliedFilters] = useState({
-    fromDate: today,
-    toDate: today,
-    factory: "All",
+    fromDate: getTodayDate(),
+    toDate: getTodayDate(),
+    factory: isFactoryUser ? assignedFactory ?? "All" : "All",
     brand: "All",
     status: "All",
   });
@@ -100,11 +119,15 @@ function RouteComponent() {
 
   const filteredRecords = useMemo(() => {
     return records.filter((lot) => {
-      if (appliedFilters.fromDate && lot.entry_date < appliedFilters.fromDate) {
+      // The report displays Arrival Date, so apply the date range to that
+      // same field. Compare calendar dates only (not timestamp values).
+      const lotDate = String(lot.arrival_date ?? "").slice(0, 10);
+
+      if (appliedFilters.fromDate && lotDate < appliedFilters.fromDate) {
         return false;
       }
 
-      if (appliedFilters.toDate && lot.entry_date > appliedFilters.toDate) {
+      if (appliedFilters.toDate && lotDate > appliedFilters.toDate) {
         return false;
       }
 
@@ -159,16 +182,17 @@ function RouteComponent() {
   };
 
   const resetFilters = () => {
+    const today = getTodayDate();
     setFromDate(today);
     setToDate(today);
-    setFactory("All");
+    setFactory(isFactoryUser ? assignedFactory ?? "All" : "All");
     setBrand("All");
     setStatus("All");
 
     setAppliedFilters({
       fromDate: today,
       toDate: today,
-      factory: "All",
+      factory: isFactoryUser ? assignedFactory ?? "All" : "All",
       brand: "All",
       status: "All",
     });
@@ -227,6 +251,7 @@ function RouteComponent() {
           status={status}
           factories={factories}
           brands={brands}
+          showFactory={!isFactoryUser}
           onFromDateChange={setFromDate}
           onToDateChange={setToDate}
           onFactoryChange={setFactory}

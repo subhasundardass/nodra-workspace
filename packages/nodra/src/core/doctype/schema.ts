@@ -7,8 +7,12 @@
  */
 
 import { ValidationError } from "../errors";
-import { isFieldType } from "./field-types";
+import { isFieldType, isDataField } from "./field-types";
 import type { FieldType } from "./field-types";
+
+function isDataBackedField(fieldtype: FieldType): boolean {
+  return isDataField(fieldtype);
+}
 
 // --- Types ---
 
@@ -141,6 +145,11 @@ export interface DocTypeWorkflow {
 /**
  * Full definition of a DocType (the framework's equivalent of a model).
  */
+export interface UniqueConstraintDefinition {
+  /** Database-backed fields that must be unique as a combination. */
+  fields: string[];
+}
+
 export interface DocTypeDefinition {
   /** Unique DocType name; becomes the table name via toTableName. */
   name: string;
@@ -164,6 +173,8 @@ export interface DocTypeDefinition {
   is_virtual: boolean;
   /** Field definitions. */
   fields: FieldDefinition[];
+  /** Composite unique constraints enforced by PostgreSQL. */
+  unique_constraints?: UniqueConstraintDefinition[];
   /** Role-level permission rules. */
   permissions: PermissionRule[];
   /** Optional field-level permission rules. */
@@ -567,6 +578,70 @@ export function parseDocType(raw: unknown): DocTypeDefinition {
     }
   }
 
+  // Parse composite unique constraints.
+  const rawUniqueConstraints = raw["unique_constraints"];
+  const uniqueConstraints: UniqueConstraintDefinition[] =
+    rawUniqueConstraints === undefined
+      ? []
+      : (() => {
+          if (!Array.isArray(rawUniqueConstraints)) {
+            throw new ValidationError(
+              `DocType "${name}": unique_constraints must be an array`,
+            );
+          }
+
+          const seen = new Set<string>();
+          return rawUniqueConstraints.map((item, index) => {
+            if (!isPlainObject(item) || !Array.isArray(item["fields"])) {
+              throw new ValidationError(
+                `DocType "${name}": unique_constraints[${index}].fields must be an array`,
+              );
+            }
+            const constraintFields = item["fields"];
+            if (
+              constraintFields.length < 2 ||
+              !constraintFields.every(
+                (field): field is string => typeof field === "string" && field.trim() !== "",
+              )
+            ) {
+              throw new ValidationError(
+                `DocType "${name}": each unique constraint must contain at least two field names`,
+              );
+            }
+            if (new Set(constraintFields).size !== constraintFields.length) {
+              throw new ValidationError(
+                `DocType "${name}": unique constraint fields must not repeat`,
+              );
+            }
+            for (const fieldName of constraintFields) {
+              const field = fields.find((candidate) => candidate.fieldname === fieldName);
+              if (!field) {
+                throw new ValidationError(
+                  `DocType "${name}": unique constraint references unknown field "${fieldName}"`,
+                );
+              }
+              if (!isDataBackedField(field.fieldtype)) {
+                throw new ValidationError(
+                  `DocType "${name}": unique constraint field "${fieldName}" must be database-backed`,
+                );
+              }
+              if (!field.reqd) {
+                throw new ValidationError(
+                  `DocType "${name}": unique constraint field "${fieldName}" must be required`,
+                );
+              }
+            }
+            const key = [...constraintFields].sort().join("|");
+            if (seen.has(key)) {
+              throw new ValidationError(
+                `DocType "${name}": duplicate unique constraint definition`,
+              );
+            }
+            seen.add(key);
+            return { fields: [...constraintFields] };
+          });
+        })();
+
   // Parse permissions.
   const rawPermissions = raw["permissions"];
 
@@ -708,6 +783,7 @@ export function parseDocType(raw: unknown): DocTypeDefinition {
     is_virtual: Boolean(raw["is_virtual"]),
     fields,
     permissions,
+    ...(uniqueConstraints.length > 0 && { unique_constraints: uniqueConstraints }),
     ...(fieldPermissions.length > 0 && {
       field_permissions: fieldPermissions,
     }),

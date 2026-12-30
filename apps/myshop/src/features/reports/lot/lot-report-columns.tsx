@@ -1,4 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { DataTableColumnHeader } from "@/components/ui/table/data-table-column-header";
 
 export type LotReportRecord = {
   name: string;
@@ -36,7 +37,7 @@ export function createLotReportColumns(): ColumnDef<LotReportRecord>[] {
   return [
     {
       accessorKey: "lot_no",
-      header: "Lot No",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Lot No" />,
       enableSorting: true,
       cell: ({ row }) => (
         <span className="font-bold text-primary">{row.original.lot_no}</span>
@@ -44,7 +45,7 @@ export function createLotReportColumns(): ColumnDef<LotReportRecord>[] {
     },
     {
       accessorKey: "arrival_date",
-      header: "Arrival Date",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Arrival Date" />,
       enableSorting: true,
       cell: ({ row }) => (
         <div className="text-left tabular-nums">
@@ -54,7 +55,7 @@ export function createLotReportColumns(): ColumnDef<LotReportRecord>[] {
     },
     {
       accessorKey: "factory",
-      header: "Factory",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Factory" />,
       enableSorting: true,
       cell: ({ row }) => (
         <div className="text-left">{row.original.factory || "—"}</div>
@@ -62,7 +63,7 @@ export function createLotReportColumns(): ColumnDef<LotReportRecord>[] {
     },
     {
       accessorKey: "original_brand",
-      header: "Brand",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Brand" />,
       enableSorting: true,
       cell: ({ row }) => (
         <div className="text-left">{row.original.original_brand || "—"}</div>
@@ -70,7 +71,7 @@ export function createLotReportColumns(): ColumnDef<LotReportRecord>[] {
     },
     {
       accessorKey: "grade",
-      header: "Grade",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Grade" />,
       enableSorting: true,
       cell: ({ row }) => (
         <div className="text-left">{row.original.grade || "—"}</div>
@@ -78,7 +79,7 @@ export function createLotReportColumns(): ColumnDef<LotReportRecord>[] {
     },
     {
       accessorKey: "bags",
-      header: () => <div className="text-right">Bags</div>,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Bags" className="justify-end" />,
       enableSorting: true,
       cell: ({ row }) => (
         <div className="text-right tabular-nums">
@@ -88,7 +89,7 @@ export function createLotReportColumns(): ColumnDef<LotReportRecord>[] {
     },
     {
       accessorKey: "net_kg_per_bag",
-      header: () => <div className="text-right">Net KG/Bag</div>,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Net KG/Bag" className="justify-end" />,
       enableSorting: true,
       cell: ({ row }) => (
         <div className="text-right tabular-nums">
@@ -98,7 +99,7 @@ export function createLotReportColumns(): ColumnDef<LotReportRecord>[] {
     },
     {
       accessorKey: "total_kgs",
-      header: () => <div className="text-right">Total Kgs</div>,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Total Kgs" className="justify-end" />,
       enableSorting: true,
       cell: ({ row }) => (
         <div className="text-right font-semibold tabular-nums">
@@ -108,7 +109,7 @@ export function createLotReportColumns(): ColumnDef<LotReportRecord>[] {
     },
     {
       accessorKey: "workflow_state",
-      header: () => <div className="text-center">Status</div>,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Status" className="justify-center" />,
       enableSorting: true,
       cell: ({ row }) => {
         const status = row.original.workflow_state;

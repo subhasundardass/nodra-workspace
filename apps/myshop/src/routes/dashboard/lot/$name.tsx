@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { DocTypeFormTemplate } from "@/components/doctype/templates/doctype-form-template";
 import { LotForm } from "@/features/lots/form";
 import { callMethod } from "@/lib/call-method";
+import { getCurrentUser } from "@/lib/auth-current-user";
 
 type DocumentRecord = Record<string, unknown>;
 type FormValues = Record<string, unknown>;
@@ -17,11 +18,12 @@ type FormValues = Record<string, unknown>;
 type EditData = {
   doctype: DocTypeDefinition;
   document: DocumentRecord;
+  isFactoryUser: boolean;
 };
 
 export const Route = createFileRoute("/dashboard/lot/$name")({
   loader: async ({ params }): Promise<EditData> => {
-    const [doctypeResult, documentResult] = await Promise.all([
+    const [doctypeResult, documentResult, user] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
         name: "Lots",
       }),
@@ -29,6 +31,7 @@ export const Route = createFileRoute("/dashboard/lot/$name")({
         doctype: "Lots",
         name: params.name,
       }),
+      getCurrentUser(),
     ]);
 
     if (!doctypeResult.doctype) {
@@ -42,6 +45,7 @@ export const Route = createFileRoute("/dashboard/lot/$name")({
     return {
       doctype: doctypeResult.doctype,
       document: documentResult.document,
+      isFactoryUser: Boolean(user?.roles.includes("Factory Manager")),
     };
   },
 
@@ -49,7 +53,7 @@ export const Route = createFileRoute("/dashboard/lot/$name")({
 });
 
 function EditLotRoute() {
-  const { doctype, document } = Route.useLoaderData();
+  const { doctype, document, isFactoryUser } = Route.useLoaderData();
   const { name } = Route.useParams();
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
@@ -87,7 +91,13 @@ function EditLotRoute() {
         }
       }}
     >
-      {(form) => <LotForm form={form} />}
+      {(form) => (
+        <LotForm
+          form={form}
+          factoryReadOnly={isFactoryUser}
+          factoryRestricted={isFactoryUser}
+        />
+      )}
     </DocTypeFormTemplate>
   );
 }

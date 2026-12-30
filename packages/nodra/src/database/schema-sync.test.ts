@@ -24,6 +24,22 @@ function createMeta(): DocTypeDefinition {
 describe("SchemaSync document identity constraints", () => {
   const schema = new SchemaSync();
 
+  it("creates a composite unique index from DocType metadata", () => {
+    const doctype = {
+      ...createMeta(),
+      unique_constraints: [{ fields: ["factory", "lot_no"] }],
+      fields: [
+        ...createMeta().fields,
+        { fieldname: "factory", fieldtype: "Link" as const, label: "Factory", reqd: true },
+        { fieldname: "lot_no", fieldtype: "Data" as const, label: "Lot No", reqd: true },
+      ],
+    };
+
+    expect(schema.generateIndexes(doctype)).toContain(
+      "CREATE UNIQUE INDEX IF NOT EXISTS uq_tab_naming_test_factory_lot_no ON tab_naming_test (factory, lot_no)",
+    );
+  });
+
   it("creates every DocType name column as the primary key", () => {
     const sql = schema.generateCreateTable(createMeta());
 

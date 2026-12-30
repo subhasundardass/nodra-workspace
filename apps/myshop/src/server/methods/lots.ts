@@ -8,13 +8,13 @@
 import type { MethodRegistry } from "nodra";
 import {
   hasPermission,
-  NotFoundError,
   PermissionError,
   ValidationError,
 } from "nodra";
 import { Filters, ListOptions } from "nodra/orm/crud";
 import { getNodra } from "../nodra-app";
 import { serialise } from "../http";
+import { isFactoryUser } from "../factory-access";
 
 type LotReportArgs = {
   limit?: number;
@@ -50,22 +50,26 @@ async function getLifecycle(
   user: NonNullable<Parameters<typeof hasPermission>[2]>,
 ) {
   const lotName = getName(lot.name);
+  // The caller has already been authorized to read this Lot. The lifecycle
+  // is a read-only projection of records explicitly related to that Lot, so
+  // each stage is fetched through its Lot relationship rather than requiring
+  // a separate top-level DocType read permission.
+  //
+  // This is intentionally contextual: it does not grant direct list/read
+  // access to TeaTesting, OfferSheet, SaleBook, Dispatch, SalesInvoice or
+  // StockLedger. All queries below remain constrained by this Lot (or by
+  // parent records discovered from this Lot).
+  const restricted: string[] = [];
+  const stageReadable: Record<string, boolean> = {
+    TeaTesting: true,
+    OfferSheet: true,
+    SaleBook: true,
+    Dispatch: true,
+    SalesInvoice: true,
+    StockLedger: true,
+  };
   const readable = (doctype: string) =>
     hasPermission(app.registry.get(doctype), "read", user);
-  const restricted: string[] = [];
-  const stageReadable: Record<string, boolean> = {};
-
-  for (const doctype of [
-    "TeaTesting",
-    "OfferSheet",
-    "SaleBook",
-    "Dispatch",
-    "SalesInvoice",
-    "StockLedger",
-  ]) {
-    stageReadable[doctype] = readable(doctype);
-    if (!stageReadable[doctype]) restricted.push(doctype);
-  }
 
   const [testing, sales, stockMovements] = await Promise.all([
     stageReadable.TeaTesting
@@ -193,8 +197,27 @@ export function registerLotsMethods(registry: MethodRegistry): void {
       const offset = Math.max(Number(args.offset) || 0, 0);
       const sortOrder = args.sort_order === "asc" ? "asc" : "desc";
       const filters: Filters = {};
+      const user = ctx.user;
 
-      if (args.factory) {
+      // MethodUser intentionally contains only framework identity fields.
+      // Resolve the factory assignment from the authenticated User document;
+      // do not expect defaultFactory to be present on ctx.user.
+      let assignedFactory: string | null = null;
+      if (isFactoryUser(user)) {
+        const userId = ctx.session?.subject.type === "User"
+          ? ctx.session.subject.id
+          : null;
+
+        if (userId) {
+          assignedFactory = await app.asSystem(async () => {
+            const userDocument = await app.orm.getDoc("User", userId);
+            return getName(userDocument.get("default_factory")) || null;
+          });
+        }
+
+        // Missing assignment must fail closed, never widen factory access.
+        filters.factory = assignedFactory ?? "__no_factory_access__";
+      } else if (args.factory) {
         filters.factory = args.factory;
       }
 
@@ -261,18 +284,19 @@ export function registerLotsMethods(registry: MethodRegistry): void {
 
       const selectedName = getName(ctx.args.lotName);
       if (selectedName) {
-        try {
-          const lot = serialise(await app.orm.getDoc("Lots", selectedName));
-          return {
-            matches: [],
-            lifecycle: await getLifecycle(app, lot, user),
-          };
-        } catch (error) {
-          if (error instanceof NotFoundError) {
-            return { matches: [], lifecycle: null };
-          }
-          throw error;
+        // Use a scoped list lookup rather than an unrestricted name lookup.
+        const accessibleLots = await app.orm.getList("Lots", {
+          filters: { name: selectedName },
+          limit: 1,
+        });
+        if (!accessibleLots[0]) {
+          return { matches: [], lifecycle: null };
         }
+        const lot = serialise(accessibleLots[0]);
+        return {
+          matches: [],
+          lifecycle: await getLifecycle(app, lot, user),
+        };
       }
 
       const query = getName(ctx.args.query);

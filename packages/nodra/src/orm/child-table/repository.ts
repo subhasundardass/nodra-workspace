@@ -9,6 +9,7 @@ import type { DocTypeRegistry } from "../../core/doctype/registry";
 import type { DocTypeDefinition } from "../../core/doctype/schema";
 import type { Document } from "../../core/document/document";
 import { generateHash, toTableName } from "../../core/doctype/naming";
+import { quoteFieldIdentifier } from "../sql-identifier";
 
 export type Row = Record<string, unknown>;
 
@@ -37,12 +38,7 @@ const isTable = (field: Field): boolean =>
 const hasColumn = (field: Field): boolean => !NO_COLUMN.has(ftype(field));
 const opts = (field: Field): string => (field as { options?: string }).options as string;
 
-function ident(name: string): string {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
-    throw new Error(`Invalid field name: ${name}`);
-  }
-  return /[A-Z]/.test(name) ? name : `"${name}"`;
-}
+
 
 /** Owns loading, batching and replacement of child-table rows. */
 export class ChildTableRepository {
@@ -178,7 +174,7 @@ export class ChildTableRepository {
           return `(${cells.join(", ")})`;
         });
         await db.query(
-          `INSERT INTO ${table} (${columns.map(ident).join(", ")}) VALUES ${tuples.join(", ")}`,
+          `INSERT INTO ${table} (${columns.map(quoteFieldIdentifier).join(", ")}) VALUES ${tuples.join(", ")}`,
           params,
         );
       }

@@ -140,6 +140,19 @@ export class SchemaSync {
     const tableName = toTableName(doctype.name);
     const indexes: string[] = [];
 
+    // Composite unique constraints are enforced by PostgreSQL.
+    for (const constraint of doctype.unique_constraints ?? []) {
+      const columns = constraint.fields.map(quoteIdent).join(", ");
+      const rawName = `uq_${tableName}_${constraint.fields.join("_")}`;
+      const hash = [...rawName].reduce((value, char) => Math.imul(value ^ char.charCodeAt(0), 16777619), 2166136261) >>> 0;
+      const indexName = rawName.length <= 63
+        ? rawName
+        : `${rawName.slice(0, 54)}_${hash.toString(16)}`;
+      indexes.push(
+        `CREATE UNIQUE INDEX IF NOT EXISTS ${indexName} ON ${tableName} (${columns})`,
+      );
+    }
+
     // Standard indexes.
     indexes.push(this.createIndexSql(tableName, "modified"));
     indexes.push(this.createIndexSql(tableName, "owner"));

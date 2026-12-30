@@ -28,7 +28,7 @@ export function validateDocument(doc: Document, meta: DocTypeDefinition): void {
 
     // --- Required (mandatory) check ---
     if (field.reqd) {
-      if (isMissing(value, field)) {
+      if (isMissing(value)) {
         errors.push({
           field: field.fieldname,
           message: `${meta.name}: "${field.fieldname}" is a mandatory field`,
@@ -77,7 +77,7 @@ export function validateDocument(doc: Document, meta: DocTypeDefinition): void {
  * Returns true if a value should be considered "missing" for a required field.
  * Special handling: 0 is valid for numeric fields, false is valid for Check.
  */
-function isMissing(value: unknown, _field: FieldDefinition): boolean {
+function isMissing(value: unknown): boolean {
   if (value === null || value === undefined) {
     return true;
   }

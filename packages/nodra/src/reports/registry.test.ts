@@ -22,7 +22,7 @@ describe("report registry", () => {
     expect(() => registry.register({ ...report, query: "SELECT 2" })).toThrow(
       'Report "Daily Sales" is already registered',
     );
-    expect(registry.get(report.name)?.query).toBe("SELECT 1");
+    expect(registry.get(report.name)).toBe(report);
   });
 
   it("rejects blank report names", () => {

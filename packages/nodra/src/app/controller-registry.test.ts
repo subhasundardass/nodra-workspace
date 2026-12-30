@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DocTypeControllerRegistry } from "./controller-registry";
 import { Document } from "../core/document/document";
+import { User } from "../../doctypes/core/user/user";
 import type { DocTypeDefinition } from "../core/doctype/schema";
 
 const meta: DocTypeDefinition = {
@@ -16,6 +17,15 @@ const meta: DocTypeDefinition = {
   permissions: [],
 };
 
+const userMeta: DocTypeDefinition = {
+  ...meta,
+  name: "User",
+  fields: [
+    { fieldname: "email", fieldtype: "Data", label: "Email" },
+    { fieldname: "password", fieldtype: "Password", label: "Password" },
+  ],
+};
+
 class TestRecord extends Document {
   controllerMethod(): string {
     return "controller";
@@ -27,6 +37,14 @@ class UnrelatedClass {
 }
 
 describe("DocTypeControllerRegistry", () => {
+  it("registers framework controllers without application discovery", () => {
+    const registry = new DocTypeControllerRegistry();
+    registry.registerModules([userMeta], {});
+
+    expect(registry.has("User")).toBe(true);
+    expect(registry.create(userMeta)).toBeInstanceOf(User);
+  });
+
   it("registers a Document subclass by its DocType class name", () => {
     const registry = new DocTypeControllerRegistry();
     registry.registerModules([meta], {

@@ -1,6 +1,5 @@
 import DateField from "@/components/doctype/fields/date-field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -18,6 +17,7 @@ type LotReportFilterProps = {
 
   factories: string[];
   brands: string[];
+  showFactory?: boolean;
 
   onFromDateChange: (value: string) => void;
   onToDateChange: (value: string) => void;
@@ -37,6 +37,7 @@ export function LotReportFilter({
   status,
   factories,
   brands,
+  showFactory = true,
   onFromDateChange,
   onToDateChange,
   onFactoryChange,
@@ -61,22 +62,24 @@ export function LotReportFilter({
         </div>
 
         {/* Factory */}
-        <div className="min-w-0 flex-[2] space-y-2">
-          <label className="text-sm font-medium">Factory</label>
-          <Select value={factory} onValueChange={onFactoryChange}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select Factory" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="All">All Factories</SelectItem>
-              {factories.map((item) => (
-                <SelectItem key={item} value={item}>
-                  {item}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {showFactory && (
+          <div className="min-w-0 flex-[2] space-y-2">
+            <label className="text-sm font-medium">Factory</label>
+            <Select value={factory} onValueChange={onFactoryChange}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select Factory" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All Factories</SelectItem>
+                {factories.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         {/* Brand */}
         <div className="min-w-0 flex-[2] space-y-2">
