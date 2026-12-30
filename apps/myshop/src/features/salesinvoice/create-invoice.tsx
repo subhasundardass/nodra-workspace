@@ -599,6 +599,7 @@ export function SalesInvoiceForm({
             buyerDetails={buyerDetails}
             sellerDetails={sellerDetails}
             invoiceDate={invoiceDate}
+            isExistingInvoice={Boolean(invoiceName)}
           />
         </div>
       </FormSection>
