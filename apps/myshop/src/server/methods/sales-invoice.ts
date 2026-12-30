@@ -805,6 +805,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
 
         phone: getText(buyerRecord.phone),
         email: getText(buyerRecord.email),
+        credit_days: Math.max(0, Math.trunc(toNumber(buyerRecord.credit_days))),
       };
 
       // --------------------------------------------------
@@ -1243,6 +1244,32 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
 
       const grandTotal = Number((subtotal + totalTax).toFixed(2));
 
+      // Buyer credit terms provide the default due date. A supplied
+      // due_date takes precedence as an invoice-level override.
+      const requestedDueDate = getText(data.due_date);
+      const hasCreditTerms = party.credit_days !== undefined && party.credit_days !== null && party.credit_days !== "";
+      const creditDays = Math.max(0, Math.trunc(toNumber(party.credit_days)));
+      const calculatedDueDate = hasCreditTerms ? (() => {
+        const date = new Date(`${invoiceDate}T00:00:00.000Z`);
+        if (!Number.isFinite(date.getTime())) {
+          throw new Error("Invoice Date is invalid.");
+        }
+        date.setUTCDate(date.getUTCDate() + creditDays);
+        return date.toISOString().slice(0, 10);
+      })() : "";
+      const dueDateValue = requestedDueDate || calculatedDueDate;
+      if (dueDateValue) {
+        const parsedDueDate = new Date(`${dueDateValue}T00:00:00.000Z`);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDateValue) ||
+            !Number.isFinite(parsedDueDate.getTime()) ||
+            parsedDueDate.toISOString().slice(0, 10) !== dueDateValue) {
+          throw new Error("A valid Due Date is required.");
+        }
+        if (dueDateValue < invoiceDate) {
+          throw new Error("Due Date cannot be before Invoice Date.");
+        }
+      }
+
       // --------------------------------------------------
       // Create SalesInvoice Draft.
       // --------------------------------------------------
@@ -1251,6 +1278,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
         buyer,
         broker,
         invoice_date: invoiceDate,
+        due_date: dueDateValue || null,
 
         billing_address: finalBillingAddress,
         shipping_address: finalShippingAddress,

@@ -1,0 +1,152 @@
+{
+  "name": "RecoveryActivity",
+  "module": "Accounting",
+  "description": "Persistent buyer recovery communication, payment promise and follow-up history",
+  "naming_rule": "series",
+  "naming_series": "RA-YY-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "buyer",
+    "invoice",
+    "contact_person",
+    "status"
+  ],
+  "fields": [
+    {
+      "fieldname": "buyer",
+      "label": "Buyer",
+      "fieldtype": "Link",
+      "options": "Party",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "invoice",
+      "label": "Sales Invoice",
+      "fieldtype": "Link",
+      "options": "SalesInvoice",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "contact_date",
+      "label": "Contact Date & Time",
+      "fieldtype": "Datetime",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "contact_type",
+      "label": "Contact Type",
+      "fieldtype": "Select",
+      "options": [
+        "Phone",
+        "Visit",
+        "Email",
+        "WhatsApp",
+        "Other"
+      ],
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "contact_person",
+      "label": "Contact Person",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "handled_by",
+      "label": "Handled By",
+      "fieldtype": "Link",
+      "options": "User",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "assigned_to",
+      "label": "Next Action Owner",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "notes",
+      "label": "Discussion Notes",
+      "fieldtype": "SmallText",
+      "reqd": true
+    },
+    {
+      "fieldname": "response",
+      "label": "Buyer Response",
+      "fieldtype": "SmallText"
+    },
+    {
+      "fieldname": "promised_amount",
+      "label": "Promised Amount",
+      "fieldtype": "Currency",
+      "default": 0
+    },
+    {
+      "fieldname": "promised_date",
+      "label": "Promised Payment Date",
+      "fieldtype": "Date",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "next_follow_up_date",
+      "label": "Next Follow-up Date",
+      "fieldtype": "Date",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "status",
+      "label": "Recovery Status",
+      "fieldtype": "Select",
+      "options": [
+        "Not Contacted",
+        "Contacted",
+        "Payment Promised",
+        "Follow-up Required",
+        "Disputed",
+        "Escalated",
+        "Partially Paid",
+        "Recovered"
+      ],
+      "default": "Contacted",
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "resolution_notes",
+      "label": "Resolution / Internal Remarks",
+      "fieldtype": "SmallText"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    },
+    {
+      "role": "Operator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false
+    }
+  ]
+}

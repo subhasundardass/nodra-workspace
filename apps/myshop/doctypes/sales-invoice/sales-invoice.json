@@ -40,6 +40,13 @@
       "in_list_view": true
     },
     {
+      "fieldname": "due_date",
+      "fieldtype": "Date",
+      "label": "Due Date",
+      "description": "Payment due date based on buyer credit terms; may be overridden for this invoice.",
+      "in_list_view": true
+    },
+    {
       "fieldname": "billing_address",
       "label": "Billing Address",
       "fieldtype": "SmallText",
