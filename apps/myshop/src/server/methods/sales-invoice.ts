@@ -487,10 +487,11 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
 
       const buyer = getText(ctx.args.buyer);
       const broker = getText(ctx.args.broker);
+      const factory = getText(ctx.args.factory);
       const invoiceName = getText(ctx.args.invoice_name);
 
-      if (!buyer || !broker) {
-        throw new Error("Buyer and Broker are required.");
+      if (!buyer || !broker || !factory) {
+        throw new Error("Buyer, Broker and Factory are required.");
       }
 
       // --------------------------------------------------
@@ -727,8 +728,13 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
             return false;
           }
 
-          // Broker is linked through SaleBook.
-          return getText(saleBook.broker) === broker;
+          // Broker and Factory are linked through the SaleBook/Lot.
+          if (getText(saleBook.broker) !== broker) return false;
+
+          const lot = lots.get(getText(saleBook.lot));
+          const saleFactoryName = getText(saleBook.factory || lot?.factory);
+
+          return !factory || saleFactoryName === factory;
         })
         .map((dispatch) => {
           const saleBook = saleBooks.get(getText(dispatch.sale_book))!;
@@ -937,6 +943,7 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
 
       const buyer = getText(data.buyer);
       const broker = getText(data.broker);
+      const factory = getText(ctx.args.factory);
       const invoiceDate = getText(data.invoice_date);
 
       const billingAddress = getText(data.billing_address);
@@ -1149,12 +1156,19 @@ export function registerSalesInvoiceMethods(registry: MethodRegistry): void {
           );
         }
 
-        // Resolve Lot.
+        // Resolve Lot and verify the invoice stays within one factory.
         const lotName = getText(saleBook.lot);
         const lot = lots.get(lotName);
 
         if (!lotName || !lot) {
           throw new Error(`Lot not found for Dispatch ${dispatchName}.`);
+        }
+
+        const saleFactoryName = getText(saleBook.factory || lot.factory);
+        if (saleFactoryName !== factory) {
+          throw new Error(
+            `Dispatch ${dispatchName} does not belong to the selected Factory.`,
+          );
         }
 
         // Actual quantities and rate.
