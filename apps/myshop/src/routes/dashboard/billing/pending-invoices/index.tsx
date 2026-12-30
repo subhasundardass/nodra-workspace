@@ -50,6 +50,7 @@ function RouteComponent() {
       search: {
         buyer: record.buyer,
         broker: record.broker,
+        factory: record.stock_location,
       },
     });
   };
