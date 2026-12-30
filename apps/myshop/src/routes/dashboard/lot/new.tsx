@@ -66,12 +66,17 @@ function CreateLotRoute() {
         },
       );
 
-      if (autoConfirm && result.document?.name) {
+      if (autoConfirm) {
+        const lotName = result.document?.name;
+        if (!lotName) {
+          throw new Error("Lot was created, but its name was not returned for confirmation.");
+        }
+
         // Use the normal workflow transition so Lots.Confirm runs and
         // creates the initial StockLedger receipt.
         await callMethod("document.transition", {
           doctype: doctype.name,
-          name: result.document.name,
+          name: lotName,
           action: "Confirm",
         });
       }
