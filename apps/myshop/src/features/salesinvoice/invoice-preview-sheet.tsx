@@ -102,6 +102,14 @@ export function InvoicePreviewSheet({
 
   const firstDispatch = dispatches[0];
 
+  const transporterNames = [
+    ...new Set(
+      dispatches
+        .map((item) => item.transporter_name)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+
   const sellerName = sellerDetails?.name || "—";
 
   return (
@@ -447,7 +455,10 @@ export function InvoicePreviewSheet({
 
             <div className="grid grid-cols-2 gap-4 border-b border-black py-2">
               <div className="space-y-1">
-                <InvoiceLine label="Transporter's Name" value="—" />
+                <InvoiceLine
+                  label="Transporter's Name"
+                  value={transporterNames.join(", ") || "—"}
+                />
                 <InvoiceLine label="Bank Name" value="—" />
                 <InvoiceLine label="A/C No." value="—" />
                 <InvoiceLine label="IFSC No." value="—" />
