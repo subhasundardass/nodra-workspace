@@ -95,6 +95,7 @@ interface SalesInvoiceFormProps {
   form: NodraForm;
   buyer: string;
   broker: string;
+  factory?: string;
   invoiceName?: string;
 }
 
@@ -179,6 +180,7 @@ export function SalesInvoiceForm({
   form,
   buyer,
   broker,
+  factory = "",
   invoiceName = "",
 }: SalesInvoiceFormProps) {
   const [dispatches, setDispatches] = React.useState<InvoiceDispatch[]>([]);
@@ -283,6 +285,7 @@ export function SalesInvoiceForm({
           {
             buyer,
             broker,
+            factory,
             invoice_name: invoiceName,
           },
         );
@@ -344,7 +347,7 @@ export function SalesInvoiceForm({
     return () => {
       cancelled = true;
     };
-  }, [buyer, broker, invoiceName, form, resetPreview]);
+  }, [buyer, broker, factory, invoiceName, form, resetPreview]);
   // --------------------------------------------------
   // Selected Dispatches -> SalesInvoiceItem rows
   // --------------------------------------------------
