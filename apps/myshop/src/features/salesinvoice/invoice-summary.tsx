@@ -26,6 +26,7 @@ type InvoiceSummaryProps = {
   sellerDetails: SellerDetails | null;
 
   invoiceDate: string;
+  isExistingInvoice?: boolean;
 };
 
 export type InvoicePreviewSummary = {
@@ -78,6 +79,7 @@ export function InvoiceSummary({
   buyerDetails,
   sellerDetails,
   invoiceDate,
+  isExistingInvoice = false,
 }: InvoiceSummaryProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
 
@@ -190,7 +192,7 @@ export function InvoiceSummary({
             variant="outline"
             size="sm"
             onClick={() => setPreviewOpen(true)}
-            disabled={selected.length === 0}
+            disabled={selected.length === 0 && !isExistingInvoice}
           >
             Preview Invoice
           </Button>
