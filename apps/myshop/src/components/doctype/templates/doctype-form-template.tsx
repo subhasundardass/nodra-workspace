@@ -57,7 +57,6 @@ type DocTypeFormTemplateProps = {
   saving?: boolean;
   error?: string | null;
   documentStatus?: string;
-  allowWorkflowEdit?: boolean;
   toolbarActions?: GlobalToolbarAction[];
   onWorkflowAction?: (action: string) => void | Promise<void>;
   children: (form: NodraForm) => ReactNode;
@@ -157,7 +156,6 @@ export function DocTypeFormTemplate({
   saving = false,
   error = null,
   documentStatus,
-  allowWorkflowEdit = false,
   toolbarActions,
   onWorkflowAction,
   children,
@@ -289,13 +287,11 @@ export function DocTypeFormTemplate({
     [workflow, currentWorkflowStateName],
   );
 
-  // By default, only the initial workflow state permits editing.
-  // DocTypes may explicitly opt in to editing non-final workflow states.
+  // Only new documents and documents in the initial workflow state are editable.
   const workflowAllowsEditing =
     mode === "create" ||
     !workflow ||
-    currentWorkflowState?.is_initial === true ||
-    (allowWorkflowEdit && currentWorkflowState?.is_final === false);
+    currentWorkflowState?.is_initial === true;
 
   const showSaveCancel = mode !== "view" && workflowAllowsEditing;
 
