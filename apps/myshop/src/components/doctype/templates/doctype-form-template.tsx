@@ -310,6 +310,7 @@ export function DocTypeFormTemplate({
 
   const handleWorkflowTransition = useCallback(
     async (action: string) => {
+      console.error("[WORKFLOW] Handler started:", action);
       const name = documentValues.name;
 
       if (typeof name !== "string" || !name.trim()) {
@@ -402,6 +403,8 @@ export function DocTypeFormTemplate({
           variant: "outline" as const,
           disabled: loading || saving || transitioning,
           onClick: () => {
+            console.error("[WORKFLOW] Button clicked:", transition.action);
+
             if (transition.action === "Cancel") {
               setPendingWorkflowAction(transition.action);
               return;
