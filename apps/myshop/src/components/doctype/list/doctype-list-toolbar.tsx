@@ -93,6 +93,7 @@ export function DocTypeListToolbar<TData>({
   onSearchChange,
 }: DocTypeListToolbarProps<TData>) {
   const [search, setSearch] = useState("");
+  const [searchDraft, setSearchDraft] = useState(searchValue ?? "");
   const [rules, setRules] = useState<FilterRule[]>([]);
   const [field, setField] = useState("");
   const [operator, setOperator] = useState<FilterOperator>("contains");
@@ -134,7 +135,11 @@ export function DocTypeListToolbar<TData>({
     table.setPageIndex(0);
   }, [table, search, rules, onSearchChange]);
 
-  const currentSearch = onSearchChange ? (searchValue ?? "") : search;
+  useEffect(() => {
+    setSearchDraft(searchValue ?? "");
+  }, [searchValue]);
+
+  const currentSearch = onSearchChange ? searchDraft : search;
 
   // Use the first available column as the default without setting state in an effect.
   const activeField = field || filterableColumns[0]?.id || "";
@@ -160,8 +165,10 @@ export function DocTypeListToolbar<TData>({
   }
 
   function resetView() {
-    if (onSearchChange) onSearchChange("");
-    else setSearch("");
+    if (onSearchChange) {
+      setSearchDraft("");
+      onSearchChange("");
+    } else setSearch("");
     setRules([]);
     setValue("");
     table.setGlobalFilter({
@@ -248,7 +255,7 @@ export function DocTypeListToolbar<TData>({
             value={currentSearch}
             onChange={(event) =>
               onSearchChange
-                ? onSearchChange(event.target.value)
+                ? (setSearchDraft(event.target.value), onSearchChange(event.target.value))
                 : setSearch(event.target.value)
             }
             placeholder={`Search ${doctypeName.toLowerCase()}...`}
@@ -261,7 +268,9 @@ export function DocTypeListToolbar<TData>({
               aria-label="Clear search"
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
               onClick={() =>
-                onSearchChange ? onSearchChange("") : setSearch("")
+                onSearchChange
+                  ? (setSearchDraft(""), onSearchChange(""))
+                  : setSearch("")
               }
             >
               <X className="size-4" />
