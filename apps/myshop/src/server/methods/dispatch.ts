@@ -193,6 +193,9 @@ export function registerDispatchMethods(registry: MethodRegistry): void {
 
           lot: lotName || null,
           lot_no: lot?.lot_no ?? null,
+          factory: lot?.factory ?? null,
+          brand:
+            data.sale_brand ?? data.brand ?? lot?.original_brand ?? null,
 
           party: party || null,
           party_name: party ? (partyMap.get(party) ?? party) : null,
