@@ -197,6 +197,7 @@ export function createColumns(
       ),
     },
     {
+      id: "dispatch_date",
       accessorKey: "dispatch_date",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Dispatch Date" />
@@ -207,6 +208,7 @@ export function createColumns(
         displayValue(formatDate(getValue<string | null>())),
     },
     {
+      id: "transporter_name",
       accessorKey: "transporter_name",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Transporter" />
@@ -272,7 +274,7 @@ export function createColumns(
     ? columns.filter(
         (column) =>
           !["dispatch_date", "transporter_name"].includes(
-            String(column.accessorKey ?? ""),
+            String(column.id ?? ""),
           ),
       )
     : columns;
