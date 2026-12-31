@@ -6,7 +6,6 @@
  * — see the ORM's insert()/update() for the exact order they run in.
  */
 import { Document } from "nodra/core/document/document";
-import { getSession } from "nodra/orm/crud";
 
 export class TeaTesting extends Document {
   title!: string;
@@ -15,40 +14,6 @@ export class TeaTesting extends Document {
   //   // throw a ValidationError here to reject bad input before it's saved
   // }
 
-  async beforeSave(): Promise<void> {
-    const session = getSession();
-
-    if (
-      session?.roles?.includes("System Manager") ||
-      session?.roles?.includes("Administrator")
-    ) {
-      this.set("docstatus", 51);
-      this.set("workflow_state", "Confirmed");
-    }
-  }
-  async afterSave(): Promise<void> {
-    const session = getSession();
-
-    if (
-      session?.roles?.includes("System Manager") ||
-      session?.roles?.includes("Administrator")
-    ) {
-      this.set("docstatus", 51);
-      this.set("workflow_state", "Confirmed");
-    }
-  }
-
-  async beforeInsert(): Promise<void> {
-    const session = getSession();
-
-    if (
-      session?.roles?.includes("System Manager") ||
-      session?.roles?.includes("Administrator")
-    ) {
-      this.set("docstatus", 51);
-      this.set("workflow_state", "Confirmed");
-    }
-  }
   /**
    * Validate TeaTesting data before insert or update.
    */
