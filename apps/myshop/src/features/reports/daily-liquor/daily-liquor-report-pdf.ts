@@ -39,8 +39,8 @@ export function generateDailyLiquorReportPdf({ rows, date, factory }: Options) {
       startY: headerY + 1, margin: { left: MARGIN, right: MARGIN, top: 4, bottom: 9 },
       head: [["LOT NO. (INVOICE)","MARK","GRADE","BAGS","KGS","ARRIVAL DATE","APP/INF/LIQ","T/F","REMARKS","GL EXPECTED RATE","MANAGER'S LIQUOR REPORT"]],
       body, theme: "grid",
-      styles: { font: "helvetica", fontSize: 6.2, cellPadding: 1.1, textColor: [0,0,0], fillColor: [255,255,255], lineColor: [165,165,165], lineWidth: 0.12, overflow: "linebreak", valign: "middle" },
-      headStyles: { fillColor: [235,235,235], textColor: [0,0,0], fontStyle: "bold", fontSize: 6, halign: "center", lineColor: [130,130,130], lineWidth: 0.2 },
+      styles: { font: "helvetica", fontSize: 6.2, cellPadding: 1.1, textColor: [0,0,0], fillColor: [255,255,255], lineColor: [0,0,0], lineWidth: 0.25, overflow: "linebreak", valign: "middle" },
+      headStyles: { fillColor: [235,235,235], textColor: [0,0,0], fontStyle: "bold", fontSize: 6, halign: "center", lineColor: [0,0,0], lineWidth: 0.3 },
       columnStyles: {
         0:{cellWidth:20},1:{cellWidth:28,fontStyle:"bold"},2:{cellWidth:13},
         3:{cellWidth:10,halign:"right"},4:{cellWidth:13,halign:"right"},
@@ -49,9 +49,10 @@ export function generateDailyLiquorReportPdf({ rows, date, factory }: Options) {
       },
       didParseCell: (data) => {
         if (data.section === "body" && spacerRows.has(data.row.index)) {
-          data.cell.styles.minCellHeight = 2.2;
+          data.cell.styles.minCellHeight = 2.5;
           data.cell.styles.cellPadding = 0;
-          data.cell.styles.lineWidth = 0;
+          data.cell.styles.lineWidth = 0.25;
+          data.cell.styles.lineColor = [0,0,0];
           data.cell.styles.fillColor = [255,255,255];
         }
         if (data.section === "body" && data.column.index === 1) data.cell.styles.fontStyle = "bold";
