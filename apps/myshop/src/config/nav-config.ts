@@ -355,10 +355,34 @@ export const navGroups: NavGroup[] = [
             isActive: false,
           },
           {
-            title: "Invoice Reports",
-            url: "/dashboard/reports/invoice",
+            title: "Dispatch",
+            url: "#",
             icon: "product",
             isActive: false,
+            items: [
+              {
+                title: "Dispatch Register",
+                url: "/dashboard/reports/dispatch",
+                icon: "page",
+                isActive: false,
+                items: [],
+              },
+            ],
+          },
+          {
+            title: "Invoice",
+            url: "#",
+            icon: "product",
+            isActive: false,
+            items: [
+              {
+                title: "Invoice Register",
+                url: "/dashboard/reports/invoice",
+                icon: "page",
+                isActive: false,
+                items: [],
+              },
+            ],
           },
           {
             title: "Test & Valuation",
