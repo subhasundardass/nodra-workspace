@@ -56,6 +56,8 @@ export type DocTypeListTemplateProps<TRecord extends object> = {
   onOpen?: (name: string) => void;
   onRefresh?: () => void;
   pageSize?: number;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
 };
 
 function toDocumentRow(record: object): DocumentRow {
@@ -182,6 +184,8 @@ export function DocTypeListTemplate<TRecord extends object>({
   onRefresh,
   pageSize = 20,
   beforeTable,
+  searchValue,
+  onSearchChange,
 }: DocTypeListTemplateProps<TRecord>) {
   const listName = doctype?.name ?? title ?? "Records";
 
@@ -366,6 +370,8 @@ export function DocTypeListTemplate<TRecord extends object>({
               onRefresh={onRefresh}
               loading={loading}
               actions={toolbarActions}
+              searchValue={searchValue}
+              onSearchChange={onSearchChange}
             />
           }
         />
