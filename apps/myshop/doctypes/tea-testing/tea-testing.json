@@ -216,6 +216,15 @@
           "System Manager",
           "Administrator"
         ]
+      },
+      {
+        "action": "Cancel",
+        "from": "Confirmed",
+        "to": "Cancelled",
+        "roles": [
+          "System Manager",
+          "Administrator"
+        ]
       }
     ]
   },
