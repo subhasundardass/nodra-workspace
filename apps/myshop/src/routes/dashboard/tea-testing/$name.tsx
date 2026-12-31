@@ -170,6 +170,7 @@ function TeaTestingRoute() {
       title="Tea Testing"
       doctype={doctype}
       mode={document ? "edit" : "create"}
+      allowEditingAfterWorkflow
       initialValues={initialValues}
       saving={saving}
       onSubmit={handleSubmit}
