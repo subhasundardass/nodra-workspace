@@ -9,6 +9,8 @@ export type DispatchRecord = {
   dispatch_date: string | null;
   lot_id: string | null;
   lot_no: string | null;
+  factory: string | null;
+  brand: string | null;
   party: string | null;
   party_name: string | null;
   broker: string | null;
@@ -39,8 +41,9 @@ const displayValue = (value: unknown) =>
 
 export function createColumns(
   onOpen: (name: string) => void,
+  pending = false,
 ): ColumnDef<DispatchRecord>[] {
-  return [
+  const columns: ColumnDef<DispatchRecord>[] = [
     {
       accessorKey: "name",
       header: ({ column }) => (
@@ -76,6 +79,24 @@ export function createColumns(
       ),
       enableSorting: true,
       size: 115,
+      cell: ({ getValue }) => displayValue(getValue<string | null>()),
+    },
+    {
+      accessorKey: "factory",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Factory" />
+      ),
+      enableSorting: true,
+      size: 140,
+      cell: ({ getValue }) => displayValue(getValue<string | null>()),
+    },
+    {
+      accessorKey: "brand",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Brand" />
+      ),
+      enableSorting: true,
+      size: 140,
       cell: ({ getValue }) => displayValue(getValue<string | null>()),
     },
     {
@@ -246,4 +267,13 @@ export function createColumns(
       ),
     },
   ];
+
+  return pending
+    ? columns.filter(
+        (column) =>
+          !["dispatch_date", "transporter_name"].includes(
+            String(column.accessorKey ?? ""),
+          ),
+      )
+    : columns;
 }
