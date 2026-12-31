@@ -121,11 +121,29 @@ function TeaTestingRoute() {
       return;
     }
 
+    // Numeric fields must reach DocType validation as numbers, not input strings.
+    const toOptionalNumber = (value: unknown, fieldLabel: string): number | null => {
+      if (value === undefined || value === null || value === "") return null;
+
+      const numericValue = typeof value === "number" ? value : Number(value);
+
+      if (!Number.isFinite(numericValue)) {
+        throw new Error(`${fieldLabel} must be a valid number.`);
+      }
+
+      return numericValue;
+    };
+
     const doc: FormValues = {
       ...values,
       lot: lotName,
       incoming_grade: lot.grade ?? "",
-      incoming_brand: lot.brand ?? "",
+      incoming_brand: lot.original_brand ?? "",
+      quality_score: toOptionalNumber(values.quality_score, "Tester Quality Score") ?? 0,
+      manager_quality_score: toOptionalNumber(
+        values.manager_quality_score,
+        "Manager Quality Score",
+      ),
     };
 
     setSaving(true);
