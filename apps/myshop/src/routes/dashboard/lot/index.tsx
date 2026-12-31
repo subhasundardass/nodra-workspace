@@ -10,6 +10,7 @@ import { DataTable } from "@/components/ui/table/data-table";
 import { useDataTable } from "@/hooks/use-data-table";
 import { createColumns, type TableColumns } from "@/features/lots/columns";
 import { callMethod } from "@/lib/call-method";
+import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
 
 type DocumentRecord = Record<string, unknown>;
 
@@ -35,16 +36,20 @@ export const Route = createFileRoute("/dashboard/lot/")({
         Number.isInteger(pageSize) && pageSize > 0
           ? Math.min(pageSize, 100)
           : 20,
+      q: typeof search.q === "string" ? search.q : "",
     };
   },
 
   loaderDeps: ({ search }) => ({
     page: search.page,
     pageSize: search.pageSize,
+    q: search.q,
   }),
 
   loader: async ({ deps }): Promise<ListData> => {
-    const { page, pageSize } = deps;
+    const { page, pageSize, q } = deps;
+    const searchTerm = q.trim();
+    const searchPattern = `%${searchTerm}%`;
 
     const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
@@ -61,6 +66,18 @@ export const Route = createFileRoute("/dashboard/lot/")({
         limit: pageSize,
         offset: (page - 1) * pageSize,
         orderBy: "lot_no asc",
+        ...(searchTerm
+          ? {
+              orFilters: [
+                ["name", "like", searchPattern],
+                ["lot_no", "like", searchPattern],
+                ["factory.factory_name", "like", searchPattern],
+                ["grade.grade_code", "like", searchPattern],
+                ["original_brand.title", "like", searchPattern],
+                ["warehouse.title", "like", searchPattern],
+              ],
+            }
+          : {}),
         fields: [
           "name",
           "id",
@@ -102,8 +119,15 @@ export const Route = createFileRoute("/dashboard/lot/")({
 function LotListRoute() {
   const { doctype, records, totalCount, page, pageSize } =
     Route.useLoaderData();
+  const { q } = Route.useSearch();
   const navigate = useNavigate();
   const router = useRouter();
+  const updateSearch = useDebouncedCallback((value: string) => {
+    void navigate({
+      search: (prev) => ({ ...prev, q: value.trim() || undefined, page: 1 }),
+      replace: true,
+    });
+  }, 300);
   const lots = records as unknown as TableColumns[];
 
   const { table } = useDataTable({
@@ -137,6 +161,8 @@ function LotListRoute() {
         })
       }
       onRefresh={() => router.invalidate()}
+      searchValue={q}
+      onSearchChange={updateSearch}
       totals={[
         { fieldname: "bags", label: "Total Bags", align: "right" },
         {
