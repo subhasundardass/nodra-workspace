@@ -126,8 +126,10 @@ export function DocTypeListToolbar<TData>({
   }
 
   useEffect(() => {
-    if (onSearchChange) return;
-    const globalFilter: GlobalFilterValue = { search, rules };
+    const globalFilter: GlobalFilterValue = {
+      search: onSearchChange ? "" : search,
+      rules,
+    };
     table.setGlobalFilter(globalFilter);
     table.setPageIndex(0);
   }, [table, search, rules, onSearchChange]);
