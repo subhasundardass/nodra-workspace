@@ -95,6 +95,9 @@ function RouteComponent() {
     sale_date: String(saleBook.sale_date ?? ""),
     lot_id: String(saleBook.lot ?? ""),
     lot_no: String(lot?.lot_no ?? ""),
+    factory: String(lot?.factory ?? ""),
+    brand: String(saleBook.sale_brand ?? saleBook.brand ?? lot?.original_brand ?? ""),
+    sale_rate: Number(saleBook.rate ?? saleBook.sale_rate ?? 0),
 
     // Stock Location
     stock_location_type: String(stockLocation?.type ?? ""),
