@@ -54,7 +54,7 @@ function RouteComponent() {
 
   const { table } = useDataTable({
     data: records,
-    columns: createColumns(openDispatch),
+    columns: createColumns(openDispatch, true),
     pageCount: 1,
     initialState: {
       pagination: {
