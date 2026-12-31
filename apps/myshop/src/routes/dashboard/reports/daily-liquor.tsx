@@ -24,9 +24,9 @@ function RouteComponent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const columns = useMemo(() => [
-    { accessorKey:"invoice",header:"Invoice" },{ accessorKey:"mark",header:"Mark" },{ accessorKey:"grade",header:"Grade" },
+    { accessorKey:"invoice",header:"Lot No (Invoice)" },{ accessorKey:"mark",header:"Mark" },{ accessorKey:"grade",header:"Grade" },
     { accessorKey:"bags",header:"Bags" },{ accessorKey:"kgs",header:"Kgs" },{ accessorKey:"arrival_date",header:"Arrival Date" },
-    { accessorKey:"appearance",header:"Appearance" },{ accessorKey:"infusion",header:"Infusion" },{ accessorKey:"liquor",header:"Liquor" },
+    { accessorKey:"app_inf_liq",header:"APP/INF/LIQ" },
     { accessorKey:"tf",header:"T/F" },{ accessorKey:"remarks",header:"Remarks" },{ accessorKey:"manager_liquor_report",header:"Manager's Liquor Report" },
   ], []);
   const { table } = useDataTable({ data:records, columns, pageCount:Math.max(1,Math.ceil(records.length/20)), initialState:{pagination:{pageIndex:0,pageSize:20}} });

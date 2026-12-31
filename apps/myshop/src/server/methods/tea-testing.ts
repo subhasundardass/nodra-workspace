@@ -183,49 +183,49 @@ export function registerTeaTestingMethods(registry: MethodRegistry): void {
     const factory = factoryUser ? assignedFactory! : requestedFactory;
     const factoryFilter = factory === "All" ? undefined : factory;
 
-    const [testingDocs, brandDocs, factoryDocs] = await Promise.all([
-      app.orm.getList("TeaTesting", { filters: { sample_date: date }, orderBy: "tested_brand asc", limit: 10000 }),
+    const [testRows, brandDocs, factoryDocs] = await Promise.all([
+      app.orm.database.query<RecordData>(
+        `SELECT tt.name AS name, tt.lot AS lot_name, tt.tested_brand AS tested_brand,
+          tt.incoming_brand AS incoming_brand, tt.tested_grade AS tested_grade,
+          tt.appearance AS appearance, tt.infusion AS infusion, tt.liquor AS liquor,
+          tt.test_remarks AS test_remarks, tt.manager_liquor AS manager_liquor,
+          l.factory AS factory, l.lot_no AS lot_no, l.original_brand AS original_brand,
+          l.grade AS lot_grade, l.bags AS bags, l.net_kg_per_bag AS net_kg_per_bag,
+          l.arrival_date AS arrival_date
+         FROM tab_tea_testing tt
+         INNER JOIN tab_lots l ON l.name = tt.lot
+         WHERE tt.sample_date = $1${factoryFilter ? " AND l.factory = $2" : ""}
+         ORDER BY COALESCE(tt.tested_brand, tt.incoming_brand, l.original_brand) ASC, l.lot_no ASC`,
+        factoryFilter ? [date, factoryFilter] : [date],
+      ),
       app.orm.getList("Brand", {
         filters: { is_active: "1", ...(factoryFilter ? { factory: factoryFilter } : {}) },
-        orderBy: "title asc",
-        limit: 10000,
+        orderBy: "title asc", limit: 10000,
       }),
       app.orm.getList("Factory", {
-        filters: { is_active: "1", ...(factoryFilter ? { name: factoryFilter } : {}) },
+        filters: { is_active: "1" },
         orderBy: "factory_name asc", limit: 1000,
       }),
     ]);
-    const tests = testingDocs.map((doc) => serialise(doc));
-    const lotNames = [...new Set(tests.map((row) => String(row.lot ?? "").trim()).filter(Boolean))];
-    const lotDocs = lotNames.length ? await app.orm.getList("Lots", {
-      filters: { name: ["in", lotNames], ...(factoryFilter ? { factory: factoryFilter } : {}) },
-      limit: lotNames.length,
-    }) : [];
-    const lots = new Map(lotDocs.map((doc) => {
-      const row = serialise(doc);
-      return [String(row.name ?? ""), row] as const;
+    const rows = testRows.map((test) => ({
+      name: String(test.name ?? ""),
+      factory: String(test.factory ?? ""),
+      invoice: String(test.lot_no ?? ""),
+      mark: String(test.tested_brand || test.incoming_brand || test.original_brand || ""),
+      grade: String(test.tested_grade || test.lot_grade || ""),
+      bags: Number(test.bags ?? 0),
+      kgs: Number(test.bags ?? 0) * Number(test.net_kg_per_bag ?? 0),
+      arrival_date: String(test.arrival_date ?? ""),
+      appearance: String(test.appearance ?? ""),
+      infusion: String(test.infusion ?? ""),
+      liquor: String(test.liquor ?? ""),
+      app_inf_liq: [test.appearance, test.infusion, test.liquor]
+        .map((value) => String(value ?? "").trim()).filter(Boolean).join(" / "),
+      tf: "",
+      remarks: String(test.test_remarks ?? ""),
+      gl_expected_rate: "",
+      manager_liquor_report: String(test.manager_liquor ?? ""),
     }));
-    const rows = tests.flatMap((test) => {
-      const lot = lots.get(String(test.lot ?? ""));
-      if (!lot) return [];
-      return [{
-        name: String(test.name ?? ""),
-        factory: String(lot.factory ?? ""),
-        invoice: String(lot.lot_no ?? ""),
-        mark: String(test.tested_brand || test.incoming_brand || lot.original_brand || ""),
-        grade: String(test.tested_grade || lot.grade || ""),
-        bags: Number(lot.bags ?? 0),
-        kgs: Number(lot.bags ?? 0) * Number(lot.net_kg_per_bag ?? 0),
-        arrival_date: String(lot.arrival_date ?? ""),
-        appearance: String(test.appearance ?? ""),
-        infusion: String(test.infusion ?? ""),
-        liquor: String(test.liquor ?? ""),
-        tf: "",
-        remarks: String(test.test_remarks ?? ""),
-        gl_expected_rate: "",
-        manager_liquor_report: String(test.manager_liquor ?? ""),
-      }];
-    });
     if (showAllBrands) {
       const presentMarks = new Set(rows.map((row) => row.mark));
       for (const doc of brandDocs) {
@@ -235,7 +235,7 @@ export function registerTeaTestingMethods(registry: MethodRegistry): void {
         rows.push({
           name: "", factory: String(brand.factory ?? factoryFilter ?? ""), invoice: "", mark,
           grade: "", bags: 0, kgs: 0, arrival_date: "", appearance: "", infusion: "",
-          liquor: "", tf: "", remarks: "", gl_expected_rate: "", manager_liquor_report: "",
+          liquor: "", app_inf_liq: "", tf: "", remarks: "", gl_expected_rate: "", manager_liquor_report: "",
         });
       }
     }
