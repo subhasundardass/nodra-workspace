@@ -253,11 +253,14 @@ export function DocTypeListToolbar<TData>({
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={currentSearch}
-            onChange={(event) =>
-              onSearchChange
-                ? (setSearchDraft(event.target.value), onSearchChange(event.target.value))
-                : setSearch(event.target.value)
-            }
+            onChange={(event) => {
+              if (onSearchChange) {
+                setSearchDraft(event.target.value);
+                onSearchChange(event.target.value);
+              } else {
+                setSearch(event.target.value);
+              }
+            }}
             placeholder={`Search ${doctypeName.toLowerCase()}...`}
             aria-label={`Search ${doctypeName}`}
             className="pl-9"
@@ -267,11 +270,14 @@ export function DocTypeListToolbar<TData>({
               type="button"
               aria-label="Clear search"
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-              onClick={() =>
-                onSearchChange
-                  ? (setSearchDraft(""), onSearchChange(""))
-                  : setSearch("")
-              }
+              onClick={() => {
+                if (onSearchChange) {
+                  setSearchDraft("");
+                  onSearchChange("");
+                } else {
+                  setSearch("");
+                }
+              }}
             >
               <X className="size-4" />
             </button>
