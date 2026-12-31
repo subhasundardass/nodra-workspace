@@ -45,14 +45,14 @@ export function RegisterReportPage({ title, method, dateLabel, amountLabel }: Pr
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const generate = useCallback(async (filters?: { from_date?: string; to_date?: string; factory?: string; status?: string }) => {
+  const generate = useCallback(async (filters: { from_date: string; to_date: string; factory: string; status: string }) => {
     setLoading(true); setError(null);
     try {
       const result = await callMethod<Response>(method, {
-        from_date: filters?.from_date ?? fromDate,
-        to_date: filters?.to_date ?? toDate,
-        factory: filters?.factory ?? factory,
-        status: filters?.status ?? status,
+        from_date: filters.from_date,
+        to_date: filters.to_date,
+        factory: filters.factory,
+        status: filters.status,
       });
       setRecords(result.documents ?? []);
       setFactories(result.factories ?? []);
@@ -62,9 +62,9 @@ export function RegisterReportPage({ title, method, dateLabel, amountLabel }: Pr
       setError(cause instanceof Error ? cause.message : "Unable to generate report.");
       setRecords([]);
     } finally { setLoading(false); }
-  }, [factory, fromDate, method, status, toDate]);
+  }, [method]);
 
-  useEffect(() => { void generate({ from_date: "", to_date: "", factory: "All", status: "All" }); }, []);
+  useEffect(() => { void generate({ from_date: "", to_date: "", factory: "All", status: "All" }); }, [generate]);
 
   const actions: GlobalToolbarAction[] = [{
     id: "print", label: "Print", icon: Printer, variant: "outline",
@@ -80,7 +80,7 @@ export function RegisterReportPage({ title, method, dateLabel, amountLabel }: Pr
     <DocTypeListTemplate
       title={title} description={`${records.length} records`} records={records}
       columns={[]} showCreateButton={false} loading={loading} error={error}
-      actions={actions} onRefresh={() => void generate()}
+      actions={actions} onRefresh={() => void generate({ from_date: fromDate, to_date: toDate, factory, status })}
       beforeTable={
         <div className="rounded-lg border bg-card p-4 print:hidden">
           <div className="flex flex-wrap items-end gap-3">
@@ -113,7 +113,7 @@ export function RegisterReportPage({ title, method, dateLabel, amountLabel }: Pr
               </Select>
             </div>
             <div className="flex gap-2">
-              <Button disabled={invalidRange || loading} onClick={() => void generate()}>Generate</Button>
+              <Button disabled={invalidRange || loading} onClick={() => void generate({ from_date: fromDate, to_date: toDate, factory, status })}>Generate</Button>
               <Button variant="outline" disabled={loading} onClick={() => {
                 setFromDate(""); setToDate(""); setFactory(isFactoryUser ? factory : "All"); setStatus("All");
                 void generate({ from_date: "", to_date: "", factory: isFactoryUser ? factory : "All", status: "All" });
