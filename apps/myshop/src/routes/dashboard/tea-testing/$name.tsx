@@ -176,7 +176,14 @@ function TeaTestingRoute() {
       onCancel={() => navigate({ to: "/dashboard/tea-testing", search: { page: 1, pageSize: 20 } })}
 
       onWorkflowAction={async (action) => {
-        if (action === "Confirm") {
+        if (action === "Reopen") {
+          // Reload the persisted Draft document so the form and save handler
+          // both use the latest workflow state after reopening.
+          await router.invalidate();
+          return;
+        }
+
+        if (action === "Confirm" || action === "Cancel") {
           await navigate({ to: "/dashboard/tea-testing", search: { page: 1, pageSize: 20 } });
           await router.invalidate();
         }
