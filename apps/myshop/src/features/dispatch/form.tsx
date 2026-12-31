@@ -115,6 +115,48 @@ export function DispatchForm({ form }: DispatchFormProps) {
               </FieldRow>
             )}
           </form.Field>
+          <form.Field name="factory">
+            {(field: any) => (
+              <FieldRow label="Factory" htmlFor={field.name}>
+                <DataField
+                  id={field.name}
+                  name={field.name}
+                  value={String(field.state.value ?? "")}
+                  onChange={() => {}}
+                  readOnly
+                  className="w-full"
+                />
+              </FieldRow>
+            )}
+          </form.Field>
+          <form.Field name="brand">
+            {(field: any) => (
+              <FieldRow label="Brand" htmlFor={field.name}>
+                <DataField
+                  id={field.name}
+                  name={field.name}
+                  value={String(field.state.value ?? "")}
+                  onChange={() => {}}
+                  readOnly
+                  className="w-full"
+                />
+              </FieldRow>
+            )}
+          </form.Field>
+          <form.Field name="sale_rate">
+            {(field: any) => (
+              <FieldRow label="Sale Rate (₹/KG)" htmlFor={field.name}>
+                <DataField
+                  id={field.name}
+                  name={field.name}
+                  value={String(field.state.value ?? 0)}
+                  onChange={() => {}}
+                  readOnly
+                  className="w-full"
+                />
+              </FieldRow>
+            )}
+          </form.Field>
           <form.Field name="total_bags">
             {(field: any) => (
               <FieldRow label="Total Bags" htmlFor={field.name}>
