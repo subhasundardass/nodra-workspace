@@ -57,7 +57,7 @@ type DocTypeFormTemplateProps = {
   saving?: boolean;
   error?: string | null;
   documentStatus?: string;
-  allowEditingAfterWorkflow?: boolean;
+  allowWorkflowEdit?: boolean;
   toolbarActions?: GlobalToolbarAction[];
   onWorkflowAction?: (action: string) => void | Promise<void>;
   children: (form: NodraForm) => ReactNode;
@@ -157,7 +157,7 @@ export function DocTypeFormTemplate({
   saving = false,
   error = null,
   documentStatus,
-  allowEditingAfterWorkflow = false,
+  allowWorkflowEdit = false,
   toolbarActions,
   onWorkflowAction,
   children,
@@ -295,7 +295,7 @@ export function DocTypeFormTemplate({
     mode === "create" ||
     !workflow ||
     currentWorkflowState?.is_initial === true ||
-    (allowEditingAfterWorkflow && currentWorkflowState?.is_final === false);
+    (allowWorkflowEdit && currentWorkflowState?.is_final === false);
 
   const showSaveCancel = mode !== "view" && workflowAllowsEditing;
 
