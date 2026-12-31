@@ -1,19 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-import { DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import { RegisterReportPage } from "@/features/reports/register-report";
 
 export const Route = createFileRoute("/dashboard/reports/dispatch/")({
-  component: RouteComponent,
+  component: DispatchRegisterRoute,
 });
 
-function RouteComponent() {
+function DispatchRegisterRoute() {
   return (
-    <DocTypeListTemplate
+    <RegisterReportPage
       title="Dispatch Register"
-      description="Select filters and generate the report"
-      records={[]}
-      columns={[]}
-      showCreateButton={false}
+      method="dispatch.report.index"
+      dateLabel="Dispatch / Sale Date"
+      amountLabel="Amount"
     />
   );
 }
