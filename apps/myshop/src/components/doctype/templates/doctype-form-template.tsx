@@ -326,11 +326,17 @@ export function DocTypeFormTemplate({
       setTransitioning(true);
 
       try {
+        console.error("[WORKFLOW] Calling document.transition:", {
+          doctype: doctype.name,
+          name,
+          action,
+        });
         await callMethod("document.transition", {
           doctype: doctype.name,
           name,
           action,
         });
+        console.error("[WORKFLOW] document.transition succeeded");
 
         const result = await callMethod<{ document: FormValues }>(
           "document.get",
@@ -355,6 +361,7 @@ export function DocTypeFormTemplate({
         // Run page-specific callback after successful transition.
         await onWorkflowAction?.(action);
       } catch (err) {
+        console.error("[WORKFLOW] Transition failed:", err);
         setTransitionError(getErrorMessage(err));
       } finally {
         setTransitioning(false);
