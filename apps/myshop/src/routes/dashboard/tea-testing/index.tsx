@@ -74,8 +74,9 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
           "net_kg_per_bag",
           "workflow_state",
         ],
-        limit: pageSize,
-        offset: (page - 1) * pageSize,
+        // Load the complete lot set so global search can find matches across pages.
+        limit: 10000,
+        offset: 0,
       }),
 
       callMethod<{ documents: DocumentRecord[] }>("document.list", {
@@ -191,7 +192,6 @@ function TeaTestingIndex() {
     columns: createColumns(handleOpen),
     pageCount: Math.max(1, Math.ceil(totalCount / pageSize)),
     rowCount: totalCount,
-    manualPagination: true,
     initialState: {
       pagination: {
         pageIndex: page - 1,
