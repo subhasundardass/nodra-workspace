@@ -42,9 +42,9 @@ export function generateDailyLiquorReportPdf({ rows, date, factory }: Options) {
       styles: { font: "helvetica", fontSize: 6.2, cellPadding: 1.1, textColor: [0,0,0], fillColor: [255,255,255], lineColor: [0,0,0], lineWidth: 0.25, overflow: "linebreak", valign: "middle" },
       headStyles: { fillColor: [235,235,235], textColor: [0,0,0], fontStyle: "bold", fontSize: 6, halign: "center", lineColor: [0,0,0], lineWidth: 0.3 },
       columnStyles: {
-        0:{cellWidth:20},1:{cellWidth:28,fontStyle:"bold"},2:{cellWidth:13},
+        0:{cellWidth:20},1:{cellWidth:36,fontStyle:"bold"},2:{cellWidth:13},
         3:{cellWidth:10,halign:"right"},4:{cellWidth:13,halign:"right"},
-        5:{cellWidth:18},6:{cellWidth:72,halign:"left"},7:{cellWidth:10},
+        5:{cellWidth:18},6:{cellWidth:60,halign:"left"},7:{cellWidth:14},
         8:{cellWidth:30},9:{cellWidth:20},10:{cellWidth:52}
       },
       didParseCell: (data) => {
