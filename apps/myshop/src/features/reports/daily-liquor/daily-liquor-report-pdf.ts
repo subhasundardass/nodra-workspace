@@ -17,26 +17,30 @@ export function generateDailyLiquorReportPdf({ rows, date, factory }: Options) {
     const pageHeight = document.internal.pageSize.getHeight();
     const title = factory && factory !== "All" ? `DAILY LIQUOR REPORT : ${factory.toUpperCase()}` : "DAILY LIQUOR REPORT";
     const headerY = addPdfHeader(document, { title, documentDate: formatDate(date) || date });
-    const markStarts = new Set<number>();
+    const spacerRows = new Set<number>();
     let previousMark = "";
-    const body: (string | number)[][] = rows.map((row, index) => {
+    const body: (string | number)[][] = [];
+    rows.forEach((row) => {
       const mark = row.mark.trim().toLocaleLowerCase();
-      if (index === 0 || mark !== previousMark) markStarts.add(index);
-      previousMark = mark;
-      return [
+      if (body.length > 0 && mark !== previousMark) {
+        spacerRows.add(body.length);
+        body.push(Array(11).fill(""));
+      }
+      body.push([
         row.invoice, row.mark.toUpperCase(), row.grade,
         row.bags ? row.bags.toLocaleString("en-IN") : "",
         row.kgs ? row.kgs.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "",
         formatDate(row.arrival_date) || "", row.app_inf_liq, row.tf, row.remarks, "",
         row.manager_liquor_report,
-      ];
+      ]);
+      previousMark = mark;
     });
     autoTable(document, {
       startY: headerY + 1, margin: { left: MARGIN, right: MARGIN, top: 4, bottom: 9 },
       head: [["LOT NO. (INVOICE)","MARK","GRADE","BAGS","KGS","ARRIVAL DATE","APP/INF/LIQ","T/F","REMARKS","GL EXPECTED RATE","MANAGER'S LIQUOR REPORT"]],
       body, theme: "grid",
-      styles: { font: "helvetica", fontSize: 6.2, cellPadding: 1.1, textColor: [0,0,0], fillColor: [255,255,255], lineColor: [0,0,0], lineWidth: 0.25, overflow: "linebreak", valign: "middle" },
-      headStyles: { fillColor: [235,235,235], textColor: [0,0,0], fontStyle: "bold", fontSize: 6, halign: "center", lineColor: [0,0,0], lineWidth: 0.3 },
+      styles: { font: "helvetica", fontSize: 6.2, cellPadding: 1.1, textColor: [0,0,0], fillColor: [255,255,255], lineColor: [165,165,165], lineWidth: 0.12, overflow: "linebreak", valign: "middle" },
+      headStyles: { fillColor: [235,235,235], textColor: [0,0,0], fontStyle: "bold", fontSize: 6, halign: "center", lineColor: [130,130,130], lineWidth: 0.2 },
       columnStyles: {
         0:{cellWidth:20},1:{cellWidth:28,fontStyle:"bold"},2:{cellWidth:13},
         3:{cellWidth:10,halign:"right"},4:{cellWidth:13,halign:"right"},
@@ -44,8 +48,11 @@ export function generateDailyLiquorReportPdf({ rows, date, factory }: Options) {
         8:{cellWidth:30},9:{cellWidth:20},10:{cellWidth:52}
       },
       didParseCell: (data) => {
-        if (data.section === "body" && markStarts.has(data.row.index)) {
-          data.cell.styles.lineWidth = { top: 0.55, right: 0.25, bottom: 0.25, left: 0.25 };
+        if (data.section === "body" && spacerRows.has(data.row.index)) {
+          data.cell.styles.minCellHeight = 2.2;
+          data.cell.styles.cellPadding = 0;
+          data.cell.styles.lineWidth = 0;
+          data.cell.styles.fillColor = [255,255,255];
         }
         if (data.section === "body" && data.column.index === 1) data.cell.styles.fontStyle = "bold";
       },
