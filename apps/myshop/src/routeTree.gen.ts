@@ -66,6 +66,7 @@ import { Route as DashboardReportsSaleRouteRouteImport } from './routes/dashboar
 import { Route as DashboardReportsStockRouteRouteImport } from './routes/dashboard/reports/stock/route'
 import { Route as DashboardReportsReceivableAgeingRouteImport } from './routes/dashboard/reports/receivable-ageing'
 import { Route as DashboardReportsDailyCollectionRouteImport } from './routes/dashboard/reports/daily-collection'
+import { Route as DashboardReportsDailyLiquorRouteImport } from './routes/dashboard/reports/daily-liquor'
 import { Route as DashboardSalebookIndexRouteImport } from './routes/dashboard/salebook/index'
 import { Route as DashboardSalebookNameRouteImport } from './routes/dashboard/salebook/$name'
 import { Route as DashboardSalebookBatchSaleRouteImport } from './routes/dashboard/salebook/batch-sale'
@@ -432,6 +433,11 @@ const DashboardReportsDailyCollectionRoute = DashboardReportsDailyCollectionRout
   path: '/reports/daily-collection',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardReportsDailyLiquorRoute = DashboardReportsDailyLiquorRouteImport.update({
+  id: '/reports/daily-liquor',
+  path: '/reports/daily-liquor',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardSalebookIndexRoute = DashboardSalebookIndexRouteImport.update({
   id: '/salebook/',
   path: '/salebook/',
@@ -747,6 +753,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/reports/stock': typeof DashboardReportsStockRouteRouteWithChildren
   '/dashboard/reports/receivable-ageing': typeof DashboardReportsReceivableAgeingRoute
   '/dashboard/reports/daily-collection': typeof DashboardReportsDailyCollectionRoute
+  '/dashboard/reports/daily-liquor': typeof DashboardReportsDailyLiquorRoute
   '/api/method/$methodPath': typeof ApiMethodMethodPathRoute
   '/dashboard/broker/$name': typeof DashboardBrokerNameRoute
   '/dashboard/broker/new': typeof DashboardBrokerNewRoute
@@ -847,6 +854,7 @@ export interface FileRoutesByTo {
   '/dashboard/accounting/broker-ledger': typeof DashboardAccountingBrokerLedgerRouteRoute
   '/dashboard/reports/receivable-ageing': typeof DashboardReportsReceivableAgeingRoute
   '/dashboard/reports/daily-collection': typeof DashboardReportsDailyCollectionRoute
+  '/dashboard/reports/daily-liquor': typeof DashboardReportsDailyLiquorRoute
   '/api/method/$methodPath': typeof ApiMethodMethodPathRoute
   '/dashboard/broker/$name': typeof DashboardBrokerNameRoute
   '/dashboard/broker/new': typeof DashboardBrokerNewRoute
@@ -957,6 +965,7 @@ export interface FileRoutesById {
   '/dashboard/reports/stock': typeof DashboardReportsStockRouteRouteWithChildren
   '/dashboard/reports/receivable-ageing': typeof DashboardReportsReceivableAgeingRoute
   '/dashboard/reports/daily-collection': typeof DashboardReportsDailyCollectionRoute
+  '/dashboard/reports/daily-liquor': typeof DashboardReportsDailyLiquorRoute
   '/api/method/$methodPath': typeof ApiMethodMethodPathRoute
   '/dashboard/broker/$name': typeof DashboardBrokerNameRoute
   '/dashboard/broker/new': typeof DashboardBrokerNewRoute
@@ -1069,6 +1078,7 @@ export interface FileRouteTypes {
     | '/dashboard/reports/stock'
     | '/dashboard/reports/receivable-ageing'
     | '/dashboard/reports/daily-collection'
+    | '/dashboard/reports/daily-liquor'
     | '/api/method/$methodPath'
     | '/dashboard/broker/$name'
     | '/dashboard/broker/new'
@@ -1251,6 +1261,7 @@ export interface FileRouteTypes {
     | '/dashboard/reports/stock'
     | '/dashboard/reports/receivable-ageing'
     | '/dashboard/reports/daily-collection'
+    | '/dashboard/reports/daily-liquor'
 
     | '/dashboard/accounting/due-recovery'
     | '/dashboard/accounting/due-recovery/follow-ups'
@@ -1280,6 +1291,7 @@ export interface FileRouteTypes {
     | '/dashboard/reports/stock'
     | '/dashboard/reports/receivable-ageing'
     | '/dashboard/reports/daily-collection'
+    | '/dashboard/reports/daily-liquor'
     | '/api/method/$methodPath'
     | '/dashboard/broker/$name'
     | '/dashboard/broker/new'
@@ -1777,6 +1789,13 @@ declare module '@tanstack/react-router' {
       path: '/reports/daily-collection'
       fullPath: '/dashboard/reports/daily-collection'
       preLoaderRoute: typeof DashboardReportsDailyCollectionRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/reports/daily-liquor': {
+      id: '/dashboard/reports/daily-liquor'
+      path: '/reports/daily-liquor'
+      fullPath: '/dashboard/reports/daily-liquor'
+      preLoaderRoute: typeof DashboardReportsDailyLiquorRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/salebook/': {
@@ -2313,6 +2332,7 @@ interface DashboardRouteRouteChildren {
   DashboardReportsStockRouteRoute: typeof DashboardReportsStockRouteRouteWithChildren
   DashboardReportsReceivableAgeingRoute: typeof DashboardReportsReceivableAgeingRoute
   DashboardReportsDailyCollectionRoute: typeof DashboardReportsDailyCollectionRoute
+  DashboardReportsDailyLiquorRoute: typeof DashboardReportsDailyLiquorRoute
   DashboardBrokerNameRoute: typeof DashboardBrokerNameRoute
   DashboardBrokerNewRoute: typeof DashboardBrokerNewRoute
   DashboardDispatchNameRoute: typeof DashboardDispatchNameRoute
@@ -2388,6 +2408,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardReportsStockRouteRoute: DashboardReportsStockRouteRouteWithChildren,
   DashboardReportsReceivableAgeingRoute: DashboardReportsReceivableAgeingRoute,
   DashboardReportsDailyCollectionRoute: DashboardReportsDailyCollectionRoute,
+  DashboardReportsDailyLiquorRoute: DashboardReportsDailyLiquorRoute,
   DashboardBrokerNameRoute: DashboardBrokerNameRoute,
   DashboardBrokerNewRoute: DashboardBrokerNewRoute,
   DashboardDispatchNameRoute: DashboardDispatchNameRoute,

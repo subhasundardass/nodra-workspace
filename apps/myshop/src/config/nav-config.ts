@@ -360,6 +360,21 @@ export const navGroups: NavGroup[] = [
             icon: "product",
             isActive: false,
           },
+          {
+            title: "Test & Valuation",
+            url: "#",
+            icon: "flask",
+            isActive: false,
+            items: [
+              {
+                title: "Daily Liquor Report",
+                url: "/dashboard/reports/daily-liquor",
+                icon: "page",
+                isActive: false,
+                items: [],
+              },
+            ],
+          },
         ],
       },
 

@@ -154,6 +154,7 @@ export function registerAppMethods(registry: MethodRegistry): void {
       const methodNeedsLotScope = [
         "stock.get_location_balance",
         "stock.report.index",
+        "tea-testing.daily-liquor-report",
       ].includes(methodName);
 
       if (doctype || methodNeedsLotScope) {
