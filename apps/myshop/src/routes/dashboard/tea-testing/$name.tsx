@@ -106,7 +106,7 @@ function TeaTestingRoute() {
         lot: lot.name,
         incoming_grade: lot.grade ?? "",
         tested_grade: lot.grade ?? "",
-        incoming_brand: lot.original_brand ?? "",
+        incoming_brand: lot.brand ?? "",
         tested_brand: lot.original_brand ?? "",
         sample_date: new Date().toLocaleDateString("en-CA"),
         quality_score: 0,
