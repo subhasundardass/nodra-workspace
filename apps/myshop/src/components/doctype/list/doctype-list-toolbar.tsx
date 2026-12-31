@@ -41,6 +41,8 @@ export type DocTypeListToolbarProps<TData> = {
   onRefresh?: () => void;
   loading?: boolean;
   actions?: GlobalToolbarAction[];
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
 };
 
 const operators: {
@@ -87,6 +89,8 @@ export function DocTypeListToolbar<TData>({
   onRefresh,
   loading = false,
   actions = [],
+  searchValue,
+  onSearchChange,
 }: DocTypeListToolbarProps<TData>) {
   const [search, setSearch] = useState("");
   const [rules, setRules] = useState<FilterRule[]>([]);
@@ -122,10 +126,13 @@ export function DocTypeListToolbar<TData>({
   }
 
   useEffect(() => {
+    if (onSearchChange) return;
     const globalFilter: GlobalFilterValue = { search, rules };
     table.setGlobalFilter(globalFilter);
     table.setPageIndex(0);
-  }, [table, search, rules]);
+  }, [table, search, rules, onSearchChange]);
+
+  const currentSearch = onSearchChange ? (searchValue ?? "") : search;
 
   // Use the first available column as the default without setting state in an effect.
   const activeField = field || filterableColumns[0]?.id || "";
@@ -151,7 +158,8 @@ export function DocTypeListToolbar<TData>({
   }
 
   function resetView() {
-    setSearch("");
+    if (onSearchChange) onSearchChange("");
+    else setSearch("");
     setRules([]);
     setValue("");
     table.setGlobalFilter({
@@ -235,18 +243,24 @@ export function DocTypeListToolbar<TData>({
         <div className="relative w-full min-w-0 sm:w-64 sm:flex-none">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            value={currentSearch}
+            onChange={(event) =>
+              onSearchChange
+                ? onSearchChange(event.target.value)
+                : setSearch(event.target.value)
+            }
             placeholder={`Search ${doctypeName.toLowerCase()}...`}
             aria-label={`Search ${doctypeName}`}
             className="pl-9"
           />
-          {search && (
+          {currentSearch && (
             <button
               type="button"
               aria-label="Clear search"
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-              onClick={() => setSearch("")}
+              onClick={() =>
+                onSearchChange ? onSearchChange("") : setSearch("")
+              }
             >
               <X className="size-4" />
             </button>
@@ -405,7 +419,7 @@ export function DocTypeListToolbar<TData>({
             </Button>
           )}
 
-          {(search || rules.length > 0) && (
+          {(currentSearch || rules.length > 0) && (
             <Button type="button" variant="ghost" size="sm" onClick={resetView}>
               <RotateCcw className="mr-2 size-4" />
               Reset
