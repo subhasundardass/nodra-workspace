@@ -102,6 +102,14 @@ export function InvoicePreviewSheet({
 
   const firstDispatch = dispatches[0];
 
+  const transporterNames = [
+    ...new Set(
+      dispatches
+        .map((item) => item.transporter_name)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+
   const sellerName = sellerDetails?.name || "—";
 
   return (
@@ -134,8 +142,13 @@ export function InvoicePreviewSheet({
                 <InvoiceLine label="FSSAI No." value="—" />
               </div>
 
-              <div className="border border-black px-3 py-1 text-center text-base font-bold">
-                TAX INVOICE
+              <div className="flex flex-col items-center gap-1 text-center">
+                <div className="border border-black px-3 py-1 text-base font-bold">
+                  TAX INVOICE
+                </div>
+                <div className="text-base font-bold uppercase leading-tight">
+                  {factoryNames.join(", ") || "—"}
+                </div>
               </div>
 
               <div className="space-y-1 text-right">
@@ -148,8 +161,6 @@ export function InvoicePreviewSheet({
             {/* Seller Details */}
 
             <div className="mt-3 border-b border-black pb-2 text-center">
-              <h2 className="text-lg font-bold uppercase">{factoryNames}</h2>
-
               <div className="mt-2 space-y-1 text-left">
                 <InvoiceLine
                   label="Corporate Office"
@@ -447,7 +458,10 @@ export function InvoicePreviewSheet({
 
             <div className="grid grid-cols-2 gap-4 border-b border-black py-2">
               <div className="space-y-1">
-                <InvoiceLine label="Transporter's Name" value="—" />
+                <InvoiceLine
+                  label="Transporter's Name"
+                  value={transporterNames.join(", ") || "—"}
+                />
                 <InvoiceLine label="Bank Name" value="—" />
                 <InvoiceLine label="A/C No." value="—" />
                 <InvoiceLine label="IFSC No." value="—" />

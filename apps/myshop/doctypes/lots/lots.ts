@@ -6,28 +6,7 @@
  * — see the ORM's insert()/update() for the exact order they run in.
  */
 import { Document } from "nodra/core/document/document";
-import { getSession } from "nodra/orm/crud";
 
 export class Lots extends Document {
   title!: string;
-
-  // async beforeValidate(): Promise<void> {
-  //   // throw a ValidationError here to reject bad input before it's saved
-  // }
-
-  // async beforeInsert(): Promise<void> {}
-  async beforeInsert(): Promise<void> {
-    const session = getSession();
-
-    if (
-      session?.roles?.includes("System Manager") ||
-      session?.roles?.includes("Administrator")
-    ) {
-      this.set("docstatus", 51);
-      this.set("workflow_state", "Confirmed");
-    }
-  }
-
-  // async beforeSave(): Promise<void> {}
-  // async afterSave(): Promise<void> {}
 }

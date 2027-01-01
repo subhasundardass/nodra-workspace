@@ -26,6 +26,7 @@ type InvoiceSummaryProps = {
   sellerDetails: SellerDetails | null;
 
   invoiceDate: string;
+  isExistingInvoice?: boolean;
 };
 
 export type InvoicePreviewSummary = {
@@ -78,6 +79,7 @@ export function InvoiceSummary({
   buyerDetails,
   sellerDetails,
   invoiceDate,
+  isExistingInvoice = false,
 }: InvoiceSummaryProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
 
@@ -186,14 +188,31 @@ export function InvoiceSummary({
             recalculated and validated by the invoice backend.
           </p>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPreviewOpen(true)}
-            disabled={selected.length === 0}
-          >
-            Preview Invoice
-          </Button>
+          {isExistingInvoice ? (
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => setPreviewOpen(true)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setPreviewOpen(true);
+                }
+              }}
+              className="inline-flex h-9 cursor-pointer items-center justify-center rounded-md border border-input bg-background px-3 text-sm font-medium shadow-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              Preview Invoice
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPreviewOpen(true)}
+              disabled={selected.length === 0}
+            >
+              Preview Invoice
+            </Button>
+          )}
         </div>
 
         <div className="ml-auto w-full max-w-md space-y-3">

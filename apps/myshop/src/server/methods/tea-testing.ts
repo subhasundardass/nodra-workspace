@@ -10,6 +10,7 @@ import { Filters, ListOptions } from "nodra/orm/crud";
 import { TeaTesting } from "../../../doctypes/tea-testing/tea-testing";
 import { getNodra } from "../nodra-app";
 import { serialise } from "../http";
+import { getAssignedFactory, isFactoryUser } from "../factory-access";
 
 type RecordData = Record<string, unknown>;
 
@@ -165,4 +166,100 @@ export function registerTeaTestingMethods(registry: MethodRegistry): void {
     },
     { requireAuth: true },
   );
+
+  registry.register("tea-testing.daily-liquor-report", async (ctx) => {
+    const app = await getNodra();
+    const date = String(ctx.args.date ?? "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("A valid report date is required.");
+    const showAllBrands = ctx.args.show_all_brands === true || ctx.args.show_all_brands === "true";
+    const requestedFactory = String(ctx.args.factory ?? "All").trim() || "All";
+    const user = ctx.user;
+    const factoryUser = isFactoryUser(user);
+    const assignedFactory = getAssignedFactory(user);
+    if (factoryUser && !assignedFactory) throw new Error("Your user account is not assigned to a Factory.");
+    if (factoryUser && requestedFactory !== "All" && requestedFactory !== assignedFactory) {
+      throw new Error("You can only view reports for your assigned Factory.");
+    }
+    const factory = factoryUser ? assignedFactory! : requestedFactory;
+    const factoryFilter = factory === "All" ? undefined : factory;
+
+    const [testingDocs, brandDocs, factoryDocs] = await Promise.all([
+      app.orm.getList("TeaTesting", {
+        filters: { sample_date: date },
+        orderBy: "tested_brand asc",
+        limit: 10000,
+      }),
+      app.orm.getList("Brand", {
+        filters: { is_active: "1", ...(factoryFilter ? { factory: factoryFilter } : {}) },
+        orderBy: "title asc",
+        limit: 10000,
+      }),
+      app.orm.getList("Factory", {
+        filters: { is_active: "1" },
+        orderBy: "factory_name asc",
+        limit: 1000,
+      }),
+    ]);
+
+    const rows = (await Promise.all(testingDocs.map(async (doc) => {
+      const test = serialise(doc);
+      const lotName = String(test.lot ?? "").trim();
+      let lot: RecordData = {};
+
+      if (lotName) {
+        try {
+          lot = serialise(await app.orm.getDoc("Lots", lotName));
+        } catch {
+          // Keep the TeaTesting row visible even if its linked Lot is unavailable.
+        }
+      }
+
+      if (factoryFilter && String(lot.factory ?? "") !== factoryFilter) return null;
+
+      return {
+        name: String(test.name ?? ""),
+        factory: String(lot.factory ?? ""),
+        invoice: String(lot.lot_no ?? ""),
+        mark: String(test.tested_brand || test.incoming_brand || lot.original_brand || ""),
+        grade: String(test.tested_grade || lot.grade || ""),
+        bags: Number(lot.bags ?? 0),
+        kgs: Number(lot.bags ?? 0) * Number(lot.net_kg_per_bag ?? 0),
+        arrival_date: String(lot.arrival_date ?? ""),
+        appearance: String(test.appearance ?? ""),
+        infusion: String(test.infusion ?? ""),
+        liquor: String(test.liquor ?? ""),
+        app_inf_liq: [test.appearance, test.infusion, test.liquor]
+          .map((value) => String(value ?? "").trim()).filter(Boolean).join(" / "),
+        tf: "",
+        remarks: String(test.test_remarks ?? ""),
+        gl_expected_rate: "",
+        manager_liquor_report: String(test.manager_liquor ?? ""),
+      };
+    }))).filter((row): row is NonNullable<typeof row> => row !== null);
+    if (showAllBrands) {
+      const presentMarks = new Set(rows.map((row) => row.mark));
+      for (const doc of brandDocs) {
+        const brand = serialise(doc);
+        const mark = String(brand.title ?? "").trim();
+        if (!mark || presentMarks.has(mark)) continue;
+        rows.push({
+          name: "", factory: String(brand.factory ?? factoryFilter ?? ""), invoice: "", mark,
+          grade: "", bags: 0, kgs: 0, arrival_date: "", appearance: "", infusion: "",
+          liquor: "", app_inf_liq: "", tf: "", remarks: "", gl_expected_rate: "", manager_liquor_report: "",
+        });
+      }
+    }
+    rows.sort((a, b) => a.mark.localeCompare(b.mark, undefined, { sensitivity: "base" }) ||
+      a.invoice.localeCompare(b.invoice, undefined, { numeric: true, sensitivity: "base" }));
+    return {
+      documents: rows,
+      total_count: rows.length,
+      factories: factoryDocs.map((doc) => {
+        const row = serialise(doc);
+        return { name: String(row.name ?? ""), title: String(row.factory_name || row.name || "") };
+      }),
+      selected_factory: factory,
+    };
+  }, { requireAuth: true });
+
 }

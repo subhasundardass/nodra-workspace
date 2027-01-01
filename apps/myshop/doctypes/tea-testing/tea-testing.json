@@ -113,6 +113,48 @@
       "description": "Additional observations, defects, quality concerns, or recommendations."
     },
     {
+      "fieldname": "manager_appearance",
+      "label": "Manager Dry Leaf Appearance",
+      "fieldtype": "SmallText",
+      "description": "Manager's assessment of dry tea leaf size, colour, shape, tips, and overall appearance."
+    },
+    {
+      "fieldname": "manager_infusion",
+      "label": "Manager Infusion (Wet Leaf)",
+      "fieldtype": "SmallText",
+      "description": "Manager's assessment of infused wet leaf colour, evenness, brightness, and condition."
+    },
+    {
+      "fieldname": "manager_liquor",
+      "label": "Manager Liquor",
+      "fieldtype": "SmallText",
+      "description": "Manager's assessment of liquor colour, brightness, clarity, and strength."
+    },
+    {
+      "fieldname": "manager_taste",
+      "label": "Manager Taste and Flavour",
+      "fieldtype": "SmallText",
+      "description": "Manager's assessment of briskness, body, aroma, flavour, astringency, and aftertaste."
+    },
+    {
+      "fieldname": "manager_defects",
+      "label": "Manager Defects / Quality Issues",
+      "fieldtype": "SmallText",
+      "description": "Quality issues identified by the manager during review."
+    },
+    {
+      "fieldname": "manager_quality_score",
+      "label": "Manager Quality Score",
+      "fieldtype": "Float",
+      "description": "Overall quality score assigned by the manager."
+    },
+    {
+      "fieldname": "manager_remarks",
+      "label": "Manager Remarks",
+      "fieldtype": "SmallText",
+      "description": "Additional observations or recommendations recorded by the manager."
+    },
+    {
       "fieldname": "tested_by",
       "label": "Tested By",
       "fieldtype": "Link",
@@ -169,6 +211,15 @@
       {
         "action": "Cancel",
         "from": "Draft",
+        "to": "Cancelled",
+        "roles": [
+          "System Manager",
+          "Administrator"
+        ]
+      },
+      {
+        "action": "Cancel",
+        "from": "Confirmed",
         "to": "Cancelled",
         "roles": [
           "System Manager",

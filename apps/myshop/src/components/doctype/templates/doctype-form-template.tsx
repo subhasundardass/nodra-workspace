@@ -287,9 +287,11 @@ export function DocTypeFormTemplate({
     [workflow, currentWorkflowStateName],
   );
 
-  // Only the initial workflow state permits field editing.
+  // Only new documents and documents in the initial workflow state are editable.
   const workflowAllowsEditing =
-    mode === "create" || !workflow || currentWorkflowState?.is_initial === true;
+    mode === "create" ||
+    !workflow ||
+    currentWorkflowState?.is_initial === true;
 
   const showSaveCancel = mode !== "view" && workflowAllowsEditing;
 
@@ -308,6 +310,7 @@ export function DocTypeFormTemplate({
 
   const handleWorkflowTransition = useCallback(
     async (action: string) => {
+      console.error("[WORKFLOW] Handler started:", action);
       const name = documentValues.name;
 
       if (typeof name !== "string" || !name.trim()) {
@@ -323,11 +326,17 @@ export function DocTypeFormTemplate({
       setTransitioning(true);
 
       try {
+        console.error("[WORKFLOW] Calling document.transition:", {
+          doctype: doctype.name,
+          name,
+          action,
+        });
         await callMethod("document.transition", {
           doctype: doctype.name,
           name,
           action,
         });
+        console.error("[WORKFLOW] document.transition succeeded");
 
         const result = await callMethod<{ document: FormValues }>(
           "document.get",
@@ -352,6 +361,7 @@ export function DocTypeFormTemplate({
         // Run page-specific callback after successful transition.
         await onWorkflowAction?.(action);
       } catch (err) {
+        console.error("[WORKFLOW] Transition failed:", err);
         setTransitionError(getErrorMessage(err));
       } finally {
         setTransitioning(false);
@@ -400,6 +410,8 @@ export function DocTypeFormTemplate({
           variant: "outline" as const,
           disabled: loading || saving || transitioning,
           onClick: () => {
+            console.error("[WORKFLOW] Button clicked:", transition.action);
+
             if (transition.action === "Cancel") {
               setPendingWorkflowAction(transition.action);
               return;

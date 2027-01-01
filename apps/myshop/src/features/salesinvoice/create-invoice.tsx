@@ -35,6 +35,8 @@ export type InvoiceDispatch = {
   factory?: string;
   factory_name?: string;
   factory_location?: string;
+  transporter?: string;
+  transporter_name?: string;
 };
 
 export type BuyerDetails = {
@@ -93,6 +95,7 @@ interface SalesInvoiceFormProps {
   form: NodraForm;
   buyer: string;
   broker: string;
+  factory?: string;
   invoiceName?: string;
 }
 
@@ -177,6 +180,7 @@ export function SalesInvoiceForm({
   form,
   buyer,
   broker,
+  factory = "",
   invoiceName = "",
 }: SalesInvoiceFormProps) {
   const [dispatches, setDispatches] = React.useState<InvoiceDispatch[]>([]);
@@ -281,6 +285,7 @@ export function SalesInvoiceForm({
           {
             buyer,
             broker,
+            factory,
             invoice_name: invoiceName,
           },
         );
@@ -342,7 +347,7 @@ export function SalesInvoiceForm({
     return () => {
       cancelled = true;
     };
-  }, [buyer, broker, invoiceName, form, resetPreview]);
+  }, [buyer, broker, factory, invoiceName, form, resetPreview]);
   // --------------------------------------------------
   // Selected Dispatches -> SalesInvoiceItem rows
   // --------------------------------------------------
@@ -599,6 +604,7 @@ export function SalesInvoiceForm({
             buyerDetails={buyerDetails}
             sellerDetails={sellerDetails}
             invoiceDate={invoiceDate}
+            isExistingInvoice={Boolean(invoiceName)}
           />
         </div>
       </FormSection>

@@ -106,7 +106,7 @@ function TeaTestingRoute() {
         lot: lot.name,
         incoming_grade: lot.grade ?? "",
         tested_grade: lot.grade ?? "",
-        incoming_brand: lot.original_brand ?? "",
+        incoming_brand: lot.brand ?? "",
         tested_brand: lot.original_brand ?? "",
         sample_date: new Date().toLocaleDateString("en-CA"),
         quality_score: 0,
@@ -121,16 +121,38 @@ function TeaTestingRoute() {
       return;
     }
 
-    const doc: FormValues = {
-      ...values,
-      lot: lotName,
-      incoming_grade: lot.grade ?? "",
-      incoming_brand: lot.brand ?? "",
-    };
-
     setSaving(true);
 
     try {
+      // Numeric fields must reach DocType validation as numbers, not input strings.
+      const toOptionalNumber = (
+        value: unknown,
+        fieldLabel: string,
+      ): number | null => {
+        if (value === undefined || value === null || value === "") return null;
+
+        const numericValue = typeof value === "number" ? value : Number(value);
+
+        if (!Number.isFinite(numericValue)) {
+          throw new Error(`${fieldLabel} must be a valid number.`);
+        }
+
+        return numericValue;
+      };
+
+      const doc: FormValues = {
+        ...values,
+        lot: lotName,
+        incoming_grade: lot.grade ?? "",
+        incoming_brand: lot.brand ?? "",
+        quality_score:
+          toOptionalNumber(values.quality_score, "Tester Quality Score") ?? 0,
+        manager_quality_score: toOptionalNumber(
+          values.manager_quality_score,
+          "Manager Quality Score",
+        ),
+      };
+
       const isUpdate = Boolean(document?.name);
 
       if (isUpdate) {
@@ -176,7 +198,14 @@ function TeaTestingRoute() {
       onCancel={() => navigate({ to: "/dashboard/tea-testing", search: { page: 1, pageSize: 20 } })}
 
       onWorkflowAction={async (action) => {
-        if (action === "Confirm") {
+        if (action === "Reopen") {
+          // Reload the persisted Draft document so the form and save handler
+          // both use the latest workflow state after reopening.
+          await router.invalidate();
+          return;
+        }
+
+        if (action === "Confirm" || action === "Cancel") {
           await navigate({ to: "/dashboard/tea-testing", search: { page: 1, pageSize: 20 } });
           await router.invalidate();
         }

@@ -94,6 +94,7 @@ export function TeaTestingForm({ form, lot }: TeaTestingFormProps) {
   const [originalGrade, setOriginalGrade] = useState("");
   const [originalFactory, setOriginalFactory] = useState("");
   const [originalBrand, setOriginalBrand] = useState("");
+  const [activeSensoryTab, setActiveSensoryTab] = useState<"tester" | "manager">("tester");
 
   const workflowState = String(form.getFieldValue("workflow_state") ?? "Draft");
   const readOnly = workflowState === "Completed";
@@ -320,158 +321,328 @@ export function TeaTestingForm({ form, lot }: TeaTestingFormProps) {
           <div className="mb-4 border-t pt-4">
             <h4 className="text-sm font-semibold">Sensory Assessment</h4>
             <p className="mt-1 text-sm text-muted-foreground">
-              Record observations of the dry leaf, infused leaf, liquor, taste,
-              and overall quality.
+              Record and review observations of the dry leaf, infused leaf, liquor, taste, and overall quality.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <form.Field name="appearance">
-              {(field) => (
-                <div className="space-y-2">
-                  <label htmlFor={field.name} className="text-sm font-medium">
-                    Dry Leaf Appearance
-                  </label>
-                  <Textarea
-                    id={field.name}
-                    name={field.name}
-                    value={String(field.state.value ?? "")}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    placeholder="Leaf size, colour, shape, tips and overall appearance..."
-                    className="min-h-15 resize-y bg-background"
-                  />
-                </div>
-              )}
-            </form.Field>
-
-            <form.Field name="infusion">
-              {(field) => (
-                <div className="space-y-2">
-                  <label htmlFor={field.name} className="text-sm font-medium">
-                    Infusion (Wet Leaf)
-                  </label>
-                  <Textarea
-                    id={field.name}
-                    name={field.name}
-                    value={String(field.state.value ?? "")}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    placeholder="Infused leaf colour, evenness, brightness and condition..."
-                    className="min-h-15 resize-y bg-background"
-                  />
-                </div>
-              )}
-            </form.Field>
-
-            <form.Field name="liquor">
-              {(field) => (
-                <div className="space-y-2">
-                  <label htmlFor={field.name} className="text-sm font-medium">
-                    Liquor
-                  </label>
-                  <Textarea
-                    id={field.name}
-                    name={field.name}
-                    value={String(field.state.value ?? "")}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    placeholder="Colour, brightness, clarity and strength..."
-                    className="min-h-15 resize-y bg-background"
-                  />
-                </div>
-              )}
-            </form.Field>
-
-            <form.Field name="taste">
-              {(field) => (
-                <div className="space-y-2">
-                  <label htmlFor={field.name} className="text-sm font-medium">
-                    Taste and Flavour
-                  </label>
-                  <Textarea
-                    id={field.name}
-                    name={field.name}
-                    value={String(field.state.value ?? "")}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    placeholder="Briskness, body, aroma, flavour, astringency and aftertaste..."
-                    className="min-h-15 resize-y bg-background"
-                  />
-                </div>
-              )}
-            </form.Field>
-
-            <form.Field name="defects">
-              {(field) => (
-                <div className="space-y-2">
-                  <label htmlFor={field.name} className="text-sm font-medium">
-                    Defects / Quality Issues
-                  </label>
-                  <Textarea
-                    id={field.name}
-                    name={field.name}
-                    value={String(field.state.value ?? "")}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    placeholder="Stale, smoky, musty, coarse or other undesirable characteristics..."
-                    className="min-h-15 resize-y bg-background"
-                  />
-                </div>
-              )}
-            </form.Field>
-
-            <form.Field name="quality_score">
-              {(field) => (
-                <div className="space-y-2">
-                  <label htmlFor={field.name} className="text-sm font-medium">
-                    Quality Score (1–10)
-                  </label>
-                  <input
-                    id={field.name}
-                    name={field.name}
-                    type="number"
-                    min={1}
-                    max={10}
-                    step={0.5}
-                    value={String(field.state.value ?? "")}
-                    onBlur={field.handleBlur}
-                    onChange={(event) =>
-                      field.handleChange(
-                        event.target.value === ""
-                          ? ""
-                          : Number(event.target.value),
-                      )
-                    }
-                    placeholder="Enter score from 1 to 10"
-                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Use your team's agreed scoring criteria.
-                  </p>
-                </div>
-              )}
-            </form.Field>
-
-            <form.Field name="test_remarks">
-              {(field) => (
-                <div className="space-y-2 md:col-span-2">
-                  <label htmlFor={field.name} className="text-sm font-medium">
-                    Testing Remarks
-                  </label>
-                  <Textarea
-                    id={field.name}
-                    name={field.name}
-                    value={String(field.state.value ?? "")}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    placeholder="Additional observations, suitability or recommendations..."
-                    className="min-h-15 resize-y bg-background"
-                  />
-                </div>
-              )}
-            </form.Field>
+          <div className="mb-4 flex gap-1 border-b" role="tablist" aria-label="Sensory assessment input">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSensoryTab === "tester"}
+              onClick={() => setActiveSensoryTab("tester")}
+              className={`border-b-2 px-3 py-2 text-sm font-medium transition-colors ${activeSensoryTab === "tester" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            >
+              Tester Input
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSensoryTab === "manager"}
+              onClick={() => setActiveSensoryTab("manager")}
+              className={`border-b-2 px-3 py-2 text-sm font-medium transition-colors ${activeSensoryTab === "manager" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            >
+              Manager Input
+            </button>
           </div>
+
+          {activeSensoryTab === "tester" ? (
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <form.Field name="appearance">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Dry Leaf Appearance
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Leaf size, colour, shape, tips and overall appearance..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="infusion">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Infusion (Wet Leaf)
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Infused leaf colour, evenness, brightness and condition..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="liquor">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Liquor
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Colour, brightness, clarity and strength..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="taste">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Taste and Flavour
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Briskness, body, aroma, flavour, astringency and aftertaste..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="defects">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Defects / Quality Issues
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Stale, smoky, musty, coarse or other undesirable characteristics..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="quality_score">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Quality Score (1–10)
+                              </label>
+                              <input
+                                id={field.name}
+                                name={field.name}
+                                type="number"
+                                min={1}
+                                max={10}
+                                step={0.5}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) =>
+                                  field.handleChange(
+                                    event.target.value === ""
+                                      ? ""
+                                      : Number(event.target.value),
+                                  )
+                                }
+                                placeholder="Enter score from 1 to 10"
+                                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                              />
+                              <p className="text-xs text-muted-foreground">
+                                Use your team's agreed scoring criteria.
+                              </p>
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="test_remarks">
+                          {(field) => (
+                            <div className="space-y-2 md:col-span-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Testing Remarks
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Additional observations, suitability or recommendations..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+                      </div>
+          ) : (
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <form.Field name="manager_appearance">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Dry Leaf Appearance
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Leaf size, colour, shape, tips and overall appearance..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="manager_infusion">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Infusion (Wet Leaf)
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Infused leaf colour, evenness, brightness and condition..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="manager_liquor">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Liquor
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Colour, brightness, clarity and strength..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="manager_taste">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Taste and Flavour
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Briskness, body, aroma, flavour, astringency and aftertaste..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="manager_defects">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Defects / Quality Issues
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Stale, smoky, musty, coarse or other undesirable characteristics..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="manager_quality_score">
+                          {(field) => (
+                            <div className="space-y-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Quality Score (1–10)
+                              </label>
+                              <input
+                                id={field.name}
+                                name={field.name}
+                                type="number"
+                                min={1}
+                                max={10}
+                                step={0.5}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) =>
+                                  field.handleChange(
+                                    event.target.value === ""
+                                      ? ""
+                                      : Number(event.target.value),
+                                  )
+                                }
+                                placeholder="Enter score from 1 to 10"
+                                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                              />
+                              <p className="text-xs text-muted-foreground">
+                                Use your team's agreed scoring criteria.
+                              </p>
+                            </div>
+                          )}
+                        </form.Field>
+            
+                        <form.Field name="manager_remarks">
+                          {(field) => (
+                            <div className="space-y-2 md:col-span-2">
+                              <label htmlFor={field.name} className="text-sm font-medium">
+                                Testing Remarks
+                              </label>
+                              <Textarea
+                                id={field.name}
+                                name={field.name}
+                                value={String(field.state.value ?? "")}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => field.handleChange(event.target.value)}
+                                placeholder="Additional observations, suitability or recommendations..."
+                                className="min-h-15 resize-y bg-background"
+                              />
+                            </div>
+                          )}
+                        </form.Field>
+                      </div>
+          )}
         </div>
       </FormSection>
     </div>
