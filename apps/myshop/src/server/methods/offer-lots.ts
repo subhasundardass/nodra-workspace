@@ -231,7 +231,7 @@ export function registerOfferLotsMethods(registry: MethodRegistry): void {
     async (ctx) => {
       const app = await getNodra();
       const date = String(ctx.args.date ?? "").trim();
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         throw new Error("A valid offer date is required.");
       }
 
