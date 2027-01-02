@@ -190,6 +190,8 @@ export function createColumns(
         <DataTableColumnHeader column={column} title="Status" />
       ),
       accessorFn: (row) => {
+        if (!row.test_name) return "Pending";
+
         const status = Number(row.docstatus);
 
         return status === 51
@@ -208,14 +210,18 @@ export function createColumns(
             ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
             : status === "Cancelled"
               ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400"
-              : "bg-muted text-muted-foreground";
+              : status === "Pending"
+                ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400"
+                : "bg-muted text-muted-foreground";
 
         const dotStyles =
           status === "Confirmed"
             ? "bg-emerald-500"
             : status === "Cancelled"
               ? "bg-red-500"
-              : "bg-muted-foreground";
+              : status === "Pending"
+                ? "bg-amber-500"
+                : "bg-muted-foreground";
 
         return (
           <span
