@@ -245,6 +245,7 @@ export function registerOfferLotsMethods(registry: MethodRegistry): void {
       const records: RecordData[] = [];
       for (const document of offerDocuments) {
         const offer = serialise(document);
+        if (String(offer.workflow_state ?? "").toLowerCase() === "cancelled") continue;
         const items = Array.isArray(offer.offer_lots) ? offer.offer_lots : [];
         for (const rawItem of items) {
           if (!isRecord(rawItem)) continue;
