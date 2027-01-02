@@ -173,6 +173,17 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
 
       const lots = await app.orm.getList("Lots", {
         filters: { docstatus: 51 },
+        fields: [
+          "id",
+          "lot_no",
+          "factory",
+          "warehouse",
+          "original_brand",
+          "grade",
+          "arrival_date",
+          "net_kg_per_bag",
+          "remarks",
+        ],
         orderBy: `lot_no ${sortOrder}`,
         limit: 10000,
         offset: 0,
