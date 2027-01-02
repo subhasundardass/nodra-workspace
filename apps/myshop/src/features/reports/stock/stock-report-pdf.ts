@@ -174,6 +174,7 @@ function renderStockReportPdf(
     },
 
     headStyles: {
+      halign: "center",
       fontSize: 5.5,
       fontStyle: "bold",
       textColor: [0, 0, 0],
@@ -194,18 +195,18 @@ function renderStockReportPdf(
     },
 
     columnStyles: {
-      0: { cellWidth: 12 }, // Lot ID
+      0: { cellWidth: 12, halign: "center" }, // Lot ID
       1: { cellWidth: 10 }, // LOT No
-      2: { cellWidth: 25 }, // Brand
-      3: { cellWidth: 25 }, // Final Brand
-      4: { cellWidth: 10 }, // Grade
+      2: { cellWidth: 25, halign: "center" }, // Brand
+      3: { cellWidth: 25, halign: "center" }, // Final Brand
+      4: { cellWidth: 10, halign: "center" }, // Grade
       5: { cellWidth: 8, halign: "right" }, // Bags
       6: { cellWidth: 8, halign: "right" }, // Kgs
       7: { cellWidth: 12, halign: "right" }, // Total Kgs
       8: { cellWidth: 14 }, // Arrival Date
-      9: { cellWidth: 25 }, // Test (APP/INV)
-      10: { cellWidth: 22 }, // Test
-      11: { cellWidth: 25 }, // Remarks
+      9: { cellWidth: 21 }, // Test (APP/INV)
+      10: { cellWidth: 19 }, // Test
+      11: { cellWidth: 21 }, // Remarks
       12: { cellWidth: 13 }, // old Bid
     },
 
