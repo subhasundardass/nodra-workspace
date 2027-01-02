@@ -1,6 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/ui/table/data-table-column-header";
-import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format";
 
 export interface TableColumns {
@@ -20,23 +19,18 @@ export interface TableColumns {
   // Tea Testing
   test_name?: string;
   sample_date?: string;
-
   incoming_grade?: string;
   "incoming_grade.grade_code"?: string;
-
   tested_grade?: string;
   "tested_grade.grade_code"?: string;
-
   appearance?: string;
   infusion?: string;
   liquor?: string;
   taste?: string;
   defects?: string;
-
   quality_score?: number;
   test_remarks?: string;
   tested_by?: string;
-
   docstatus?: number;
 }
 
@@ -47,21 +41,6 @@ export function createColumns(
   onOpen: (lot: TableColumns) => void,
 ): ColumnDef<TableColumns>[] {
   return [
-    // {
-    //   accessorKey: "name",
-    //   header: ({ column }) => (
-    //     <DataTableColumnHeader column={column} title="Lot ID#" />
-    //   ),
-    //   cell: ({ row }) => (
-    //     <button
-    //       type="button"
-    //       className="font-medium text-primary hover:underline"
-    //       onClick={() => onOpen(row.original)}
-    //     >
-    //       {displayValue(row.original.name)}
-    //     </button>
-    //   ),
-    // },
     {
       accessorKey: "lot_no",
       header: ({ column }) => (
@@ -85,7 +64,6 @@ export function createColumns(
       ),
       cell: ({ getValue }) => displayValue(getValue()),
     },
-
     {
       accessorKey: "arrival_date",
       header: ({ column }) => (
@@ -105,30 +83,6 @@ export function createColumns(
       accessorKey: "bags",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Bags" />
-      ),
-      cell: ({ getValue }) => displayValue(getValue()),
-    },
-    // {
-    //   accessorKey: "sample_date",
-    //   header: ({ column }) => (
-    //     <DataTableColumnHeader column={column} title="Testing Date" />
-    //   ),
-    //   cell: ({ getValue }) => displayValue(getValue()),
-    // },
-    // {
-    //   id: "sample_date",
-    //   accessorKey: "sample_date",
-    //   header: ({ column }) => (
-    //     <DataTableColumnHeader column={column} title="Testing Date" />
-    //   ),
-    //   cell: ({ getValue }) => displayValue(getValue()),
-    // },
-    {
-      id: "incoming_grade",
-      accessorFn: (row) =>
-        row["incoming_grade.grade_code"] || row.incoming_grade,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Incoming Grade" />
       ),
       cell: ({ getValue }) => displayValue(getValue()),
     },
@@ -175,7 +129,6 @@ export function createColumns(
       ),
       cell: ({ getValue }) => displayValue(getValue()),
     },
-
     {
       accessorKey: "test_remarks",
       header: ({ column }) => (
@@ -183,7 +136,6 @@ export function createColumns(
       ),
       cell: ({ getValue }) => displayValue(getValue()),
     },
-
     {
       id: "docstatus",
       header: ({ column }) => (
