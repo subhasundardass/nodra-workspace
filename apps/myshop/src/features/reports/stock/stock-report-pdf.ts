@@ -206,7 +206,7 @@ function renderStockReportPdf(
       8: { cellWidth: 14 }, // Arrival Date
       9: { cellWidth: 21 }, // Test (APP/INV)
       10: { cellWidth: 19 }, // Test
-      11: { cellWidth: 21 }, // Remarks
+      11: { cellWidth: 32 }, // Remarks
       12: { cellWidth: 13 }, // old Bid
     },
 
