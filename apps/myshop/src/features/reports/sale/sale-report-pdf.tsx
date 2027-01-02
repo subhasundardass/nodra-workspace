@@ -25,6 +25,7 @@ export type SaleReportPdfRow = {
   sale_type?: string;
   rate: number;
   broker_name?: string;
+  remarks?: string;
 };
 
 type GenerateSaleReportPdfOptions = {
@@ -154,6 +155,7 @@ function renderSaleReportPdf(
       row.sale_type ?? "",
       formatNumber(row.rate),
       row.broker_name ?? "",
+      row.remarks ?? "",
     ];
   });
 
@@ -198,6 +200,7 @@ function renderSaleReportPdf(
         "TYPE",
         "RATE",
         "BROKER",
+        "REMARKS",
       ],
     ],
 
@@ -231,17 +234,18 @@ function renderSaleReportPdf(
 
     columnStyles: {
       0: { cellWidth: 18 },
-      1: { cellWidth: 60, fontStyle: "bold" },
+      1: { cellWidth: 45, fontStyle: "bold" },
       2: { cellWidth: 13 },
       3: { cellWidth: 10 },
       4: { cellWidth: 11 },
       5: { cellWidth: 15 },
       6: { cellWidth: 17 },
-      7: { cellWidth: 63 },
+      7: { cellWidth: 45 },
       8: { cellWidth: 12 },
       9: { cellWidth: 16 },
       10: { cellWidth: 23 },
-      11: { cellWidth: 35 },
+      11: { cellWidth: 33 },
+      12: { cellWidth: 35 },
     },
 
     didParseCell: (data) => {
@@ -262,7 +266,7 @@ function renderSaleReportPdf(
       }
 
       // Left-align text columns.
-      if (data.section === "body" && [1, 7, 11].includes(data.column.index)) {
+      if (data.section === "body" && [1, 7, 11, 12].includes(data.column.index)) {
         data.cell.styles.halign = "left";
       }
     },
