@@ -557,7 +557,7 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
           broker_name: brokerMap.get(broker) ?? "",
 
           sale_date: sale.sale_date ?? null,
-          remarks: sale.remarks ?? "",
+          remarks: lot.remarks ?? "",
           workflow_state: sale.workflow_state ?? null,
         };
       });
