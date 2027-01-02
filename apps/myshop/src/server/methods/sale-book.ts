@@ -895,7 +895,12 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
         app.orm.getCount("SaleBook", filters),
 
         app.orm.getList("Lots", {
-          limit: 1000,
+          filters: {
+            name: ["in", saleEntries
+              .map((entry) => String(entry.get("lot") ?? ""))
+              .filter(Boolean)],
+          },
+          limit,
           offset: 0,
         }),
 
