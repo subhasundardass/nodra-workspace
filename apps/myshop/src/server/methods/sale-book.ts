@@ -886,7 +886,7 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
         orderBy: `sale_date ${sortOrder}`,
       };
 
-      const [saleEntries, totalCount, lots, brokers] = await Promise.all([
+      const [saleEntries, totalCount, brokers] = await Promise.all([
         app.orm.getList("SaleBook", {
           ...options,
           filters,
