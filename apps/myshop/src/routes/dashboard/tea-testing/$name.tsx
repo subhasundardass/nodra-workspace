@@ -208,7 +208,7 @@ function TeaTestingRoute() {
           return;
         }
 
-        if (action === "Confirm" || action === "Cancel") {
+        if (action === "Cancel") {
           await navigate({ to: "/dashboard/tea-testing", search: { page: 1, pageSize: 20 } });
           await router.invalidate();
         }
