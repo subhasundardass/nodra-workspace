@@ -12,6 +12,14 @@ export type DailyOfferSheetRow = {
   broker: string; last_update: string; remarks: string;
 };
 const text = (value: unknown) => String(value ?? "").trim() || "-";
+const reportDate = (value: string) => {
+  const normalized = value.trim();
+  if (!normalized) return "-";
+  // Date fields may arrive as ISO timestamps; format the date portion
+  // so timezone conversion cannot shift the calendar date.
+  const dateOnly = /^\\d{4}-\\d{2}-\\d{2}/.exec(normalized)?.[0] ?? normalized;
+  return formatDate(dateOnly) || normalized;
+};
 const number = (value: unknown) => value === null || value === undefined || value === ""
   ? "-" : Number(value).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
@@ -24,7 +32,7 @@ export function generateDailyOfferSheetPdf(rows: DailyOfferSheetRow[], date: str
       const top = addPdfHeader(document, { title: "DAILY OFFER LETTER", documentDate: formatDate(date) || date });
       const body = rows.map((row) => [
         text(row.lot_no), text(row.mark).toUpperCase(), text(row.grade),
-        number(row.bags), number(row.kgs), number(row.total_kgs), text(formatDate(row.arrival_date)),
+        number(row.bags), number(row.kgs), number(row.total_kgs), reportDate(row.arrival_date),
         text(row.app_inf_liq), text(row.tf), number(row.tata_rate), number(row.hul_rate),
         number(row.asking_rate), number(row.bins_rate), number(row.bid), text(row.broker),
         text(row.last_update ? formatDate(row.last_update) : ""), text(row.remarks),
