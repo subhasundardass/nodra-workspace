@@ -104,6 +104,134 @@ export function registerTeaTestingMethods(registry: MethodRegistry): void {
   );
 
   registry.register(
+    "tea-testing.get-lot-list",
+    async (ctx) => {
+      const app = await getNodra();
+      const requestedFactory = String(ctx.args.factory ?? "All").trim() || "All";
+      const pendingOnly = ctx.args.pending_only === true;
+      const factoryUser = isFactoryUser(ctx.user);
+      const assignedFactory = getAssignedFactory(ctx.user);
+
+      if (factoryUser && !assignedFactory) {
+        throw new Error("Your user account is not assigned to a Factory.");
+      }
+
+      if (
+        factoryUser &&
+        requestedFactory !== "All" &&
+        requestedFactory !== assignedFactory
+      ) {
+        throw new Error("You can only view Lots from your assigned Factory.");
+      }
+
+      const selectedFactory = factoryUser ? assignedFactory! : requestedFactory;
+      const factoryFilter = selectedFactory === "All" ? undefined : selectedFactory;
+
+      const factoryDocs = await app.orm.getList("Factory", {
+        filters: {
+          is_active: "1",
+          ...(factoryUser ? { factory_name: assignedFactory! } : {}),
+        },
+        orderBy: "factory_name asc",
+        limit: 1000,
+        offset: 0,
+      });
+
+      const factories = factoryDocs.map((doc) => {
+        const data = serialise(doc);
+        const name = String(data.name ?? "");
+        return {
+          name,
+          title: String(data.factory_name ?? name),
+        };
+      });
+
+      if (
+        factoryFilter &&
+        !factories.some((factory) => factory.name === factoryFilter)
+      ) {
+        throw new Error("The selected Factory is not available.");
+      }
+
+      const lots = await app.orm.getList("Lots", {
+        filters: {
+          docstatus: 51,
+          ...(factoryFilter ? { factory: factoryFilter } : {}),
+        },
+        orderBy: "lot_no asc",
+        limit: 10000,
+        offset: 0,
+      });
+
+      const lotNames = lots
+        .map((lot) => String(lot.get("name") ?? "").trim())
+        .filter(Boolean);
+
+      const testingDocs = lotNames.length
+        ? await app.orm.getList("TeaTesting", {
+            filters: { lot: ["in", lotNames] },
+            orderBy: "sample_date desc",
+            limit: 10000,
+            offset: 0,
+          })
+        : [];
+
+      const testingByLot = new Map<string, RecordData>();
+      const confirmedLots = new Set<string>();
+
+      for (const doc of testingDocs) {
+        const test = serialise(doc);
+        const lotName = String(test.lot ?? "").trim();
+        if (!lotName) continue;
+
+        if (!testingByLot.has(lotName)) {
+          testingByLot.set(lotName, test);
+        }
+
+        if (Number(test.docstatus ?? 0) === 51) {
+          confirmedLots.add(lotName);
+        }
+      }
+
+      const documents = lots
+        .map((lot) => {
+          const data = serialise(lot);
+          const name = String(data.name ?? "");
+          const test = testingByLot.get(name);
+
+          return {
+            ...data,
+            test_name: test?.name,
+            sample_date: test?.sample_date,
+            incoming_grade: test?.incoming_grade,
+            "incoming_grade.grade_code": test?.["incoming_grade.grade_code"],
+            tested_grade: test?.tested_grade,
+            "tested_grade.grade_code": test?.["tested_grade.grade_code"],
+            appearance: test?.appearance,
+            infusion: test?.infusion,
+            liquor: test?.liquor,
+            taste: test?.taste,
+            defects: test?.defects,
+            quality_score: test?.quality_score,
+            test_remarks: test?.test_remarks,
+            tested_by: test?.tested_by,
+            docstatus: test?.docstatus,
+          };
+        })
+        .filter((lot) => !pendingOnly || !confirmedLots.has(String(lot.name ?? "")));
+
+      return {
+        documents,
+        total_count: documents.length,
+        factories,
+        selected_factory: selectedFactory,
+        can_select_all: !factoryUser,
+      };
+    },
+    { requireAuth: true },
+  );
+
+  registry.register(
     "tea-testing.create",
     async (ctx) => {
       const data: unknown = ctx.args.data;
