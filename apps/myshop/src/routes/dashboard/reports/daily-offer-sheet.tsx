@@ -25,7 +25,7 @@ function RouteComponent() {
   const columns = useMemo(() => [
     {accessorKey:"lot_no",header:"Lot No"},{accessorKey:"mark",header:"Mark"},{accessorKey:"grade",header:"Grade"},
     {accessorKey:"bags",header:"Bags"},{accessorKey:"kgs",header:"Kgs"},{accessorKey:"total_kgs",header:"Total Kgs"},
-    {accessorKey:"arrival_date",header:"Arrival Date"},{accessorKey:"app_inf_liq",header:"APP / INF / LIQ"},
+    {accessorKey:"arrival_date",header:"Arrival Date",cell:({getValue})=>{const value=getValue<string>();const dateOnly=value?.match(/^\\d{4}-\\d{2}-\\d{2}/)?.[0]??value;return formatDate(dateOnly)||"-";}},{accessorKey:"app_inf_liq",header:"APP / INF / LIQ"},
     {accessorKey:"tf",header:"T/F"},{accessorKey:"tata_rate",header:"TATA"},{accessorKey:"hul_rate",header:"HUL"},
     {accessorKey:"asking_rate",header:"Ask Rate"},{accessorKey:"bins_rate",header:"Bins Rate"},
     {accessorKey:"bid",header:"Bid"},{accessorKey:"broker",header:"Broker"},
