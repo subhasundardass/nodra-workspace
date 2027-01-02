@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
+import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import DateField from "@/components/doctype/fields/date-field";
 import { callMethod } from "@/lib/call-method";
+import { formatDate } from "@/lib/format";
 import { useDataTable } from "@/hooks/use-data-table";
 import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
 import type { GlobalToolbarAction } from "@/components/toolbar/global-toolbar";
@@ -14,7 +16,7 @@ export const Route = createFileRoute("/dashboard/reports/daily-offer-sheet")({
   pendingMs: 0, pendingMinMs: 300, pendingComponent: DocTypeListPending, component: RouteComponent,
 });
 function RouteComponent() {
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = format(new Date(), "yyyy-MM-dd");
   const [date, setDate] = useState(today);
   const [records, setRecords] = useState<DailyOfferSheetRow[]>([]);
   const [hasShown, setHasShown] = useState(false);
@@ -46,7 +48,7 @@ function RouteComponent() {
     disabled:!hasShown||loading||records.length===0,
     onClick:()=>generateDailyOfferSheetPdf(records,date),
   }];
-  return <DocTypeListTemplate title="Daily Offer Sheet" description={hasShown ? `${records.length} offer lots for ${date}` : "Select a date and show the offer sheet"}
+  return <DocTypeListTemplate title="Daily Offer Sheet" description={hasShown ? `${records.length} offer lots for ${formatDate(date)}` : "Select a date and show the offer sheet"}
     records={records} table={table} totalCount={records.length} loading={loading} error={error}
     showCreateButton={false} actions={actions} onRefresh={()=>{if(hasShown) void show();}} pageSize={20}
     beforeTable={<div className="rounded-lg border bg-card p-4 print:hidden"><div className="flex flex-wrap items-end gap-3">
