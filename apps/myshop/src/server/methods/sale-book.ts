@@ -975,7 +975,8 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
           broker: broker || null,
           broker_name: brokerMap.get(broker) ?? "",
 
-          remarks: sale.remarks ?? "",
+          // Remarks belong to the Lot master, not the SaleBook entry.
+          remarks: String(lot.remarks ?? ""),
 
           workflow_state: sale.workflow_state ?? "Confirmed",
         };
