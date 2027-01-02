@@ -183,6 +183,7 @@ function renderSaleReportPdf(
     "",
     "",
     "",
+    "",
   ]);
 
   autoTable(pdf, {
