@@ -135,24 +135,25 @@ export function registerTeaTestingMethods(registry: MethodRegistry): void {
       const selectedFactory = factoryUser ? assignedFactory! : requestedFactory;
       const factoryFilter = selectedFactory === "All" ? undefined : selectedFactory;
 
-      const factoryDocs = await app.orm.getList("Factory", {
-        filters: {
-          is_active: "1",
-          ...(factoryUser ? { factory_name: assignedFactory! } : {}),
-        },
-        orderBy: "factory_name asc",
-        limit: 1000,
-        offset: 0,
-      });
+      const factoryDocs = factoryUser
+        ? []
+        : await app.orm.getList("Factory", {
+            filters: { is_active: "1" },
+            orderBy: "factory_name asc",
+            limit: 1000,
+            offset: 0,
+          });
 
-      const factories = factoryDocs.map((doc) => {
-        const data = serialise(doc);
-        const name = String(data.name ?? "");
-        return {
-          name,
-          title: String(data.factory_name ?? name),
-        };
-      });
+      const factories = factoryUser
+        ? [{ name: assignedFactory!, title: assignedFactory! }]
+        : factoryDocs.map((doc) => {
+            const data = serialise(doc);
+            const name = String(data.name ?? "");
+            return {
+              name,
+              title: String(data.factory_name ?? name),
+            };
+          });
 
       if (
         factoryFilter &&
