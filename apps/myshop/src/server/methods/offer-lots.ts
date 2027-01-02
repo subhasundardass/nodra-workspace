@@ -226,6 +226,83 @@ export function registerOfferLotsMethods(registry: MethodRegistry): void {
     },
   );
 
+  registry.register(
+    "offers.daily_sheet",
+    async (ctx) => {
+      const app = await getNodra();
+      const date = String(ctx.args.date ?? "").trim();
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+        throw new Error("A valid offer date is required.");
+      }
+
+      const offerDocuments = await app.orm.getList("OfferSheet", {
+        filters: { offer_date: date },
+        orderBy: "name asc",
+        limit: 10000,
+        offset: 0,
+      });
+
+      const records: RecordData[] = [];
+      for (const document of offerDocuments) {
+        const offer = serialise(document);
+        const items = Array.isArray(offer.offer_lots) ? offer.offer_lots : [];
+        for (const rawItem of items) {
+          if (!isRecord(rawItem)) continue;
+          const lotName = String(rawItem.lot ?? "").trim();
+          if (!lotName) continue;
+
+          let lot: RecordData;
+          try {
+            lot = serialise(await app.orm.getDoc("Lots", lotName));
+          } catch {
+            continue;
+          }
+
+          const tests = await app.orm.getList("TeaTesting", {
+            filters: { lot: lotName, docstatus: 51 },
+            orderBy: "sample_date desc",
+            limit: 1,
+            offset: 0,
+          });
+          const test = tests[0] ? serialise(tests[0]) : {};
+          const brokerType = String(offer.broker_type ?? "").toUpperCase();
+          const rate = toNumber(rawItem.asking_rate);
+
+          records.push({
+            offer_no: String(offer.name ?? ""),
+            offer_date: String(offer.offer_date ?? date),
+            broker_type: brokerType,
+            lot: lotName,
+            lot_no: String(rawItem.lot_no ?? lot.lot_no ?? lotName),
+            mark: String(rawItem.original_brand ?? lot.original_brand ?? ""),
+            grade: String(rawItem.grade ?? lot.grade ?? ""),
+            bags: toNumber(rawItem.bags ?? lot.bags),
+            kgs: toNumber(rawItem.net_kg_per_bag ?? lot.net_kg_per_bag),
+            total_kgs: toNumber(rawItem.total_kg) || toNumber(rawItem.bags ?? lot.bags) * toNumber(rawItem.net_kg_per_bag ?? lot.net_kg_per_bag),
+            arrival_date: String(lot.arrival_date ?? ""),
+            app_inf_liq: [test.appearance, test.infusion, test.liquor].map((v) => String(v ?? "").trim()).filter(Boolean).join(" / "),
+            tf: [test.taste, test.defects, test.test_remarks].map((v) => String(v ?? "").trim()).filter(Boolean).join(" / "),
+            tata_rate: brokerType === "TATA" ? rate : null,
+            hul_rate: brokerType === "HUL" ? rate : null,
+            asking_rate: brokerType === "PRIVATE" ? rate : null,
+            bins_rate: null,
+            bid: null,
+            broker: brokerType,
+            last_update: String(offer.modified ?? ""),
+            remarks: String(rawItem.remarks ?? offer.remarks ?? ""),
+          });
+        }
+      }
+
+      records.sort((a, b) =>
+        String(a.mark).localeCompare(String(b.mark), undefined, { sensitivity: "base" }) ||
+        String(a.lot_no).localeCompare(String(b.lot_no), undefined, { numeric: true, sensitivity: "base" }),
+      );
+      return { documents: records, total_count: records.length };
+    },
+    { requireAuth: true },
+  );
+
   /**
    * Get previous confirmed offers for a Lot.
    */
