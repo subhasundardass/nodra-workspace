@@ -11,6 +11,19 @@ export type DailyLiquorReportRow = {
 };
 type Options = { rows: DailyLiquorReportRow[]; date: string; factory: string };
 const MARGIN = 2;
+
+const formatText = (value: unknown) => {
+  const text = String(value ?? "").trim();
+  return text || "-";
+};
+
+const formatNumeric = (value: unknown) => {
+  if (value === null || value === undefined || value === "") return "-";
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "-";
+  return number.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+};
+
 export function generateDailyLiquorReportPdf({ rows, date, factory }: Options) {
   const pdf = createPDF({ orientation: "landscape", format: "a4", render: (document: PdfDocument) => {
     const pageWidth = document.internal.pageSize.getWidth();
@@ -21,17 +34,23 @@ export function generateDailyLiquorReportPdf({ rows, date, factory }: Options) {
     let previousMark = "";
     const body: (string | number)[][] = [];
     rows.forEach((row) => {
-      const mark = row.mark.trim().toLocaleLowerCase();
+      const mark = String(row.mark ?? "").trim().toLocaleLowerCase();
       if (body.length > 0 && mark !== previousMark) {
         spacerRows.add(body.length);
         body.push(Array(11).fill(""));
       }
       body.push([
-        row.invoice, row.mark.toUpperCase(), row.grade,
-        row.bags ? row.bags.toLocaleString("en-IN") : "",
-        row.kgs ? row.kgs.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "",
-        formatDate(row.arrival_date) || "", row.app_inf_liq, row.tf, row.remarks, "",
-        row.manager_liquor_report,
+        formatText(row.invoice),
+        formatText(row.mark).toUpperCase(),
+        formatText(row.grade),
+        formatNumeric(row.bags),
+        formatNumeric(row.kgs),
+        formatText(formatDate(row.arrival_date)),
+        formatText(row.app_inf_liq),
+        formatText(row.tf),
+        formatText(row.remarks),
+        formatText(row.gl_expected_rate),
+        formatText(row.manager_liquor_report),
       ]);
       previousMark = mark;
     });
@@ -42,9 +61,9 @@ export function generateDailyLiquorReportPdf({ rows, date, factory }: Options) {
       styles: { font: "helvetica", fontSize: 6.2, cellPadding: 1.1, textColor: [0,0,0], fillColor: [255,255,255], lineColor: [0,0,0], lineWidth: 0.25, overflow: "linebreak", valign: "middle" },
       headStyles: { fillColor: [235,235,235], textColor: [0,0,0], fontStyle: "bold", fontSize: 6, halign: "center", lineColor: [0,0,0], lineWidth: 0.3 },
       columnStyles: {
-        0:{cellWidth:20},1:{cellWidth:36,fontStyle:"bold"},2:{cellWidth:13},
-        3:{cellWidth:10,halign:"right"},4:{cellWidth:13,halign:"right"},
-        5:{cellWidth:18},6:{cellWidth:60,halign:"left"},7:{cellWidth:14},
+        0:{cellWidth:20},1:{cellWidth:36,fontStyle:"bold",halign:"center"},2:{cellWidth:13,halign:"center"},
+        3:{cellWidth:10,halign:"center"},4:{cellWidth:13,halign:"center"},
+        5:{cellWidth:18},6:{cellWidth:60,halign:"center"},7:{cellWidth:14},
         8:{cellWidth:30},9:{cellWidth:20},10:{cellWidth:52}
       },
       didParseCell: (data) => {
