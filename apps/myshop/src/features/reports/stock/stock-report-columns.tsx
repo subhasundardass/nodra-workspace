@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 export type StockReportRecord = {
   name: string;
+  lot_id: string;
   lot_no: string;
 
   factory: string;
@@ -29,7 +30,7 @@ export type StockReportRecord = {
 export function createStockReportColumns(): ColumnDef<StockReportRecord>[] {
   return [
     {
-      accessorKey: "name",
+      accessorKey: "lot_id",
       header: "Lot ID",
     },
     {
