@@ -85,6 +85,13 @@ export const navGroups: NavGroup[] = [
             items: [],
           },
           {
+            title: "Daily Offer Sheet",
+            url: "/dashboard/reports/daily-offer-sheet",
+            icon: "page",
+            isActive: false,
+            items: [],
+          },
+          {
             title: "Sale Book",
             url: "/dashboard/salebook",
             icon: "product",
