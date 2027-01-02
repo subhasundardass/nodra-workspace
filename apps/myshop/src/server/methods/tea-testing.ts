@@ -186,22 +186,18 @@ export function registerTeaTestingMethods(registry: MethodRegistry): void {
         : [];
 
       const testingByLot = new Map<string, RecordData>();
-      const confirmedLots = new Set<string>();
+      const testedLots = new Set<string>();
 
       for (const doc of testingDocs) {
         const test = serialise(doc);
         const lotName = String(test.lot ?? "").trim();
         if (!lotName) continue;
 
-        if (
-          Number(test.docstatus ?? 0) !== 98 &&
-          !testingByLot.has(lotName)
-        ) {
-          testingByLot.set(lotName, test);
-        }
-
-        if (Number(test.docstatus ?? 0) === 51) {
-          confirmedLots.add(lotName);
+        if (Number(test.docstatus ?? 0) !== 98) {
+          testedLots.add(lotName);
+          if (!testingByLot.has(lotName)) {
+            testingByLot.set(lotName, test);
+          }
         }
       }
 
@@ -230,7 +226,7 @@ export function registerTeaTestingMethods(registry: MethodRegistry): void {
             docstatus: test?.docstatus,
           };
         })
-        .filter((lot) => !pendingOnly || !confirmedLots.has(String(lot.name ?? "")));
+        .filter((lot) => !pendingOnly || !testedLots.has(String(lot.name ?? "")));
 
       return {
         documents,
