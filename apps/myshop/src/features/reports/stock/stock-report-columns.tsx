@@ -98,7 +98,7 @@ export function createStockReportColumns(): ColumnDef<StockReportRecord>[] {
 
     {
       accessorKey: "remarks",
-      header: "Remarks",
+      header: "Lot Remarks",
     },
   ];
 }
