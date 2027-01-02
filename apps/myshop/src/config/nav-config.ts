@@ -47,6 +47,13 @@ export const navGroups: NavGroup[] = [
         isActive: false,
         items: [
           {
+            title: "Pending Test",
+            url: "/dashboard/tea-testing/pending-test",
+            icon: "clock",
+            isActive: false,
+            items: [],
+          },
+          {
             title: "Tea Testing",
             url: "/dashboard/tea-testing",
             icon: "flask",
