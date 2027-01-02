@@ -5,15 +5,20 @@ import {
 } from "@tanstack/react-router";
 import type { DocTypeDefinition } from "nodra";
 
-import { DocTypeListPending, DocTypeListTemplate } from "@/components/doctype/templates/doctype-list-template";
+import {
+  DocTypeListPending,
+  DocTypeListTemplate,
+} from "@/components/doctype/templates/doctype-list-template";
 import { callMethod } from "@/lib/call-method";
 import { useDataTable } from "@/hooks/use-data-table";
 import {
   createColumns,
   type TableColumns,
 } from "@/features/tea-testing/columns";
-
-type DocumentRecord = Record<string, unknown>;
+import {
+  TeaTestingFactoryFilter,
+  type FactoryOption,
+} from "@/features/tea-testing/factory-filter";
 
 type ListData = {
   doctype: DocTypeDefinition;
@@ -21,6 +26,17 @@ type ListData = {
   totalCount: number;
   page: number;
   pageSize: number;
+  factories: FactoryOption[];
+  selectedFactory: string;
+  canSelectAll: boolean;
+};
+
+type LotListResponse = {
+  documents: TableColumns[];
+  total_count: number;
+  factories: FactoryOption[];
+  selected_factory: string;
+  can_select_all: boolean;
 };
 
 export const Route = createFileRoute("/dashboard/tea-testing/")({
@@ -37,72 +53,28 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
         Number.isInteger(pageSize) && pageSize > 0
           ? Math.min(pageSize, 100)
           : 20,
+      factory:
+        typeof search.factory === "string" && search.factory.trim()
+          ? search.factory
+          : "All",
     };
   },
 
   loaderDeps: ({ search }) => ({
     page: search.page,
     pageSize: search.pageSize,
+    factory: search.factory,
   }),
 
   loader: async ({ deps }): Promise<ListData> => {
-    const { page, pageSize } = deps;
-    const [doctypeResult, lotsResult, testingResult] = await Promise.all([
+    const { page, pageSize, factory } = deps;
+    const [doctypeResult, listResult] = await Promise.all([
       callMethod<{ doctype: DocTypeDefinition }>("nodra.doctype.get", {
         name: "Lots",
       }),
-
-      callMethod<{
-        documents: DocumentRecord[];
-        total_count: number;
-      }>("document.list", {
-        doctype: "Lots",
-        orderBy: "lot_no asc",
-        filters: { docstatus: 51 },
-        fields: [
-          "name",
-          "lot_no",
-          "factory",
-          "factory.factory_name",
-          "entry_date",
-          "arrival_date",
-          "grade",
-          "grade.grade_code",
-          "original_brand",
-          "original_brand.title",
-          "bags",
-          "net_kg_per_bag",
-          "workflow_state",
-        ],
-        // Load the complete lot set so global search can find matches across pages.
-        limit: 10000,
-        offset: 0,
-      }),
-
-      callMethod<{ documents: DocumentRecord[] }>("document.list", {
-        doctype: "TeaTesting",
-        fields: [
-          "name",
-          "lot",
-          "sample_date",
-          "incoming_grade",
-          "incoming_grade.grade_code",
-          "tested_grade",
-          "tested_grade.grade_code",
-          "appearance",
-          "infusion",
-          "liquor",
-          "taste",
-          "defects",
-          "quality_score",
-          "test_remarks",
-          "tested_by",
-          "workflow_state",
-          "docstatus",
-        ],
-        orderBy: "sample_date desc",
-        limit: 1000,
-        offset: 0,
+      callMethod<LotListResponse>("tea-testing.get-lot-list", {
+        factory,
+        pending_only: false,
       }),
     ]);
 
@@ -110,54 +82,15 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
       throw new Error('DocType "Lots" is not registered.');
     }
 
-    const testingByLot = new Map<string, DocumentRecord>();
-
-    for (const test of testingResult.documents ?? []) {
-      const lotName = test.lot;
-
-      if (typeof lotName === "string" && lotName) {
-        testingByLot.set(lotName, test);
-      }
-    }
-
-    const lots: TableColumns[] = (lotsResult.documents ?? []).map((lot) => {
-      const test = testingByLot.get(String(lot.name));
-
-      return {
-        ...lot,
-        name: String(lot.name),
-
-        test_name: test?.name as string | undefined,
-        sample_date: test?.sample_date as string | undefined,
-
-        incoming_grade: test?.incoming_grade as string | undefined,
-        "incoming_grade.grade_code": test?.["incoming_grade.grade_code"] as
-          string | undefined,
-
-        tested_grade: test?.tested_grade as string | undefined,
-        "tested_grade.grade_code": test?.["tested_grade.grade_code"] as
-          string | undefined,
-
-        appearance: test?.appearance as string | undefined,
-        infusion: test?.infusion as string | undefined,
-        liquor: test?.liquor as string | undefined,
-        taste: test?.taste as string | undefined,
-        defects: test?.defects as string | undefined,
-
-        quality_score: test?.quality_score as number | undefined,
-        test_remarks: test?.test_remarks as string | undefined,
-        tested_by: test?.tested_by as string | undefined,
-
-        docstatus: test?.docstatus as number | undefined,
-      };
-    });
-
     return {
       doctype: doctypeResult.doctype,
-      lots,
-      totalCount: lotsResult.total_count ?? 0,
+      lots: listResult.documents ?? [],
+      totalCount: listResult.total_count ?? 0,
       page,
       pageSize,
+      factories: listResult.factories ?? [],
+      selectedFactory: listResult.selected_factory ?? factory,
+      canSelectAll: listResult.can_select_all ?? false,
     };
   },
 
@@ -165,12 +98,19 @@ export const Route = createFileRoute("/dashboard/tea-testing/")({
 });
 
 function TeaTestingIndex() {
-  const { doctype, lots, totalCount, page, pageSize } =
-    Route.useLoaderData();
+  const {
+    doctype,
+    lots,
+    totalCount,
+    page,
+    pageSize,
+    factories,
+    selectedFactory,
+    canSelectAll,
+  } = Route.useLoaderData();
   const router = useRouter();
   const navigate = useNavigate();
 
-  // Open an existing test, or start testing for this Lot.
   const handleOpen = (lot: TableColumns) => {
     navigate({
       to: "/dashboard/tea-testing/$name",
@@ -178,13 +118,9 @@ function TeaTestingIndex() {
     });
   };
 
-  // DocTypeListTemplate's onOpen callback receives a document name.
   const handleOpenByName = (name: string) => {
     const lot = lots.find((item) => item.name === name);
-
-    if (lot) {
-      handleOpen(lot);
-    }
+    if (lot) handleOpen(lot);
   };
 
   const { table } = useDataTable({
@@ -208,6 +144,19 @@ function TeaTestingIndex() {
       table={table}
       title="Tea Testing"
       description={`${totalCount} confirmed lots`}
+      beforeTable={
+        <TeaTestingFactoryFilter
+          factory={selectedFactory}
+          factories={factories}
+          canSelectAll={canSelectAll}
+          onChange={(factory) =>
+            void navigate({
+              to: "/dashboard/tea-testing/",
+              search: (previous) => ({ ...previous, factory, page: 1 }),
+            })
+          }
+        />
+      }
       onRefresh={() => router.invalidate()}
       pageSize={pageSize}
       onOpen={handleOpenByName}
