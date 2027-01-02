@@ -265,6 +265,7 @@ export function registerStockLedgerMethods(registry: MethodRegistry): void {
 
           return {
             name: lotName,
+            lot_id: String(lot.get("lot_id") ?? ""),
             lot_no: String(lot.get("lot_no") ?? lotName),
             factory,
             warehouse,

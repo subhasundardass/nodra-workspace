@@ -11,6 +11,7 @@ const PAGE_MARGIN = 1;
 
 export type StockReportPdfRow = {
   name: string;
+  lot_id: string;
   lot_no: string;
   original_brand: string;
   final_brand: string;
@@ -100,7 +101,7 @@ function renderStockReportPdf(
 
     head: [
       [
-        "ID No",
+        "Lot ID",
         "LOT No",
         "Brand",
         "Final Brand",
@@ -117,7 +118,7 @@ function renderStockReportPdf(
     ],
 
     body: rows.map((row) => [
-      row.name,
+      row.lot_id,
       row.lot_no,
       row.original_brand,
       row.final_brand,
@@ -193,7 +194,7 @@ function renderStockReportPdf(
     },
 
     columnStyles: {
-      0: { cellWidth: 12 }, // ID No
+      0: { cellWidth: 12 }, // Lot ID
       1: { cellWidth: 10 }, // LOT No
       2: { cellWidth: 25 }, // Brand
       3: { cellWidth: 25 }, // Final Brand
