@@ -28,8 +28,7 @@ function RouteComponent() {
     {accessorKey:"arrival_date",header:"Arrival Date",cell:({getValue})=>{const value=getValue<string>();const dateOnly=value?.match(/^\\d{4}-\\d{2}-\\d{2}/)?.[0]??value;return formatDate(dateOnly)||"-";}},{accessorKey:"app_inf_liq",header:"APP / INF / LIQ"},
     {accessorKey:"tf",header:"T/F"},{accessorKey:"tata_rate",header:"TATA"},{accessorKey:"hul_rate",header:"HUL"},
     {accessorKey:"asking_rate",header:"Ask Rate"},{accessorKey:"bins_rate",header:"Bins Rate"},
-    {accessorKey:"bid",header:"Bid"},{accessorKey:"broker",header:"Broker"},
-    {accessorKey:"last_update",header:"Last Update"},{accessorKey:"remarks",header:"Remarks"},
+    {accessorKey:"bid",header:"Bid"},{accessorKey:"broker",header:"Broker"},{accessorKey:"remarks",header:"Remarks"},
   ], []);
   const { table } = useDataTable({ data:records, columns, pageCount:Math.max(1,Math.ceil(records.length/20)), initialState:{pagination:{pageIndex:0,pageSize:20}} });
   const show = async () => {
