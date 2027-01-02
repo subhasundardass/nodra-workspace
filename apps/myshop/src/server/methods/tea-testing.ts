@@ -193,7 +193,10 @@ export function registerTeaTestingMethods(registry: MethodRegistry): void {
         const lotName = String(test.lot ?? "").trim();
         if (!lotName) continue;
 
-        if (!testingByLot.has(lotName)) {
+        if (
+          Number(test.docstatus ?? 0) !== 98 &&
+          !testingByLot.has(lotName)
+        ) {
           testingByLot.set(lotName, test);
         }
 
