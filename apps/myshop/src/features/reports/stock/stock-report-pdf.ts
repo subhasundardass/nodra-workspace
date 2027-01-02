@@ -112,7 +112,7 @@ function renderStockReportPdf(
         "Arrival Date",
         "Test (APP/INV)",
         "Test",
-        "Remarks",
+        "Lot Remarks",
         "Old Bid Recv",
       ],
     ],
