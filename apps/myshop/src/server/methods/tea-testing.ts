@@ -110,7 +110,15 @@ export function registerTeaTestingMethods(registry: MethodRegistry): void {
       const requestedFactory = String(ctx.args.factory ?? "All").trim() || "All";
       const pendingOnly = ctx.args.pending_only === true;
       const factoryUser = isFactoryUser(ctx.user);
-      const assignedFactory = getAssignedFactory(ctx.user);
+      const sessionUserId =
+        ctx.session?.subject.type === "User" ? ctx.session.subject.id : "";
+      const assignedFactory =
+        factoryUser && sessionUserId
+          ? await app.asSystem(async () => {
+              const user = await app.orm.getDoc("User", sessionUserId);
+              return String(user.get("default_factory") ?? "").trim() || null;
+            })
+          : null;
 
       if (factoryUser && !assignedFactory) {
         throw new Error("Your user account is not assigned to a Factory.");
