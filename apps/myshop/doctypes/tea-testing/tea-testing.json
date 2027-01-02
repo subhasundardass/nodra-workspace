@@ -191,15 +191,6 @@
     ],
     "transitions": [
       {
-        "action": "Confirm",
-        "from": "Draft",
-        "to": "Confirmed",
-        "roles": [
-          "System Manager",
-          "Administrator"
-        ]
-      },
-      {
         "action": "Reopen",
         "from": "Confirmed",
         "to": "Draft",
