@@ -894,30 +894,37 @@ export function registerSaleBookMethods(registry: MethodRegistry): void {
 
         app.orm.getCount("SaleBook", filters),
 
-        app.orm.getList("Lots", {
-          filters: {
-            name: ["in", saleEntries
-              .map((entry) => String(entry.get("lot") ?? ""))
-              .filter(Boolean)],
-          },
-          limit,
-          offset: 0,
-        }),
-
         app.orm.getList("Broker", {
           limit: 1000,
           offset: 0,
         }),
       ]);
 
+      // Load exactly the Lots referenced by this report page.
+      const lotNames = [
+        ...new Set(
+          saleEntries
+            .map((entry) => String(entry.get("lot") ?? ""))
+            .filter(Boolean),
+        ),
+      ];
+      const lots = lotNames.length
+        ? await app.orm.getList("Lots", {
+            filters: { name: ["in", lotNames] },
+            limit: lotNames.length,
+            offset: 0,
+          })
+        : [];
+
       // Lot ID to Lot document.
       const lotMap = new Map<string, DocumentData>();
 
       for (const lot of lots) {
         const data = serialise(lot) as DocumentData;
-        const name = String(data.name ?? "");
+        const name = String(lot.get("name") ?? "");
 
         if (name) {
+          data.remarks = lot.get("remarks") ?? "";
           lotMap.set(name, data);
         }
       }
