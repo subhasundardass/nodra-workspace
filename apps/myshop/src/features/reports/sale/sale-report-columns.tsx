@@ -20,6 +20,7 @@ export type SaleReportRecord = {
   rate: number;
   broker?: string | null;
   broker_name?: string | null;
+  remarks?: string | null;
   workflow_state: "Draft" | "Confirmed" | "Cancelled";
 };
 
@@ -152,6 +153,13 @@ export function createSaleReportColumns(): ColumnDef<SaleReportRecord>[] {
       header: "Broker",
       enableSorting: true,
       cell: ({ row }) => row.original.broker_name || "—",
+    },
+    {
+      accessorKey: "remarks",
+      header: "Remarks",
+      cell: ({ row }) => (
+        <span className="whitespace-pre-wrap">{row.original.remarks || "—"}</span>
+      ),
     },
     {
       accessorKey: "workflow_state",
