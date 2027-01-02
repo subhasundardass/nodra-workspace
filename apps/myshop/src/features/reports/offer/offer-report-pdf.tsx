@@ -57,6 +57,12 @@ const formatNumber = (value: unknown) => {
   }).format(Number.isFinite(number) ? number : 0);
 };
 
+const formatText = (value: unknown) => {
+  const text = String(value ?? "").trim();
+
+  return text || "-";
+};
+
 function sanitizeFilename(value: string) {
   return value.replace(/[^a-zA-Z0-9-_]/g, "_") || "Offer_Report";
 }
@@ -126,20 +132,20 @@ function renderOfferReportPdf(
       .join(" / ");
 
     return [
-      row.lot_no ?? "",
-      (row.brand ?? "").toUpperCase(),
-      row.grade ?? "",
+      formatText(row.lot_no),
+      formatText(row.brand).toUpperCase(),
+      formatText(row.grade),
       formatNumber(row.bags),
       formatNumber(row.net_kg_per_bag),
       formatNumber(row.total_kgs),
-      formatDate(row.arrival_date) ?? "",
-      appInfLiq,
-      row.tf ?? "",
-      "", // TATA - blank
-      "", // HUL - blank
+      formatText(formatDate(row.arrival_date)),
+      formatText(appInfLiq),
+      formatText(row.tf),
+      "-", // TATA
+      "-", // HUL
       formatNumber(row.asking_rate),
-      "", // BROKER - blank
-      "", // REMARKS - blank
+      "-", // BROKER
+      "-", // REMARKS
     ];
   });
 
@@ -256,13 +262,6 @@ function renderOfferReportPdf(
         data.cell.styles.fontSize = 8;
       }
 
-      // Text-oriented columns.
-      if (
-        data.section === "body" &&
-        [1, 7, 12, 13].includes(data.column.index)
-      ) {
-        data.cell.styles.halign = "left";
-      }
     },
 
     margin: {
