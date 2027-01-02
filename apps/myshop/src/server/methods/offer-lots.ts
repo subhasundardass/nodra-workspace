@@ -259,7 +259,7 @@ export function registerOfferLotsMethods(registry: MethodRegistry): void {
           }
 
           const tests = await app.orm.getList("TeaTesting", {
-            filters: { lot: lotName, docstatus: 51 },
+            filters: { lot: lotName },
             orderBy: "sample_date desc",
             limit: 1,
             offset: 0,
