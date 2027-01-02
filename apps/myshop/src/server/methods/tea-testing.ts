@@ -366,7 +366,10 @@ export function registerTeaTestingMethods(registry: MethodRegistry): void {
         liquor: String(test.liquor ?? ""),
         app_inf_liq: [test.appearance, test.infusion, test.liquor]
           .map((value) => String(value ?? "").trim()).filter(Boolean).join(" / "),
-        tf: "",
+        tf: [test.taste, test.defects, test.test_remarks]
+          .map((value) => String(value ?? "").trim())
+          .filter(Boolean)
+          .join(" / "),
         remarks: String(test.test_remarks ?? ""),
         gl_expected_rate: "",
         manager_liquor_report: String(test.manager_liquor ?? ""),
