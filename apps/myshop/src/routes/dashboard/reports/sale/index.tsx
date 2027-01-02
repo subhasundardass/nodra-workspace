@@ -192,6 +192,7 @@ function RouteComponent() {
 
             rate: Number(sale.rate ?? 0),
             broker_name: sale.broker_name ?? "",
+            remarks: sale.remarks ?? "",
           })),
 
           fromDate: appliedFilters.fromDate,
